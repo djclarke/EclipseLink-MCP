@@ -55,13 +55,24 @@ Phases in order; sizes are rough working days.
 | K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | |
 | K6 | Skill step: classify each entity's kind and tenancy | With K1 | Written in this spec change; commands land with K1 and K3. |
 
+## Change history and evidence (spec: [server-definition 2.10](server-definition.md#210-change-history-and-change-records))
+
+| # | Item | Milestone | Notes |
+|---|---|---|---|
+| E1 | `edit history` and the runtime's `HistoryPolicy` from `mcp.history`; DDL and grants printed for the DBA; startup checks the table | With K1 | History for entities locked through another follows the lock holder. |
+| E2 | Change records: descriptor `audit.changes`, one row per write call in the same transaction | With K1 | Caller from configuration on stdio, from the token with H2. |
+| E3 | Privilege check: warn when the account can update or delete history and change tables | With E1 | JDBC `getTablePrivileges`. |
+| E4 | `audit: values` and `confidential` attribute flags | After E2 | Old and new values only for flagged, non-confidential attributes. |
+| E5 | As-of reads: `asOf` on read tools through `AsOfClause` | After E1 | Needs history on every entity in the read. |
+| E6 | Skill: require locks, recommend history and change records for each writable entity | This change | Commands land with E1 and E2. |
+
 ## Samples (see [samples/README.md](../samples/README.md))
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
 | S1 | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K3 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. |
 | S2 | AdventureWorks entity kinds: catalogue and lookup tables `reference`, products `external`, orders `writable` | With K1 | `shape.sh` adds `edit set-kind`. |
-| S3 | AdventureWorks history: an EclipseLink-maintained history of sales orders for as-of reads | With history support | Its own effective-dated tables are queryable today. |
+| S3 | AdventureWorks history: an EclipseLink-maintained history of sales orders and lines in an `audit` schema, plus change records, for as-of reads and the compliance walkthrough | With E1 and E2 | Its own effective-dated tables are queryable today. |
 | S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
 | S5 | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
 | S6 | AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write` | With H2 | One deployment; on stdio today, `--writes none` gives the read-only view. |

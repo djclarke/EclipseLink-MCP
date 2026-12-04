@@ -331,6 +331,43 @@ The tenant is a security boundary only when it comes from a token. In a stdio pr
 
 Write operations need no change: EclipseLink sets the tenant column on insert, and updates and deletes match only the caller's tenant's rows, so another tenant's row is `NOT_FOUND`. Paging cursors, the `refresh` hint and `CONFLICT` details carry no tenant.
 
+### 2.10 Change history and change records
+
+*Proposed (2026-12-04).* A writable entity (2.8) can keep evidence of every change agents make through the server, for audits and compliance reviews (requirements 4.12). There are two records, and the design-time skill recommends both for every writable entity:
+
+| Record | What it holds | Written by | Set with |
+|---|---|---|---|
+| **Row history** | Every version of each row, with the time it became current and the time it was replaced | EclipseLink's `HistoryPolicy`, on every insert, update and delete the server makes | `edit history <Entity>` (7.5): descriptor property `mcp.history` |
+| **Change record** | One row per successful write call: when, request id, caller, tenant, tool, entity, key, version before and after, names of the attributes changed, and the definition's fingerprint | The runtime | Descriptor `audit.changes` |
+
+```yaml
+audit:
+  changes: audit.mcp_change          # table for change records; omit for none
+```
+
+**Same database, same transaction** (*decided 2026-12-04*). Both records are written by the write call's own connection, in the same local transaction as the change, so a change is never committed without its record and a rolled-back change leaves none. They may live in another schema of the same database (`audit.salesorderheader_hist`), which needs no distributed transaction. A separate database joined with XA is not supported: a JTA transaction manager needs a recovery log on disk, which a stateless server does not have, and two-phase commit adds failure modes (in-doubt transactions holding locks) to every write. A deployment that must keep evidence outside the database copies change records out after commit (the table is an outbox: rows are only ever inserted, with an increasing `id` an exporter can resume from), or captures them from the database log with its own change data capture.
+
+**Row history.** `edit history Customer` adds `mcp.history` to the entity (default table `<TABLE>_HIST` in the same schema, or `--table audit.customer_hist`). EclipseLink's history support is not in ORM XML, so the runtime applies a `HistoryPolicy` to the descriptor at startup: each history row holds every mapped column plus `ROW_START` and `ROW_END` timestamps, and the current row's history entry has no `ROW_END`. `edit history` does not create tables (the server's account has no DDL rights): while the table is missing it prints the `CREATE TABLE` and `GRANT` statements for the DBA and changes nothing, and startup checks that the table and its columns exist. An entity locked through another (`OrderLine` through `Order`) should have history too, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column. *Later:* as-of reads (an `asOf` argument on read tools, EclipseLink `AsOfClause`), which is why row history must be reachable on the same connection.
+
+Row history records only changes made through EclipseLink, that is, through this server. When other applications also write the table (2.8), the skill points this out: a complete history then needs the database's own mechanism (triggers or temporal tables), and the change records still cover every change agents made.
+
+**Change records** carry attribute names, not values: values are in the row history, where the database's grants protect them, and stay out of logs and of any copy made from the change table (FR-65). An auditor who needs the values joins a change record to its history row by entity, key and `version_after`, so seeing values stays a database permission. *Proposed:* attributes the user marks `audit: values` in the model (a status, a quantity) also have their old and new values in the record; an attribute marked `confidential` never can. The table's columns are fixed:
+
+| Column | Type | Value |
+|---|---|---|
+| `id` | identity | Increasing; an exporter resumes from the last one it copied |
+| `changed_at` | timestamp with time zone | The server's clock at the write |
+| `request_id`, `caller`, `tenant` | varchar | From the call; `caller` is the token subject over HTTP, or the descriptor's configured identity on stdio |
+| `tool`, `action`, `entity`, `entity_key` | varchar | `ship_order`, `update`, `SalesOrderHeader`, the key as JSON |
+| `version_before`, `version_after` | bigint | The lock holder's versions |
+| `attributes` | varchar | Attribute names changed, comma separated |
+| `attribute_values` | varchar | Only for `audit: values` attributes: JSON of old and new values; otherwise null |
+| `definition` | varchar | The definition's fingerprint |
+
+**Protecting the records.** History and change tables belong to a role other than the server's account. The account needs `INSERT` (and `SELECT` on history tables, for as-of reads), and never `UPDATE` or `DELETE`, so an agent's account cannot alter the trail. `--validate` and startup warn when the account holds `UPDATE`, `DELETE` or `TRUNCATE` on them (JDBC table privileges).
+
+**Retention and erasure.** History tables keep personal data as long as the live table did, so retention rules and erasure requests (GDPR Art. 17) must cover them. That is done by the table owner's role, outside the server, which never deletes history. Change records hold no values unless `audit: values` is used, so copies made from them need no erasure.
+
 ## 3. Packaging and running
 
 ### 3.1 Forms
@@ -1009,6 +1046,7 @@ java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <
 | `multitenant <Entity> single-table <COLUMN>[,<COLUMN>...]` | Makes the entity multitenant with tenant column(s) (2.9). The columns stop being attributes. Refused if a report, query or write uses them, or the entity is `reference` |
 | `multitenant <Entity> table-per-tenant schema\|prefix\|suffix` | Makes the entity multitenant with a table per tenant (2.9) |
 | `multitenant <Entity> none` | Makes the entity shared again. Refused while a shared entity would then refer to a tenant entity |
+| `history <Entity> [--table <schema.table>]` | *Proposed (2.10).* Keeps row history for a `writable` entity in the named table (default `<TABLE>_HIST`), When the table or one of its columns is missing, it changes nothing and prints the `CREATE TABLE` and `GRANT` statements for the DBA; run it again once they have been applied. `history <Entity> none` removes it |
 
 Every edit is **validated and atomic**. The change is written, and then the whole definition is loaded and started against the database, reports and queries included. If anything fails, the ORM file and every report and query file are restored, and the error is printed ("Edit not applied: Report 'by_region': ... region"). A definition is therefore never left broken. One consequence is that renaming or removing an attribute that a report or query uses is refused until that YAML is updated. The skill therefore simplifies the model before writing reports and queries.
 
@@ -1036,4 +1074,5 @@ The skill itself is in `skills/configure-server-from-schema/SKILL.md`.
 9. Tool name prefixing (e.g. `sales_db.query_entities`) when one client connects to several definitions. *Proposed: no prefix; clients already namespace by server.*
 10. ~~Writes.~~ *Decided (2026-11-23): read-only by default; named write operations in `writes/`, enabled per entity and action in `tools.writes` (an entity that allows update or delete must be optimistically locked; integer versions only for now) (2.7, 4.9). No generic write tools.*
 11. ~~HTTP and OAuth.~~ *Decided (2026-11-25): stateless streamable HTTP on Eclipse Jetty; OAuth 2.1 resource server with JWT validation by Nimbus JOSE+JWT and audience = `publicUrl`; one shared account, any authenticated caller reads; writes need a write scope (or configured claim) per caller; writable entities never shared-cached; Keycloak sample for a minimal OAuth setup (5.4, 5.6).*
+13. Change history and change records (2.10). *Decided (2026-12-04):* both are written in the same database and the same local transaction as the change, never through XA; a separate store is fed after commit from the change table. *Proposed:* row history through EclipseLink `HistoryPolicy` (`edit history`), change records in `audit.changes`, both recommended by the skill for every writable entity.
 12. Entity kinds and multitenancy (2.8, 2.9). *Proposed (2026-11-25):* three kinds, `external` by default, only `reference` cached; multitenancy per entity with single table or table per tenant (no VPD), the tenant fixed per process for stdio or read from a token claim for HTTP; shared entities never refer to tenant entities and cannot be writable in a multitenant definition (*decided 2026-11-25*).
