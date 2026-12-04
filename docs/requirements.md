@@ -185,6 +185,17 @@ Proposed (2026-11-25, from Doug's direction): the design-time skill classifies e
 
 The formats and rules are in server-definition 2.8 and 2.9.
 
+### 4.12 Change history and evidence
+
+Proposed (2026-12-04, from Doug's direction): every change agents make can be proven later, for audits under SOC 2, ISO 27001, SOX and similar (see the wiki's compliance page). Details in server-definition 2.10.
+
+- FR-62: Concurrency protection for every writable entity. The design-time skill requires an optimistic lock (FR-44) for every entity that allows update or delete, and treats `locking: none` as a last resort the user must accept explicitly, because a lost update is also lost evidence.
+- FR-63: Row history. A writable entity can keep every version of its rows in a history table (EclipseLink `HistoryPolicy`), written in the same transaction as the change. The skill recommends it for every writable entity, and prints the DDL for the DBA.
+- FR-64: Change records. Each successful write call adds one row to a change table: time, request id, caller, tenant, tool, entity, key, versions before and after, attribute names changed, and the definition's fingerprint, in the same transaction. Rows are only inserted, so the table can serve as an outbox for exporting evidence.
+- FR-65: Names, not values. Change records hold attribute names; values stay in the row history, protected by the database's grants. Values are added only for attributes explicitly marked for it, and never for confidential ones.
+- FR-66: Same database, no XA (*decided 2026-12-04*). History and change records live in the same database as the data, in any schema, and are committed in the same local transaction. Copies elsewhere are made after commit.
+- FR-67: Tamper resistance. The server's account can insert into history and change tables but not update or delete them; validation warns otherwise.
+
 ## 5. Security requirements
 
 Access control must not depend on the model behaving. The agent should never receive data the caller is not allowed to see.

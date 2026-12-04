@@ -1,6 +1,6 @@
 ---
 name: configure-server-from-schema
-description: Build an EclipseLink MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, classify each entity's kind and tenancy, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking, checking the agent-facing JSON after every step.
+description: Build an EclipseLink MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, classify each entity's kind and tenancy, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking and change history for compliance evidence, checking the agent-facing JSON after every step.
 ---
 
 # Configure an EclipseLink MCP server from a schema
@@ -16,7 +16,7 @@ The file formats are specified in `docs/server-definition.md` in this repository
 - **Never handle the password.** Do not ask for it in chat, and never put it in a file or a command line. The user exports it in their own shell, and you pass only the variable's name with `--password-env`.
 - **Never select a whole database** unless the user asks for every table, and the database is small. Select precisely (step 2).
 - **One change at a time:** run it, show the result, and agree the next change.
-- **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them and settle each entity's lock (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Keys and versions are never settable.
+- **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them, settle each entity's lock, and recommend change history for it (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Keys and versions are never settable.
 - **Never commit a write while designing.** `call` runs write tools as a dry run (rolled back). Do not pass `--commit`.
 
 Commands, with `$JAR` the runtime JAR (`target/eclipselink-mcp-server-*.jar` after `mvn package`):
@@ -209,7 +209,7 @@ Then decide the operations in `writes/`:
 | `init` mapped a column that is not really a version | `edit unset-version Customer`, then pick the right one or treat it as having none |
 | A child table without a version, always changed together with a parent that has one (order lines and their order) | `edit lock-through OrderLine order`. Every write on a line then checks and increments the order's version, so changes to an order and its lines never overwrite each other |
 | A timestamp column (`LAST_UPDATED`), or several columns that together show a change | Not supported yet: only integer versions are. Tell the user, and suggest an integer version column |
-| No version and no parent | Ask the DBA to add an integer version column that every application increments. Until then, allow only `create`. Only if the user accepts that the last write wins, write update or delete operations with `locking: none`, and say so plainly |
+| No version and no parent | Ask the DBA to add an integer version column that every application increments. Until then, allow only `create`. Do not suggest `locking: none`. Use it only if the user asks for it after you have explained that the last write then silently wins, so a change can be lost with no record that it happened, and that this weakens the evidence an audit relies on. Note the choice in the definition's `README.md` |
 
 **c. Write the operations.** One file per operation, named for it. Keep `set` to what the agent must decide, put constant values in `fixed`, add a `condition` for the state the row must be in, and use `allowed` to restrict a value to a list. Use `copy` for values the row should keep as they were when it was written, such as a product's price on an order line, so later changes to the source do not alter it.
 
@@ -293,14 +293,32 @@ tools:
     OrderLine: [create, update, delete]
 ```
 
-Validate again. `--validate` prints each writable entity with its actions and lock, for example `Customer [create, update] (lock: version)` or `OrderLine [...] (lock: through order -> Order.version)`. Read it back to the user. Startup fails if an entity that allows update or delete has no lock, which sends you back to step b. Operations whose action is not listed stay hidden. Then tell the user:
+Validate again. `--validate` prints each writable entity with its actions and lock, for example `Customer [create, update] (lock: version)` or `OrderLine [...] (lock: through order -> Order.version)`. Read it back to the user. Startup fails if an entity that allows update or delete has no lock, which sends you back to step b. Validation warns if the account can update or delete the history or change tables. Operations whose action is not listed stay hidden. Then tell the user:
 
-- The server needs a database account with exactly the grants these actions need (for example `INSERT, UPDATE` on CUSTOMER), not the read-only one. Often this is a separate server definition with its own account, so read-only agents keep a read-only server.
+- The server needs a database account with exactly the grants these actions need (for example `INSERT, UPDATE` on CUSTOMER), one account for the whole deployment. Read-only callers do not need a separate server: over HTTP the write scope on each caller's token decides who sees write tools, and on stdio `--writes none` gives a read-only view.
 - MCP clients ask the user before running tools marked destructive (updates and deletes).
+
+**f. Change history (recommend it).** Agents changing data is what auditors and compliance reviews (SOC 2, ISO 27001, SOX and similar) ask about, so recommend both records for every writable entity (spec 2.10), and explain them in plain words:
+
+- **Row history** keeps every version of each row, with when it became current and when it was replaced. Ask: "Should we keep a history of every change to Customer? It lets you show exactly what a row looked like at any time." Ask where it should live: the same schema (`CUSTOMER_HIST`) or a separate one (`--table audit.customer_hist`), which keeps it apart from application tables. Both are in the same database and written in the same transaction as the change; a separate database is not supported.
+- **Change records** add one row per write call: who, when, which tool, the versions before and after, and the names of the attributes changed, never their values. Recommend `audit.changes` in the descriptor once per definition. The table is safe to copy to a log store or SIEM after commit.
+
+```sh
+java -jar $JAR edit --definition defs/sales history Customer --table audit.customer_hist
+```
+
+While the table is missing, `edit history` changes nothing and prints the `CREATE TABLE` and `GRANT` statements. Give them to the user for their DBA, and point out:
+
+- The history and change tables should belong to a role other than the server's account. The account gets `INSERT` (and `SELECT` on history), never `UPDATE` or `DELETE`, so the agent's own account cannot alter the trail.
+- Row history records only changes made through this server. If other applications write the same table, a complete history needs the database's own mechanism (triggers or temporal tables); the change records still cover every change agents make.
+- Retention rules and erasure requests must cover the history tables, which hold the same personal data as the live table.
+- An entity locked through another (`OrderLine` through `Order`) should keep history too, so an order and its lines can be read as of the same time.
+
+If the user declines, respect it and note it in the definition's `README.md` under "Change history". `edit history` and `audit.changes` are specified but not built yet (roadmap E1, E2). If `edit` reports an unknown operation, record the user's answers in the `README.md` the same way, tell them the history starts once the runtime supports it, and carry on.
 
 ## 9. Finish
 
-- Run `--validate` once more, and list the tools the server will expose. Say whether it is read-only, and if not, list the write tools and the account they need. List which entities are cached (`reference`), which are read fresh every call (`external`, `writable`), and, if the model is multitenant, which entities are shared and where the tenant comes from.
+- Run `--validate` once more, and list the tools the server will expose. Say whether it is read-only, and if not, list the write tools, the account they need, each writable entity's lock, and whether it keeps row history and change records. List which entities are cached (`reference`), which are read fresh every call (`external`, `writable`), and, if the model is multitenant, which entities are shared and where the tenant comes from.
 - Suggest the user commit the definition folder to git. It contains no secrets.
 - Give the client configuration for Claude Desktop or Claude Code (spec 3.4) with the definition path, and the environment variable names from the descriptor. Remind the user the password goes in their environment, not in the file.
 - Note any `init` warnings that were left unresolved, such as skipped columns or keyless views.
