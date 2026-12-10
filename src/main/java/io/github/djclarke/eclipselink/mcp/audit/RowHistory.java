@@ -222,7 +222,7 @@ public final class RowHistory {
         return List.copyOf(names);
     }
 
-    /** Attributes left out of history: those marked confidential, unless they are part of the key. */
+    /** Attributes left out of history, sorted: those marked confidential, unless they are part of the key. */
     public static List<String> excludedAttributes(ClassDescriptor d) {
         List<String> names = new ArrayList<>();
         for (DatabaseMapping m : d.getMappings()) {
@@ -230,6 +230,7 @@ public final class RowHistory {
                 names.add(m.getAttributeName());
             }
         }
+        names.sort(null);
         return names;
     }
 

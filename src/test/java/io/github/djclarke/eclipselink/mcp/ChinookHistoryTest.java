@@ -187,6 +187,65 @@ class ChinookHistoryTest {
     }
 
     @Test
+    void entityHistoryShowsEveryVersionToTheAgent() {
+        withStore((tools, env) -> {
+            tools.call("update_track", Map.of("id", 1, "version", 1, "unitPrice", "1.29"));
+            tools.call("update_track", Map.of("id", 1, "version", 2, "composer", "AC/DC"));
+
+            Map<String, Object> history = tools.call("entity_history", Map.of("entity", "Track", "id", 1));
+            assertEquals("Track", history.get("entity"));
+            List<?> versions = (List<?>) history.get("versions");
+            assertEquals(3, versions.size(), versions.toString());
+            Map<?, ?> first = (Map<?, ?>) versions.get(0);
+            Map<?, ?> last = (Map<?, ?>) versions.get(2);
+            Map<?, ?> firstItem = (Map<?, ?>) first.get("item");
+            Map<?, ?> lastItem = (Map<?, ?>) last.get("item");
+            assertEquals("0.99", firstItem.get("unitPrice"), "decimals as strings, as find_entity returns them");
+            assertEquals(1, firstItem.get("version"));
+            assertEquals(Map.of("id", 1), firstItem.get("album"), "to-one references as keys");
+            assertEquals("1.29", lastItem.get("unitPrice"));
+            assertEquals("AC/DC", lastItem.get("composer"));
+            assertEquals(3, lastItem.get("version"));
+            assertNull(last.get("rowEnd"), "the current version");
+            assertEquals(((Map<?, ?>) versions.get(1)).get("rowEnd"), last.get("rowStart"));
+            assertTrue(String.valueOf(first.get("rowEnd")).matches("\\d{4}-\\d\\d-\\d\\dT.*(Z|[+-]\\d\\d:\\d\\d)"),
+                    "ISO-8601 with offset: " + first.get("rowEnd"));
+            assertNull(history.get("nextCursor"));
+
+            Map<String, Object> page = tools.call("entity_history", Map.of("entity", "Track", "id", 1,
+                    "pageSize", 2));
+            assertEquals(2, ((List<?>) page.get("versions")).size());
+            Map<String, Object> rest = tools.call("entity_history", Map.of("entity", "Track", "id", 1,
+                    "pageSize", 2, "cursor", page.get("nextCursor")));
+            assertEquals(1, ((List<?>) rest.get("versions")).size());
+            return null;
+        });
+    }
+
+    @Test
+    void entityHistorySaysWhatItDoesNotKeep() {
+        withStore((tools, env) -> {
+            Map<String, Object> history = tools.call("entity_history", Map.of("entity", "Customer", "id", 1));
+            assertEquals(List.of("email", "phone"), history.get("notKept"));
+            Map<?, ?> item = (Map<?, ?>) ((Map<?, ?>) ((List<?>) history.get("versions")).get(0)).get("item");
+            assertTrue(item.containsKey("city"));
+            assertTrue(!item.containsKey("email") && !item.containsKey("phone"), item.toString());
+
+            Map<String, Object> entry = tools.call("entity_history", Map.of("entity", "PlaylistTrack",
+                    "id", Map.of("playlistId", 1, "trackId", 3402)));
+            assertEquals(1, ((List<?>) entry.get("versions")).size(), "composite keys");
+
+            ToolException noHistory = assertThrows(ToolException.class, () -> tools.call("entity_history",
+                    Map.of("entity", "Genre", "id", 1)));
+            assertEquals(ToolException.Code.INVALID_PARAMETER, noHistory.code(), noHistory.getMessage());
+            ToolException missing = assertThrows(ToolException.class, () -> tools.call("entity_history",
+                    Map.of("entity", "Track", "id", 99999)));
+            assertEquals(ToolException.Code.NOT_FOUND, missing.code(), missing.getMessage());
+            return null;
+        });
+    }
+
+    @Test
     void aMissingHistoryTableStopsStartupWithTheDdl() {
         Function<String, String> env = ChinookDatabase.freshCopy("chinookHistory" + DATABASES.incrementAndGet());
         ChinookDatabase.execute(env, "DROP TABLE audit.artist_hist");

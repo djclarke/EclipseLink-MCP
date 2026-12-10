@@ -58,6 +58,7 @@ import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.query.AttributePath;
 import io.github.djclarke.eclipselink.mcp.query.Cursors;
+import io.github.djclarke.eclipselink.mcp.query.EntityHistory;
 import io.github.djclarke.eclipselink.mcp.query.Filters;
 import io.github.djclarke.eclipselink.mcp.query.LoadGraph;
 import io.github.djclarke.eclipselink.mcp.query.Mappings;
@@ -207,6 +208,24 @@ public final class ToolService {
                             "count", Map.of("type", "boolean", "description", "Also return the total match count")),
                             List.of("entity")),
                     this::queryEntities));
+        }
+        Map<String, String> history = RowHistory.tables(model.entities().values());
+        if (enabled.find_entity() && !history.isEmpty()) {
+            // Row history is part of reading a row: offered with find_entity, for entities that keep it (spec 2.10).
+            add(new Tool("entity_history", "History of an entity",
+                    "Every version of one row, oldest first: each with rowStart (when it became current), rowEnd "
+                            + "(when it was replaced or deleted; null for the current version) and the item as it was "
+                            + "then. Use it to answer who changed what and what it was before; join the version to "
+                            + "find out which write made it. Entities with history: "
+                            + String.join(", ", history.keySet()) + ".",
+                    schema(ordered(
+                            "entity", Map.of("type", "string", "enum", List.copyOf(history.keySet()),
+                                    "description", "Entity name; only entities that keep row history"),
+                            "id", Map.of("description", "Primary key value, or an object of key attributes"),
+                            "pageSize", Map.of("type", "integer", "minimum", 1, "maximum", limits.maxPageSize()),
+                            "cursor", Map.of("type", "string", "description", "nextCursor from a previous page")),
+                            List.of("entity", "id")),
+                    this::entityHistory));
         }
         if (enabled.reports()) {
             for (NamedReport r : reports.values()) {
@@ -623,6 +642,18 @@ public final class ToolService {
             out.put("entity", d.getAlias());
             out.put("item", json.render((DynamicEntity) found.get(0), d, selection, depth));
             return checkSize(out);
+        } finally {
+            em.close();
+        }
+    }
+
+    private Map<String, Object> entityHistory(Map<String, Object> args) {
+        ClassDescriptor d = entityArg(args);
+        int pageSize = intArg(args, "pageSize", limits.defaultPageSize(), 1, limits.maxPageSize());
+        int offset = Cursors.decode(args.get("cursor"));
+        EntityManager em = model.createEntityManager();
+        try {
+            return checkSize(EntityHistory.read(em, d, args.get("id"), offset, pageSize));
         } finally {
             em.close();
         }

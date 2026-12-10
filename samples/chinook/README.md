@@ -277,7 +277,9 @@ The descriptor defaults to `jdbc:postgresql://localhost:5432/chinook` as `mcp_st
 ### Read
 
 The four built-in tools work on every entity: `list_entities`, `describe_entity`, `find_entity` and
-`query_entities` (filters, select paths, sorting, paging). The named tools answer common questions in one call:
+`query_entities` (filters, select paths, sorting, paging). `entity_history` returns every version of one row of an
+entity that keeps row history ([Evidence](#evidence-row-history-and-change-records)). The named tools answer common
+questions in one call:
 
 | Tool | Answers |
 |---|---|
@@ -363,7 +365,8 @@ WHERE c.entity = 'Track' AND c.entity_key = '1'
 ORDER BY h.row_start;
 ```
 
-The two rows show the version-1 price, 0.99, closed at the moment version 2, at 1.29, became current. The history
+The two rows show the version-1 price, 0.99, closed at the moment version 2, at 1.29, became current. Agents see
+the same versions, without the caller, with `C entity_history '{"entity":"Track","id":1}'`. The history
 times come from the database's clock, so several server instances agree on the order of changes.
 
 `mcp_store` may only add to the trail: `SELECT` and `INSERT` on the audit tables, and `UPDATE` of `row_end` alone

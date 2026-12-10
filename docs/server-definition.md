@@ -358,7 +358,7 @@ The runtime checks at startup that the table and its columns exist and can be re
 
 `edit history` does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (`CREATE TABLE ... AS SELECT ... WHERE 1 = 0`, for H2 and PostgreSQL), add the two times and a key of the entity's key plus `row_start`, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (`OrderLine` through `Order`) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column.
 
-Attributes marked `confidential` (`edit audit`) are left out of row history: their history table has no column for them, so their values exist only in the live row (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Key attributes are always kept. *Later:* as-of reads (an `asOf` argument on read tools, EclipseLink `AsOfClause`) and an `entity_history` read tool, which is why row history must be reachable on the same connection.
+Attributes marked `confidential` (`edit audit`) are left out of row history: their history table has no column for them, so their values exist only in the live row (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Key attributes are always kept. Agents read it with `entity_history` (4.3). *Later:* as-of reads (an `asOf` argument on read tools, EclipseLink `AsOfClause`), which is why row history must be reachable on the same connection.
 
 Row history records only changes made through EclipseLink, that is, through this server. When other applications also write the table (2.8), the skill points this out: a complete history then needs the database's own mechanism (triggers or temporal tables), and the change records still cover every change agents made.
 
@@ -640,6 +640,23 @@ Filter grammar: `and` / `or` / `not` nodes over leaves `{ path, op, value }`. Op
 Output: `{ "entity": "Order", "items": [ ... ], "nextCursor": "..." }`.
 
 *Proposed:* no total count by default (it costs a second query); add `"count": true` to request one.
+
+#### `entity_history`
+
+*Built 2026-12-10.* Offered with `find_entity` when at least one entity keeps row history (2.10). Input: `{ "entity": "Track", "id": 1 }` (enum of entities with history; `id` as for `find_entity`), plus `pageSize` and `cursor`.
+Output: every version of the row, oldest first:
+
+```json
+{ "entity": "Customer", "id": 1,
+  "versions": [
+    { "rowStart": "2026-12-10T19:38:07.730351Z", "rowEnd": "2026-12-10T19:38:34.704711Z",
+      "item": { "id": 1, "city": "São José dos Campos", "version": 1, "supportRep": { "id": 3 }, "...": "..." } },
+    { "rowStart": "2026-12-10T19:38:34.704711Z", "rowEnd": null,
+      "item": { "id": 1, "city": "Laval", "version": 2, "supportRep": { "id": 3 }, "...": "..." } } ],
+  "notKept": ["email", "phone"] }
+```
+
+Items have `find_entity`'s depth-0 shape and type contract (4.2.1); `rowEnd` is null for the current version and set on the last one of a deleted row. `notKept` lists the confidential attributes history does not store. Who made each change is not returned: it is in the change records, for auditors. A row with no history is `NOT_FOUND`; an entity without history is `INVALID_PARAMETER`.
 
 #### `report_<name>` (one per named report)
 
