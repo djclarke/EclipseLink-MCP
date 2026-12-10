@@ -214,7 +214,7 @@ EclipseLink MCP server, so nothing leaves the machine here either.
 
    | File | What it holds |
    |---|---|
-   | `.theia/settings.json` | AI features on, Ollama with `qwen3:8b` and a 16K context, and the MCP server `orders` (this sample's definition, started over stdio with absolute paths) |
+   | `.theia/settings.json` | AI features on, `@Orders` as the default chat agent, Ollama with `qwen3:8b` and a 16K context, the MCP server `orders` (this sample's definition, started over stdio with absolute paths), and its six read tools allowed without asking |
    | `.agents/agents/orders/agent.md` | The `@Orders` chat agent: the same rules as the Java agent's system prompt, the server's instructions from [eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml), today's date (2026-10-15) and all of the server's tools (`{{prompt:mcp_orders_tools}}`) |
 
    They come from [theia/settings.template.json](theia/settings.template.json) and
@@ -222,7 +222,7 @@ EclipseLink MCP server, so nothing leaves the machine here either.
 3. Open the `samples/retrieval-agent` folder in the Theia IDE (*File › Open Folder*). The first time, start the
    server from the *AI Configuration* view, under *MCP Servers* (`orders`, *Start*); after that it starts with
    the IDE.
-4. Open the AI chat and ask the `@Orders` agent:
+4. Open the AI chat and ask. `@Orders` is the default agent, so you can leave out the `@Orders`:
 
    ```text
    @Orders Which customers had late orders last month?
@@ -232,8 +232,8 @@ EclipseLink MCP server, so nothing leaves the machine here either.
    ```
 
    The chat shows each tool call (`list_entities`, `describe_entity`, `report_late_orders`, `query_entities`)
-   with its arguments and result. Theia asks before a tool runs the first time; choose *Always allow* for the
-   `orders` tools, which only read.
+   with its arguments and result. The six `orders` tools only read, so the settings let them run without asking;
+   any other tool still asks first.
 
 Why the agent carries the server's instructions: the Theia IDE does not pass an MCP server's instructions to the
 model (as of 1.77), so `setup.sh` copies them from the descriptor into the agent's prompt. The definition stays
