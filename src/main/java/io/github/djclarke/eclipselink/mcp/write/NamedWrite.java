@@ -270,10 +270,13 @@ public final class NamedWrite {
     private final Part part;
     private final List<ItemsPart> items;
     private final List<Recompute> recompute;
+    private final Map<String, DatabaseMapping> expectedInputs;
 
     private NamedWrite(WriteDefinition definition, ClassDescriptor root, Action action, Lock lock,
-                       List<String> keyInputs, Part part, List<ItemsPart> items, List<Recompute> recompute) {
+                       List<String> keyInputs, Part part, List<ItemsPart> items, List<Recompute> recompute,
+                       Map<String, DatabaseMapping> expectedInputs) {
         this.recompute = recompute;
+        this.expectedInputs = expectedInputs;
         this.definition = definition;
         this.root = root;
         this.action = action;
@@ -295,8 +298,9 @@ public final class NamedWrite {
         // A create needs no lock: a new row cannot conflict with a stale read (2.7).
         if (lock == null && def.locking() == null && action != Action.CREATE) {
             throw new DefinitionException(where + root.getAlias() + " has no optimistic lock. Give it a version "
-                    + "(edit set-version) or lock it through a relationship (edit lock-through), or declare "
-                    + "'locking: none' to accept that the last write wins");
+                    + "(edit set-version), lock it through a relationship (edit lock-through) or by the attributes "
+                    + "a write changes (edit lock-changed), or declare 'locking: none' to accept that the last write "
+                    + "wins");
         }
         if (lock != null && def.locking() != null) {
             throw new DefinitionException(where + root.getAlias() + " is locked by " + lock.describe()
@@ -337,7 +341,7 @@ public final class NamedWrite {
                 }
             }
             return new NamedWrite(def, root, action, lock, keyInputs, part, items,
-                    compileRecompute(def, root, action, lock, where));
+                    compileRecompute(def, root, action, lock, where), compileExpected(root, action, lock, part, where));
         } catch (ToolException e) {
             throw new DefinitionException(where + e.getMessage(), e);
         }
@@ -570,7 +574,7 @@ public final class NamedWrite {
         Map<String, ClassDescriptor> rows = new LinkedHashMap<>();
         items.forEach(i -> rows.put(i.name(), i.part().descriptor()));
         return io.github.djclarke.eclipselink.mcp.audit.Redactor.write(args, root,
-                lock == null ? Set.of() : Set.of(lock.inputName()), rows);
+                lock == null || lock.changedAttributes() ? Set.of() : Set.of(lock.inputName()), rows);
     }
 
     /** How a tool description tells the agent to handle CONFLICT (spec 4.9). */
@@ -578,6 +582,91 @@ public final class NamedWrite {
             + "details.refresh is the call to make; it includes rows other users added), compare it with the change "
             + "you meant, and decide: already there (a duplicate, do not repeat it), now a conflict (ask the user), "
             + "or still applies (retry with the new version). Never retry blindly.";
+
+    /**
+     * Changed-attributes locking (spec 4.9): the attributes an update or delete takes {@code expected} values for,
+     * by name. An update compares the attributes the caller sets, and EclipseLink adds the old value of every
+     * changed column (set, fixed or copied) to the UPDATE's WHERE clause; a delete compares every attribute. Each
+     * one must compare exactly in SQL. Empty for other locks and for create.
+     */
+    private static Map<String, DatabaseMapping> compileExpected(ClassDescriptor root, Action action, Lock lock,
+                                                                Part part, String where) {
+        Map<String, DatabaseMapping> inputs = new LinkedHashMap<>();
+        if (lock == null || !lock.changedAttributes() || action == Action.CREATE) {
+            return inputs;
+        }
+        if (root.getMappingForAttributeName(Lock.EXPECTED) != null) {
+            throw new DefinitionException(where + root.getAlias() + " has an attribute named '" + Lock.EXPECTED
+                    + "', which changed-attributes locking needs as the name of an input; rename it (edit rename)");
+        }
+        List<DatabaseMapping> compared = new ArrayList<>();
+        if (action == Action.UPDATE) {
+            part.set().forEach((name, f) -> inputs.put(name, f.mapping()));
+            compared.addAll(inputs.values());
+            compared.addAll(part.fixed().keySet());
+            compared.addAll(part.copy().keySet());
+        } else {
+            for (DatabaseMapping m : Mappings.of(root)) {
+                if (m.isCollectionMapping() || Mappings.isKey(root, m) || (!m.isDirectToFieldMapping()
+                        && !(m instanceof OneToOneMapping o && o.isForeignKeyRelationship()))) {
+                    continue;
+                }
+                inputs.put(m.getAttributeName(), m);
+            }
+            compared.addAll(inputs.values());
+        }
+        for (DatabaseMapping m : compared) {
+            String why = incomparable(m);
+            if (why != null) {
+                throw new DefinitionException(where + root.getAlias() + " uses changed-attributes locking, which "
+                        + "compares the values read with the database's, and '" + m.getAttributeName() + "' is "
+                        + why + ", which does not compare exactly. "
+                        + (action == Action.UPDATE ? "Leave it out of this operation"
+                                : "A delete compares every attribute, so " + root.getAlias() + " needs a version "
+                                + "column (edit set-version) to be deleted") + ".");
+            }
+        }
+        return inputs;
+    }
+
+    /** Why an attribute cannot be compared exactly in SQL, or null when it can (spec 4.9 limits). */
+    public static String incomparable(DatabaseMapping m) {
+        if (!(m instanceof org.eclipse.persistence.mappings.DirectToFieldMapping d)) {
+            return null;
+        }
+        List<Class<?>> types = new ArrayList<>();
+        types.add(Mappings.attributeType(m));
+        if (d.getConverter() instanceof org.eclipse.persistence.mappings.converters.TypeConversionConverter t) {
+            types.add(t.getDataClass());
+        }
+        if (d.getField() != null) {
+            types.add(d.getField().getType());
+        }
+        for (Class<?> c : types) {
+            if (c == null) {
+                continue;
+            }
+            if (c == Float.class || c == float.class || c == Double.class || c == double.class) {
+                return "floating-point";
+            }
+            if (c == byte[].class || c == Byte[].class) {
+                return "binary";
+            }
+            if (java.sql.Blob.class.isAssignableFrom(c) || java.sql.Clob.class.isAssignableFrom(c)
+                    || c == char[].class || c == Character[].class) {
+                return "a large object";
+            }
+        }
+        String column = d.getField() == null || d.getField().getColumnDefinition() == null ? ""
+                : d.getField().getColumnDefinition().toUpperCase(java.util.Locale.ROOT);
+        if (column.matches("^(REAL|FLOAT|DOUBLE).*")) {
+            return "floating-point";
+        }
+        if (column.matches("^(CLOB|BLOB|NCLOB|TEXT|BYTEA|BINARY|VARBINARY|LONGVARBINARY).*")) {
+            return "a large object or binary";
+        }
+        return null;
+    }
 
     /** {@code recompute}: on create, attributes of the lock holder reached through the lock-through relationship. */
     private static List<Recompute> compileRecompute(WriteDefinition def, ClassDescriptor root, Action action,
@@ -662,6 +751,20 @@ public final class NamedWrite {
             if (action != Action.CREATE) {
                 sb.append(" No optimistic lock: the last write wins.");
             }
+        } else if (lock.changedAttributes()) {
+            if (action == Action.UPDATE) {
+                sb.append(" Pass 'expected': for each attribute you set, the value you read before deciding to change "
+                        + "it (null if it was empty). The change is refused if someone has changed those attributes "
+                        + "since; changes to other attributes are not checked.");
+            } else if (action == Action.DELETE) {
+                sb.append(" Pass 'expected': the value you read of every attribute (")
+                        .append(String.join(", ", expectedInputs.keySet()))
+                        .append("), so the row is not deleted if someone has changed it since.");
+            }
+            if (action != Action.CREATE) {
+                sb.append(CONFLICT_HELP.formatted(root.getAlias())
+                        .replace("retry with the new version", "retry with the current values in 'expected'"));
+            }
         } else if (lock.through() == null) {
             if (action != Action.CREATE) {
                 sb.append(" Pass the '").append(lock.inputName()).append("' you read.");
@@ -712,7 +815,29 @@ public final class NamedWrite {
                     + ": a value, or an object of key attributes"));
             required.add("id");
         }
-        if (lock != null && (action != Action.CREATE || lock.through() != null)) {
+        if (!expectedInputs.isEmpty()) {
+            Map<String, Object> values = new LinkedHashMap<>();
+            expectedInputs.forEach((name, m) -> {
+                Map<String, Object> v = schemaOf(m, null, null);
+                if (v.get("type") instanceof String t) {
+                    v.put("type", List.of(t, "null"));
+                }
+                values.put(name, v);
+            });
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("type", "object");
+            s.put("description", action == Action.UPDATE
+                    ? "For each attribute you set, the value you read before changing it (null if it was empty)"
+                    : "The value you read of every attribute");
+            s.put("properties", values);
+            if (action == Action.DELETE) {
+                s.put("required", new ArrayList<>(expectedInputs.keySet()));
+            }
+            s.put("additionalProperties", false);
+            props.put(Lock.EXPECTED, s);
+            required.add(Lock.EXPECTED);
+        }
+        if (versionInput()) {
             Map<String, Object> s = new LinkedHashMap<>(Mappings.jsonSchema(lock.versionType()));
             s.put("description", lock.through() == null
                     ? "The version of the " + root.getAlias() + " as you read it"
@@ -846,7 +971,10 @@ public final class NamedWrite {
                             versionOf(holder), names, recordedValues(names, old, now));
                 }
                 default -> {
-                    DynamicEntity entity = find(em, root, args.get("id"), "id");
+                    // Changed-attributes locking puts no old values in a DELETE, so the row is locked while its
+                    // expected values are compared and it is deleted.
+                    DynamicEntity entity = find(em, root, args.get("id"), "id",
+                            lock != null && lock.changedAttributes());
                     holder = lockHolderOf(entity);
                     checkVersion(em, holder, args, canFind);
                     checkCondition(em, args.get("id"));
@@ -886,7 +1014,8 @@ public final class NamedWrite {
 
     /** The lock holder's version, or null when the write has no lock. */
     private Long versionOf(DynamicEntity holder) {
-        return lock == null || holder == null ? null : asLong(holder.get(lock.versionAttribute()));
+        return lock == null || lock.changedAttributes() || holder == null ? null
+                : asLong(holder.get(lock.versionAttribute()));
     }
 
     /**
@@ -938,7 +1067,7 @@ public final class NamedWrite {
         if (action != Action.CREATE) {
             known.add("id");
         }
-        if (lock != null && (action != Action.CREATE || lock.through() != null)) {
+        if (versionInput() || !expectedInputs.isEmpty()) {
             known.add(lock.inputName());
         }
         items.forEach(i -> known.add(i.name()));
@@ -965,8 +1094,44 @@ public final class NamedWrite {
         if (action != Action.CREATE) {
             requireValue(args, "id");
         }
-        if (lock != null && (action != Action.CREATE || lock.through() != null)) {
+        if (versionInput()) {
             requireValue(args, lock.inputName());
+        }
+        if (!expectedInputs.isEmpty()) {
+            checkExpectedArgument(args);
+        }
+    }
+
+    /** Whether the call takes a lock version: every update and delete, and a create locked through a parent. */
+    private boolean versionInput() {
+        return lock != null && !lock.changedAttributes() && (action != Action.CREATE || lock.through() != null);
+    }
+
+    /**
+     * {@code expected} names only attributes the operation compares, and has a value for every attribute the call
+     * sets (update) or for every attribute (delete), so an agent cannot skip the check (spec 4.9).
+     */
+    private void checkExpectedArgument(Map<String, Object> args) {
+        String hint = action == Action.UPDATE
+                ? "the value you read of each attribute you set, before changing it (null if it was empty)"
+                : "the value you read of every attribute " + expectedInputs.keySet();
+        if (!(args.get(Lock.EXPECTED) instanceof Map<?, ?> expected)) {
+            throw new ToolException(Code.INVALID_PARAMETER, "'" + Lock.EXPECTED + "' is required: an object with "
+                    + hint);
+        }
+        for (Object k : expected.keySet()) {
+            if (!expectedInputs.containsKey(String.valueOf(k))) {
+                throw new ToolException(Code.INVALID_PARAMETER, "Unknown attribute '" + Lock.EXPECTED + "." + k
+                        + "'; " + definition.name() + " compares " + expectedInputs.keySet());
+            }
+        }
+        for (String name : expectedInputs.keySet()) {
+            boolean needed = action == Action.DELETE || args.containsKey(name);
+            if (needed && !expected.containsKey(name)) {
+                throw new ToolException(Code.INVALID_PARAMETER, "'" + Lock.EXPECTED + "." + name + "' is required: "
+                        + "the value of " + name + " you read before " + (action == Action.DELETE ? "deleting"
+                        : "changing it") + " (null if it was empty)");
+            }
         }
     }
 
@@ -1095,6 +1260,10 @@ public final class NamedWrite {
         if (lock == null || holder == null || (action == Action.CREATE && lock.through() == null)) {
             return;
         }
+        if (lock.changedAttributes()) {
+            checkExpected(em, holder, args, canFind);
+            return;
+        }
         Object expected = Mappings.convert(args.get(lock.inputName()), lock.versionType(), lock.inputName());
         Object current = holder.get(lock.versionAttribute());
         if (!Objects.equals(asLong(expected), asLong(current))) {
@@ -1108,20 +1277,85 @@ public final class NamedWrite {
             putRefresh(details, id, canFind);
             String message = entity + " " + id + " has changed since you read it (version " + current + ", you sent "
                     + expected + "). ";
-            if (Boolean.FALSE.equals(conditionHolds(em, holder, args))) {
-                // The new state rules the change out (a line for an order that has just shipped): no judgement needed.
-                details.put("conditionHolds", false);
-                throw new ToolException(Code.CONFLICT, message + "Nothing was changed, and this change no longer "
-                        + "applies: " + entity + " " + id + " no longer meets this operation's condition "
-                        + io.github.djclarke.eclipselink.mcp.tools.Json.write(definition.condition()) + ". This is a "
-                        + "logical conflict, not a stale read: do not retry. "
-                        + (canFind ? "Call find_entity with " + io.github.djclarke.eclipselink.mcp.tools.Json.write(
-                                refreshArguments(id)) + " to see its current state, then tell" : "Tell")
-                        + " the user what changed and that their change was not made.", details);
-            }
-            throw new ToolException(Code.CONFLICT, message + conflictGuidance(entity + " " + id,
-                    canFind ? refreshArguments(id) : null, children(), lock.inputName() + " " + current), details);
+            throw conflict(em, holder, args, canFind, message, entity, id, details,
+                    lock.inputName() + " " + current);
         }
+    }
+
+    /**
+     * Changed-attributes locking (spec 4.9 step 2): every {@code expected} value equals the attribute's current
+     * value, read from the database in this transaction. A difference is CONFLICT naming the attributes, not
+     * their values: the agent reads them with the refresh call.
+     */
+    private void checkExpected(EntityManager em, DynamicEntity entity, Map<String, Object> args, boolean canFind) {
+        Map<?, ?> expected = (Map<?, ?>) args.get(Lock.EXPECTED);
+        List<String> changed = new ArrayList<>();
+        for (Map.Entry<?, ?> e : expected.entrySet()) {
+            String name = String.valueOf(e.getKey());
+            if (!sameValue(expectedInputs.get(name), entity.get(name), e.getValue(), name)) {
+                changed.add(name);
+            }
+        }
+        if (changed.isEmpty()) {
+            return;
+        }
+        String alias = root.getAlias();
+        Object id = Mappings.keyValue(root, entity);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("entity", alias);
+        details.put("id", id);
+        details.put("attributes", changed);
+        putRefresh(details, id, canFind);
+        String message = alias + " " + id + " has changed since you read it: " + String.join(", ", changed)
+                + (changed.size() == 1 ? " no longer has" : " no longer have") + " the value you sent in '"
+                + Lock.EXPECTED + "'. ";
+        throw conflict(em, entity, args, canFind, message, alias, id, details,
+                "'" + Lock.EXPECTED + "' set to the values you read now");
+    }
+
+    /** The CONFLICT for a stale read: a logical conflict when the condition no longer holds, else guidance. */
+    private ToolException conflict(EntityManager em, DynamicEntity holder, Map<String, Object> args, boolean canFind,
+                                   String message, String entity, Object id, Map<String, Object> details,
+                                   String retryWith) {
+        if (Boolean.FALSE.equals(conditionHolds(em, holder, args))) {
+            // The new state rules the change out (a line for an order that has just shipped): no judgement needed.
+            details.put("conditionHolds", false);
+            return new ToolException(Code.CONFLICT, message + "Nothing was changed, and this change no longer "
+                    + "applies: " + entity + " " + id + " no longer meets this operation's condition "
+                    + io.github.djclarke.eclipselink.mcp.tools.Json.write(definition.condition()) + ". This is a "
+                    + "logical conflict, not a stale read: do not retry. "
+                    + (canFind ? "Call find_entity with " + io.github.djclarke.eclipselink.mcp.tools.Json.write(
+                            refreshArguments(id)) + " to see its current state, then tell" : "Tell")
+                    + " the user what changed and that their change was not made.", details);
+        }
+        return new ToolException(Code.CONFLICT, message + conflictGuidance(entity + " " + id,
+                canFind ? refreshArguments(id) : null, children(), retryWith), details);
+    }
+
+    /** Whether an expected JSON value equals the attribute's current value. */
+    private static boolean sameValue(DatabaseMapping m, Object current, Object expected, String name) {
+        if (expected == null || current == null) {
+            return expected == null && current == null;
+        }
+        if (!m.isDirectToFieldMapping()) {
+            return jsonEquals(Mappings.keyValue(m.getReferenceDescriptor(), (DynamicEntity) current), expected);
+        }
+        Object want = Mappings.convert(expected, Mappings.attributeType(m), Lock.EXPECTED + "." + name);
+        if (want instanceof BigDecimal a && current instanceof BigDecimal b) {
+            return a.compareTo(b) == 0;
+        }
+        return Objects.equals(want, current);
+    }
+
+    private static boolean jsonEquals(Object a, Object b) {
+        if (a instanceof Number x && b instanceof Number y) {
+            return new BigDecimal(x.toString()).compareTo(new BigDecimal(y.toString())) == 0;
+        }
+        if (a instanceof Map<?, ?> x && b instanceof Map<?, ?> y) {
+            return x.size() == y.size() && x.entrySet().stream()
+                    .allMatch(e -> y.containsKey(e.getKey()) && jsonEquals(e.getValue(), y.get(e.getKey())));
+        }
+        return String.valueOf(a).equals(String.valueOf(b));
     }
 
     /**
@@ -1278,7 +1512,12 @@ public final class NamedWrite {
     }
 
     private static DynamicEntity find(EntityManager em, ClassDescriptor d, Object id, String what) {
-        List<?> found = query(em, d, id, null);
+        return find(em, d, id, what, false);
+    }
+
+    /** @param forUpdate lock the row ({@code SELECT ... FOR UPDATE}) until the transaction ends */
+    private static DynamicEntity find(EntityManager em, ClassDescriptor d, Object id, String what, boolean forUpdate) {
+        List<?> found = query(em, d, id, null, forUpdate);
         if (found.isEmpty()) {
             throw new ToolException(Code.NOT_FOUND, d.getAlias() + " " + id + " not found"
                     + (what.equals("id") ? "" : " (for '" + what + "')"));
@@ -1287,6 +1526,10 @@ public final class NamedWrite {
     }
 
     private static List<?> query(EntityManager em, ClassDescriptor d, Object id, Object condition) {
+        return query(em, d, id, condition, false);
+    }
+
+    private static List<?> query(EntityManager em, ClassDescriptor d, Object id, Object condition, boolean forUpdate) {
         ExpressionBuilder eb = new ExpressionBuilder();
         Expression where = Mappings.keyExpression(d, eb, id);
         if (condition != null) {
@@ -1301,6 +1544,11 @@ public final class NamedWrite {
         // orders) reads much of the database for one write.
         q.refreshIdentityMapResult();
         q.dontCascadeParts();
+        if (forUpdate) {
+            // By key, so at most one row: no row limit, which some platforms cannot combine with FOR UPDATE.
+            q.acquireLocks();
+            return JpaHelper.createQuery(q, em).getResultList();
+        }
         return JpaHelper.createQuery(q, em).setMaxResults(1).getResultList();
     }
 
@@ -1317,11 +1565,12 @@ public final class NamedWrite {
                     details.put("id", id);
                 }
                 putRefresh(details, id, canFind);
-                String version = lock == null ? "version" : lock.inputName();
+                String retryWith = lock != null && lock.changedAttributes()
+                        ? "'" + Lock.EXPECTED + "' set to the values you read then"
+                        : "the " + (lock == null ? "version" : lock.inputName()) + " you read then";
                 return new ToolException(Code.CONFLICT, entity + (id == null ? "" : " " + id) + " was changed by "
                         + "another writer while this call ran. " + conflictGuidance(entity + (id == null ? "" : " " + id),
-                        canFind && id != null ? refreshArguments(id) : null, children(),
-                        "the " + version + " you read then"), details);
+                        canFind && id != null ? refreshArguments(id) : null, children(), retryWith), details);
             }
             if (t instanceof SQLException sql) {
                 String state = sql.getSQLState() == null ? "" : sql.getSQLState();

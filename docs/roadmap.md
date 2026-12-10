@@ -59,8 +59,8 @@ Phases in order; sizes are rough working days.
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
-| L1 | Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes | Next | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
-| L2 | AdventureWorks or Chinook: one write on a version-less table using it | With L1 | Pick a table with no version column. |
+| L1 | Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes | Done (2026-12-10) | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
+| L2 | AdventureWorks or Chinook: one write on a version-less table using it | Next | Pick a table with no version column. The retrieval agent sample's `update_customer` already uses it (2026-12-10). |
 
 ## Change history and evidence (spec: [server-definition 2.10](server-definition.md#210-change-history-and-change-records))
 
@@ -86,7 +86,7 @@ Phases in order; sizes are rough working days.
 | S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
 | S5 | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
 | S6 | AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write` | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
-| S7 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/eclipselink-mcp/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`). Still to do: record traces from real runs in the README; optionally the same over HTTP. |
+| S7 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/eclipselink-mcp/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Still to do: record traces from real runs in the README; optionally the same over HTTP. |
 
 ## Other later milestones
 

@@ -265,6 +265,11 @@ public final class RetrievalAgent {
     static McpClient connect(Config c) {
         List<String> command = new ArrayList<>(List.of(c.get("mcp.java", "java"), "-jar", c.require("mcp.serverJar"),
                 "--definition", c.require("mcp.definition")));
+        // More server options, e.g. --writes none for a read-only view of a server that has write tools.
+        String more = c.get("mcp.args", "").strip();
+        if (!more.isEmpty()) {
+            command.addAll(List.of(more.split("\\s+")));
+        }
         Map<String, String> env = new HashMap<>(System.getenv());
         // {base} in a value is the folder that holds agent.properties
         c.prefixed("mcp.env.").forEach((k, v) -> env.put(k, v.replace("{base}", c.base().toString())));

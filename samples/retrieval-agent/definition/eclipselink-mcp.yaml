@@ -27,6 +27,11 @@ server:
       report_revenue_by_category for revenue by product category.
     - Quarters are calendar quarters: Q3 is July 1 to September 30.
 
+    Customers can be added (create_customer) and renamed (update_customer), nothing else. CUSTOMER has no
+    version column, so update_customer is locked by the values it changes: read the customer first and send
+    the name you read as expected.name. On CONFLICT someone changed it since you read it: read it again,
+    tell the user what changed, and ask before trying again.
+
     Only the data described by list_entities exists. There are no suppliers, purchase orders, shipments
     or carriers, costs or margins. If a question needs data that is not here, say that it is not available
     and what is; never estimate or invent it.
@@ -34,7 +39,7 @@ server:
 connection:
   # demo.sh builds the H2 database at target/db/orders, relative to this sample's folder.
   url: ${env:ORDERS_DB_URL}
-  user: ${env:ORDERS_DB_USER:-MCP_READER}
+  user: ${env:ORDERS_DB_USER:-MCP_ORDERS}
   password: ${env:ORDERS_DB_PASSWORD}
   pool:
     min: 1
@@ -49,6 +54,10 @@ tools:
   find_entity: true
   query_entities: true
   reports: true
+  # This sample's choice: agents may add customers and rename them, and change nothing else. Callers that
+  # must not write get a read-only view of the same server with --writes none (the scripted demo does).
+  writes:
+    Customer: [create, update]
 
 limits:
   defaultPageSize: 50

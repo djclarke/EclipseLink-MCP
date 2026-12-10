@@ -61,6 +61,7 @@ public final class EditCommand {
         out.println("  set-version <Entity> <attribute>   make an integer attribute the optimistic lock version");
         out.println("  unset-version <Entity>             make the version a basic attribute again");
         out.println("  lock-through <Entity> <relationship>   lock writes through a to-one's version (\"\" removes it)");
+        out.println("  lock-changed <Entity> [none]       lock writes by the attributes they change (no version column)");
         out.println("The definition is validated against the database after the change; on failure nothing changes.");
     }
 
@@ -140,6 +141,14 @@ public final class EditCommand {
                 case "lock-through" -> {
                     arity(name, a, 2);
                     editor.lockThrough(a.get(0), a.get(1));
+                }
+                case "lock-changed" -> {
+                    if (a.size() == 2 && a.get(1).equals("none")) {
+                        editor.lockChanged(a.get(0), true);
+                    } else {
+                        arity(name, a, 1);
+                        editor.lockChanged(a.get(0), false);
+                    }
                 }
                 default -> throw new DefinitionException("Unknown edit operation '" + name + "'");
             }

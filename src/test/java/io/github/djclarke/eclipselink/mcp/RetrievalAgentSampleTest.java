@@ -41,7 +41,7 @@ class RetrievalAgentSampleTest {
 
     static final Path SAMPLE = Path.of("samples/retrieval-agent");
     static final String URL = "jdbc:h2:mem:retrieval-agent";
-    static final Function<String, String> ENV = Map.of("ORDERS_DB_URL", URL, "ORDERS_DB_PASSWORD", "reader")::get;
+    static final Function<String, String> ENV = Map.of("ORDERS_DB_URL", URL, "ORDERS_DB_PASSWORD", "orders")::get;
 
     /** The owner's connection, held open for the class so the in-memory database lives that long. */
     static Connection owner;
@@ -75,12 +75,56 @@ class RetrievalAgentSampleTest {
         }).toList();
     }
 
+    /** Agents may add and rename customers; a caller started with --writes none (the scripted demo) only reads. */
     @Test
-    void toolsAreReadOnly() {
+    void tools() {
+        List<String> reads = List.of("list_entities", "describe_entity", "find_entity", "query_entities",
+                "report_late_orders", "report_revenue_by_category", "query_customers");
         try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(ENV).load(SAMPLE.resolve("definition")))) {
-            assertEquals(List.of("list_entities", "describe_entity", "find_entity", "query_entities",
-                    "report_late_orders", "report_revenue_by_category", "query_customers"),
-                    new ToolService(model).tools().stream().map(ToolService.Tool::name).toList());
+            List<String> all = new java.util.ArrayList<>(reads);
+            all.addAll(List.of("create_customer", "update_customer"));
+            assertEquals(all, new ToolService(model).tools().stream().map(ToolService.Tool::name).toList());
+            assertEquals(reads, new ToolService(model, false, false).tools().stream().map(ToolService.Tool::name)
+                    .toList());
+            assertEquals(Map.of("policy", "changed-attributes", "input", "expected"),
+                    new ToolService(model).describe(model.entity("Customer")).get("lock"));
+        }
+    }
+
+    /**
+     * "Add Prairie Seed Co. in Alberta", then "rename it to Prairie Seed Ltd.": CUSTOMER has no version column,
+     * so the rename sends the name it read, and a stale name is a CONFLICT. On its own database, so the other
+     * tests keep their eight customers.
+     */
+    @Test
+    void addAndRenameACustomer() throws Exception {
+        String url = "jdbc:h2:mem:retrieval-agent-writes";
+        try (Connection c = DriverManager.getConnection(url, "sa", "");
+             Reader script = Files.newBufferedReader(SAMPLE.resolve("db/orders-h2.sql"))) {
+            RunScript.execute(c, script);
+            Function<String, String> env = Map.of("ORDERS_DB_URL", url, "ORDERS_DB_PASSWORD", "orders")::get;
+            try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(env).load(SAMPLE.resolve("definition")))) {
+                ToolService tools = new ToolService(model);
+                Map<?, ?> created = (Map<?, ?>) tools.call("create_customer",
+                        Map.of("name", "Prairie Seed Co.", "region", "Alberta")).get("item");
+                assertEquals(100, ((Number) created.get("id")).intValue());
+                Map<?, ?> renamed = (Map<?, ?>) tools.call("update_customer", Map.of("id", 100,
+                        "name", "Prairie Seed Ltd.", "expected", Map.of("name", "Prairie Seed Co."))).get("item");
+                assertEquals("Prairie Seed Ltd.", renamed.get("name"));
+                var stale = org.junit.jupiter.api.Assertions.assertThrows(
+                        io.github.djclarke.eclipselink.mcp.tools.ToolException.class,
+                        () -> tools.call("update_customer", Map.of("id", 100, "name", "Prairie Seeds",
+                                "expected", Map.of("name", "Prairie Seed Co."))));
+                assertEquals(io.github.djclarke.eclipselink.mcp.tools.ToolException.Code.CONFLICT, stale.code());
+                assertEquals(List.of("name"), stale.details().get("attributes"));
+                // Only the name can change.
+                var region = org.junit.jupiter.api.Assertions.assertThrows(
+                        io.github.djclarke.eclipselink.mcp.tools.ToolException.class,
+                        () -> tools.call("update_customer", Map.of("id", 100, "region", "Ontario",
+                                "expected", Map.of("region", "Alberta"))));
+                assertEquals(io.github.djclarke.eclipselink.mcp.tools.ToolException.Code.INVALID_PARAMETER,
+                        region.code());
+            }
         }
     }
 
