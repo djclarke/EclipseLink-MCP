@@ -36,10 +36,6 @@ OpenTelemetry sink can be added behind the same `AuditLog` interface.
 Include it in a milestone (behind a flag, disabled by default, [requirements FR-14](requirements.md)) or defer it? Not
 built.
 
-### Q16. XML output
-
-Needed for MCP clients, or JSON only with XML as a later option? Only JSON is built.
-
 ### Q18. Long-term home
 
 Whether the project later moves under EclipseLink or the Eclipse Foundation. For now it is a standalone incubator

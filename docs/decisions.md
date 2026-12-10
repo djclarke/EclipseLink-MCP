@@ -116,6 +116,13 @@ kinds and multitenancy design is proposed ([S12](open-questions.md#s12-entity-ki
 
 *Decided 2026-11-23.* Named reports only; no ad hoc reports from MCP callers ([requirements 4.5](requirements.md)).
 
+### Q16. XML output
+
+*Decided 2026-12-10.* JSON only for now. Bindings and tool output focus on JSON; XML output is deferred
+([requirements 4.2](requirements.md)).
+
+Why: MCP clients work with JSON, and nothing built or planned needs XML yet.
+
 ### Q17 and S10. Writes
 
 *Decided 2026-11-23.* Read-only by default. Writes are opt-in named write operations in `writes/`, enabled per entity
