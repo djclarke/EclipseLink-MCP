@@ -23,3 +23,5 @@
 hs_err_pid*
 replay_pid*
 target/
+samples/retrieval-agent/.theia/
+samples/retrieval-agent/.agents/

@@ -26,6 +26,7 @@ official Eclipse Foundation or EclipseLink project.
 | [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
 | [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and a read-only account, for H2 |
 | [definition/](definition) | The EclipseLink MCP server definition: descriptor, mappings and two named reports |
+| [theia/](theia) | The same chat in the Eclipse Theia IDE: `setup.sh` and the templates it fills |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the agent's libraries) |
 
 ## Quick start (macOS)
@@ -194,6 +195,53 @@ further, remove the `mcp.description` properties from the mapping and the descri
 compare the traces. That is the case for putting business meaning in the server definition rather than in every
 agent's prompt.
 
+## Chat in the Eclipse Theia IDE
+
+The agent host prints every step, which suits a demo of how the loop works. To show the same retrieval as an
+everyday chat, with follow-up questions, use the AI chat of the [Eclipse Theia IDE](https://theia-ide.org), a free,
+open source IDE from the Eclipse Foundation. It talks to the same local model in Ollama and starts the same
+EclipseLink MCP server, so nothing leaves the machine here either.
+
+1. Install the [Theia IDE](https://theia-ide.org/#theiaidedownload) (1.77 or later), and Ollama as in the quick start.
+2. Prepare the sample as a Theia workspace:
+
+   ```sh
+   samples/retrieval-agent/theia/setup.sh
+   ```
+
+   It runs `demo.sh --prepare` (the server, the database and the model, without asking anything), then writes
+   two files for this checkout, both ignored by git:
+
+   | File | What it holds |
+   |---|---|
+   | `.theia/settings.json` | AI features on, Ollama with `qwen3:8b` and a 16K context, and the MCP server `orders` (this sample's definition, started over stdio with absolute paths) |
+   | `.agents/agents/orders/agent.md` | The `@Orders` chat agent: the same rules as the Java agent's system prompt, the server's instructions from [eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml), today's date (2026-10-15) and all of the server's tools (`{{prompt:mcp_orders_tools}}`) |
+
+   They come from [theia/settings.template.json](theia/settings.template.json) and
+   [theia/agent.template.md](theia/agent.template.md); edit those and run `setup.sh` again.
+3. Open the `samples/retrieval-agent` folder in the Theia IDE (*File › Open Folder*). The first time, start the
+   server from the *AI Configuration* view, under *MCP Servers* (`orders`, *Start*); after that it starts with
+   the IDE.
+4. Open the AI chat and ask the `@Orders` agent:
+
+   ```text
+   @Orders Which customers had late orders last month?
+   @Orders Which of those orders is still open, and when was it promised?
+   @Orders What else has that customer ordered since July?
+   @Orders Which suppliers delivered late?
+   ```
+
+   The chat shows each tool call (`list_entities`, `describe_entity`, `report_late_orders`, `query_entities`)
+   with its arguments and result. Theia asks before a tool runs the first time; choose *Always allow* for the
+   `orders` tools, which only read.
+
+Why the agent carries the server's instructions: the Theia IDE does not pass an MCP server's instructions to the
+model (as of 1.77), so `setup.sh` copies them from the descriptor into the agent's prompt. The definition stays
+the one place they are written. Qwen3's thinking is controlled in Theia's own reasoning settings.
+
+Don't run `demo.sh` while Theia has the server running: it recreates the database under it. Stop the `orders`
+server first, or restart it afterwards.
+
 ## Using another model or endpoint
 
 The endpoint is configuration only. In `agent.properties`, or with `--set` on the command line:
@@ -268,6 +316,7 @@ source. Two columns are computed by the database: `ORDERS.SHIPPED_LATE` (shipped
 | This sample's files and data | EPL-2.0 OR BSD-3-Clause | In this folder |
 | [Qwen3 8B](https://ollama.com/library/qwen3) | Apache-2.0 | Downloaded by `ollama pull`, from `demo.sh` |
 | [Ollama](https://github.com/ollama/ollama) | MIT | You install it |
+| [Eclipse Theia IDE](https://theia-ide.org) | EPL-2.0 | Optional: you install it for the chat in `theia/` |
 | [LangChain4j](https://github.com/langchain4j/langchain4j) | Apache-2.0 | Maven dependency of the agent |
 | [H2](https://h2database.com) | MPL-2.0 or EPL-1.0 | Already in the server JAR |
 

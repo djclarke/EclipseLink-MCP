@@ -18,9 +18,16 @@
 #   ./demo.sh "Which customers had late orders last month?"
 #   ./demo.sh -i                   type your own questions
 #   ./demo.sh --set llm.model=llama3.1:8b ...   any agent.properties setting
+#   ./demo.sh --prepare            build and prepare everything, but ask nothing (theia/setup.sh uses it)
 #
 # Set AGENT_SKIP_OLLAMA=1 when agent.properties points at another endpoint (llm.provider=openai).
 set -euo pipefail
+
+prepare=0
+if [ "${1:-}" = "--prepare" ]; then
+  prepare=1
+  shift
+fi
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/../.." && pwd)"
@@ -64,6 +71,11 @@ if [ "${AGENT_SKIP_OLLAMA:-0}" != 1 ]; then
     say "Downloading $model (once; about 5 GB for qwen3:8b)"
     ollama pull "$model"
   fi
+fi
+
+if [ "$prepare" = 1 ]; then
+  say "Ready: server $server_jar, database $here/target/db/orders, model $model"
+  exit 0
 fi
 
 args=("$@")
