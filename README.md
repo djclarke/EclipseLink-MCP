@@ -32,7 +32,8 @@ Current state, a POC: a working MCP server over stdio, read-only by default, wit
 
 - [docs/requirements.md](docs/requirements.md) for goals, scope and functional/security requirements
 - [docs/server-definition.md](docs/server-definition.md) for the server definition: packaging, hosting and the full MCP surface (tools, resources, prompts)
-- [docs/open-questions.md](docs/open-questions.md) for decisions made and still to make
+- [docs/decisions.md](docs/decisions.md) for design decisions made, with dates and reasons
+- [docs/open-questions.md](docs/open-questions.md) for questions still open
 
 ## Quick start
 
