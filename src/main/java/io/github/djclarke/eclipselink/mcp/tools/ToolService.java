@@ -43,6 +43,8 @@ import io.github.djclarke.eclipselink.mcp.audit.AttributeAudit;
 import io.github.djclarke.eclipselink.mcp.audit.AuditLog;
 import io.github.djclarke.eclipselink.mcp.audit.Change;
 import io.github.djclarke.eclipselink.mcp.audit.ChangeTable;
+import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
+import io.github.djclarke.eclipselink.mcp.audit.TrailPrivileges;
 import io.github.djclarke.eclipselink.mcp.audit.Fingerprint;
 import io.github.djclarke.eclipselink.mcp.audit.Redactor;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
@@ -103,6 +105,7 @@ public final class ToolService {
     private final String fingerprint;
     private final String configuredCaller;
     private final ChangeTable changeTable;
+    private final List<String> warnings = new ArrayList<>();
     private final Map<String, Function<Map<String, Object>, Map<String, Object>>> redactors = new LinkedHashMap<>();
     private final EntityJson json;
     private final Map<String, NamedReport> reports = new LinkedHashMap<>();
@@ -233,14 +236,50 @@ public final class ToolService {
                     w.inputSchema(), args -> runWrite(w, args), Kind.valueOf(w.action().name())));
             redactors.put(def.toolName(), w::redact);
         }
-        if (changeTable != null) {
-            EntityManager em = model.createEntityManager();
-            try {
+        EntityManager em = model.createEntityManager();
+        try {
+            if (changeTable != null) {
                 changeTable.check(em);
-            } finally {
-                em.close();
             }
+            RowHistory.check(em, model.entities().values(), account(d));
+            trailWarnings(em);
+        } finally {
+            em.close();
         }
+    }
+
+    private static String account(Descriptor d) {
+        String user = d.connection().user();
+        return user == null || user.isBlank() ? "<server account>" : user;
+    }
+
+    /** Warns when the account could alter history or change records (FR-67). */
+    private void trailWarnings(EntityManager em) {
+        Map<String, Boolean> tables = new LinkedHashMap<>();
+        if (changeTable != null) {
+            tables.put(changeTable.table(), false);
+        }
+        RowHistory.tables(model.entities().values()).values().forEach(t -> tables.put(t, true));
+        if (tables.isEmpty()) {
+            return;
+        }
+        em.getTransaction().begin();
+        try {
+            java.sql.Connection c = em.unwrap(java.sql.Connection.class);
+            tables.forEach((table, history) -> {
+                String w = TrailPrivileges.warning(c, table, history);
+                if (w != null) {
+                    warnings.add(w);
+                }
+            });
+        } finally {
+            em.getTransaction().rollback();
+        }
+    }
+
+    /** Startup warnings that do not stop the server, such as an account that could alter the audit trail. */
+    public List<String> warnings() {
+        return List.copyOf(warnings);
     }
 
     /** Sends audit records somewhere other than stderr (tests, or a deployment's own sink). */

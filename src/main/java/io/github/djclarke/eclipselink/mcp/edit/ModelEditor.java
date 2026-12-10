@@ -35,6 +35,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import io.github.djclarke.eclipselink.mcp.audit.AttributeAudit;
+import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 
 /**
@@ -340,6 +341,39 @@ public final class ModelEditor {
         Element basic = renamed(v, "basic");
         v.getParentNode().replaceChild(basic, v);
         changes.add("Made " + entity + "." + basic.getAttribute("name") + " a basic attribute (no version)");
+    }
+
+    /**
+     * Keeps row history for the entity in {@code table} (spec 2.10): the entity property {@code mcp.history}.
+     * A null table means {@code <TABLE>_HIST} beside the entity's table; {@code none} removes it. Whether the
+     * table exists is checked when the definition is validated, which prints the DDL for the DBA if not.
+     */
+    public void history(String entity, String table) {
+        Element e = entity(entity);
+        Element property = findProperty(e, RowHistory.PROPERTY);
+        if ("none".equals(table)) {
+            if (property != null) {
+                remove(property);
+            }
+            changes.add(entity + " keeps no row history");
+            return;
+        }
+        if (table == null || table.isBlank()) {
+            Element t = first(e, "table");
+            String source = t == null || t.getAttribute("name").isEmpty() ? simple(e.getAttribute("class"))
+                    : t.getAttribute("name");
+            String schema = t == null ? "" : t.getAttribute("schema");
+            table = (schema.isEmpty() ? "" : schema + ".") + source
+                    + (source.equals(source.toLowerCase(java.util.Locale.ROOT)) ? "_hist" : "_HIST");
+        }
+        if (property == null) {
+            property = doc.createElementNS(e.getNamespaceURI(), "property");
+            property.setAttribute("name", RowHistory.PROPERTY);
+            insertBefore(property, first(e, "attributes"));
+        }
+        property.setAttribute("value", table);
+        changes.add(entity + " keeps row history in " + table + " (every version of each row, with row_start and "
+                + "row_end)");
     }
 
     /**

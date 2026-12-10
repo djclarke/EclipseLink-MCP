@@ -218,7 +218,8 @@ from the URL it records. With `CHINOOK_PG_URL=jdbc:postgresql://localhost:5432/c
 `id`; `Employee.employee` and `employees` renamed to `reportsTo` and `directReports`, `Invoice.invoiceLines` to
 `lines`, `Playlist.playlistTracks` to `tracks`; reverse one-to-manys nobody navigates removed (a genre's 1,297
 tracks); employees' birth dates and everyone's fax numbers removed; `PlaylistTrack` locked through its playlist;
-and descriptions added. Each edit is validated against the database and undone if it breaks anything. The model in
+descriptions added; and the audit set up: customers' phone and email marked `confidential`, track prices marked
+`values`, and row history kept for every entity agents change ([Evidence](#evidence-row-history-and-change-records)). Each edit is validated against the database and undone if it breaks anything. The model in
 [music-store/model](music-store/model) is the script's output, with the licence header added.
 
 ```sh
@@ -333,6 +334,43 @@ C remove_playlist_track '{"id":{"playlistId":18,"trackId":597},"playlistVersion"
 C delete_playlist '{"id":18,"version":1}'                          # CONSTRAINT_VIOLATION: it has a track
 ```
 
+### Evidence: row history and change records
+
+Every change agents make leaves two records in the `audit` schema, written on the write's own connection in the same
+transaction as the change, so a change is never committed without them and a refused or rolled-back one leaves
+none:
+
+- **Row history.** Every entity agents change keeps every version of each row in `audit.<table>_hist`
+  (`audit.track_hist`, `audit.customer_hist`, ...): the mapped columns, `row_start` (when the version became current)
+  and `row_end` (when it was replaced or deleted; empty for the current one). EclipseLink's `HistoryPolicy` writes
+  them; the model turns it on with `mcp.history` (`edit history Track audit.track_hist`). The setup gives each
+  shipped row a first version, so the first change to it keeps the values from before.
+- **Change records.** One row per write call in `audit.mcp_change`: when, who, which tool, the entity and key, the
+  versions before and after, and the names of the attributes changed.
+
+Values live in the history, where the database's grants protect them; change records carry names. Two marks in the
+model change that: track prices are `values`, so a price change also records the old and new price; customers'
+phone and email are `confidential`, so they appear in neither, and their history tables have no column for them.
+
+After `C --commit update_track '{"id":1,"version":1,"unitPrice":"1.29"}'`, an auditor (as `mcp_reader`) can ask who
+changed track 1 and what it looked like before and after:
+
+```sql
+SELECT c.changed_at, c.caller, c.tool, c.attributes, h.version, h.unit_price, h.row_start, h.row_end
+FROM audit.mcp_change c
+JOIN audit.track_hist h ON h.track_id = CAST(c.entity_key AS INT) AND h.version IN (c.version_before, c.version_after)
+WHERE c.entity = 'Track' AND c.entity_key = '1'
+ORDER BY h.row_start;
+```
+
+The two rows show the version-1 price, 0.99, closed at the moment version 2, at 1.29, became current. The history
+times come from the database's clock, so several server instances agree on the order of changes.
+
+`mcp_store` may only add to the trail: `SELECT` and `INSERT` on the audit tables, and `UPDATE` of `row_end` alone
+(a PostgreSQL column grant), which `HistoryPolicy` needs to close a version. A trigger refuses any update of a
+history row that is already closed. On H2, which has neither column grants nor PL/pgSQL, `mcp_store` can update whole
+history tables, and the server says so in a warning at startup.
+
 ### Entity kinds and tenancy
 
 Recorded here until the runtime supports `set-kind` (roadmap K1); until then every entity is read fresh from the
@@ -403,9 +441,13 @@ DBA would before letting agents write:
 - `playlist_track.added_at`, so adding a track to a playlist records when (empty for the shipped playlists);
 - database-generated keys on `artist`, `album`, `track`, `customer`, `invoice`, `invoice_line` and `playlist`,
   starting after the shipped data;
+- an `audit` schema with a history table for each table agents change and the `mcp_change` table, owned by the
+  database owner, with a first version of every shipped row
+  ([Evidence](#evidence-row-history-and-change-records));
 - two accounts: `mcp_reader` (password `reader`), which may only read and which `init` uses, and `mcp_store`
   (password `store`), which may also insert into, update or delete from exactly the tables the write operations
-  change. The passwords are the sample's: use your own for anything but a local try-out.
+  change, and may add to the audit tables but not alter them. The passwords are the sample's: use your own for
+  anything but a local try-out.
 
 ## Sources and licences
 

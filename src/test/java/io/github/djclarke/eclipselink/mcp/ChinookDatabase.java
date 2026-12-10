@@ -118,6 +118,34 @@ public final class ChinookDatabase {
         }
     }
 
+    /** Every row from SQL run as the owner, each row as its column values. */
+    public static java.util.List<java.util.List<Object>> rows(Function<String, String> env, String sql) {
+        try (Connection c = DriverManager.getConnection(env.apply("CHINOOK_DB_URL"), "sa", "");
+             var rs = c.createStatement().executeQuery(sql)) {
+            java.util.List<java.util.List<Object>> rows = new java.util.ArrayList<>();
+            int n = rs.getMetaData().getColumnCount();
+            while (rs.next()) {
+                java.util.List<Object> row = new java.util.ArrayList<>();
+                for (int i = 1; i <= n; i++) {
+                    row.add(rs.getObject(i));
+                }
+                rows.add(row);
+            }
+            return rows;
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Runs SQL as the owner, e.g. to break the database for a startup check. */
+    public static void execute(Function<String, String> env, String sql) {
+        try (Connection c = DriverManager.getConnection(env.apply("CHINOOK_DB_URL"), "sa", "")) {
+            c.createStatement().execute(sql);
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static Function<String, String> env(String url, String user, String password) {
         Map<String, String> env = Map.of("CHINOOK_DB_URL", url, "CHINOOK_DB_USER", user,
                 "CHINOOK_DB_PASSWORD", password);
