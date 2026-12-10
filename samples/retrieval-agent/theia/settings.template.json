@@ -12,6 +12,9 @@
     "mcp_orders_report_revenue_by_category": "always_allow",
     "mcp_orders_query_customers": "always_allow"
   },
+  "ai-features.reasoning.defaults": [
+    { "scope": { "modelId": "ollama/@MODEL@" }, "reasoning": { "level": "off" } }
+  ],
   "ai-features.ollama.ollamaHost": "@OLLAMA_HOST@",
   "ai-features.ollama.ollamaModels": ["@MODEL@"],
   "ai-features.modelSettings.requestSettings": [
