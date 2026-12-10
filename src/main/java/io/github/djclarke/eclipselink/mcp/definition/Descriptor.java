@@ -27,7 +27,8 @@ public record Descriptor(
         Limits limits,
         Transport transport,
         Logging logging,
-        Audit audit) {
+        Audit audit,
+        Monitoring monitoring) {
 
     public static final String API_VERSION = "eclipselink-mcp/v1";
 
@@ -37,11 +38,17 @@ public record Descriptor(
         transport = transport == null ? new Transport(null) : transport;
         logging = logging == null ? new Logging(null, null) : logging;
         audit = audit == null ? new Audit(null, null) : audit;
+        monitoring = monitoring == null ? new Monitoring(null, null, null, null) : monitoring;
+    }
+
+    public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
+                      Limits limits, Transport transport, Logging logging, Audit audit) {
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, audit, null);
     }
 
     public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
                       Limits limits, Transport transport, Logging logging) {
-        this(apiVersion, server, connection, model, tools, limits, transport, logging, null);
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, null, null);
     }
 
     public record Server(String name, String title, String version, String instructions) {
@@ -230,6 +237,24 @@ public record Descriptor(
     public record Audit(String changes, String caller) {
         public Audit {
             caller = caller == null || caller.isBlank() ? System.getProperty("user.name", "local") : caller;
+        }
+    }
+
+    /**
+     * Metrics through OpenTelemetry (docs 5.5.1). Off unless {@code metrics} is set.
+     *
+     * @param metrics         none (default), prometheus (scrape endpoint on its own port) or otlp (push to a
+     *                        collector; endpoint and headers from the standard OTEL_EXPORTER_OTLP_* variables)
+     * @param prometheusHost  interface for the Prometheus endpoint; default 127.0.0.1 (set 0.0.0.0 in a container)
+     * @param prometheusPort  port for the Prometheus endpoint, never the MCP port; default 9464
+     * @param slowQueryMillis a database query slower than this is logged and counted as slow; default 1000
+     */
+    public record Monitoring(String metrics, String prometheusHost, Integer prometheusPort, Integer slowQueryMillis) {
+        public Monitoring {
+            metrics = metrics == null || metrics.isBlank() ? "none" : metrics;
+            prometheusHost = prometheusHost == null || prometheusHost.isBlank() ? "127.0.0.1" : prometheusHost;
+            prometheusPort = prometheusPort == null ? 9464 : prometheusPort;
+            slowQueryMillis = slowQueryMillis == null ? 1000 : slowQueryMillis;
         }
     }
 }

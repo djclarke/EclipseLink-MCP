@@ -95,10 +95,10 @@ For HTTP deployments, where one pool and one database account serve every caller
 | # | Item | Milestone | Notes |
 |---|---|---|---|
 | M1 | `connection.pool` `min`, `max`, `waitSeconds` with defaults per transport; admission of at most `max` calls; `BUSY` error; pool numbers in `/health/ready`, `--validate` and the startup line; `waitMs` in audit records | **Done** (2026-12-10) | `ConnectionPoolTest`. Also fixed the pool sizes, which were never applied before (EclipseLink ran 32 connections). |
-| M2 | OpenTelemetry metrics: tool call duration and errors per tool, pool gauges, wait time, `BUSY` count; Prometheus `/metrics` or OTLP | Next, after [S15](open-questions.md#s15-performance-monitoring) | Off by default. |
-| M3 | EclipseLink `SessionProfiler` adapter: database time per entity and query kind, slow query events without SQL; `monitoring.profiler: monitor` for `PerformanceMonitor` | With M2 | |
+| M2 | OpenTelemetry metrics: tool call duration and errors per tool, pool gauges, wait time, `BUSY` count; Prometheus endpoint on its own port, or OTLP over HTTP | **Done** (2026-12-10) | [S15](decisions.md#s15-performance-monitoring). `MetricsTest`, including a fake OTLP collector. Off by default. |
+| M3 | EclipseLink `SessionProfiler` adapter: database time per entity and query kind, slow queries logged and counted without SQL | **Done** (2026-12-10) | `QueryProfiler`. |
 | M4 | External `DataSource` (HikariCP or JNDI) for idle timeout, max lifetime and test on borrow | Later | Admission stays in front of it. |
-| M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults | With M2 | Record results in the sample's README. |
+| M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file | Next | Record results in the sample's README. |
 | M6 | OTLP traces per tool call, with the audit `requestId` | Later | |
 
 ## Other later milestones

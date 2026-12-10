@@ -197,6 +197,15 @@ public final class DefinitionLoader {
                 "connection.pool.min must not be more than connection.pool.max");
         require(pool.waitSeconds() == null || (pool.waitSeconds() >= 0 && pool.waitSeconds() <= 300),
                 "connection.pool.waitSeconds must be between 0 and 300");
+        Descriptor.Monitoring mon = d.monitoring();
+        require(List.of("none", "prometheus", "otlp").contains(mon.metrics()),
+                "monitoring.metrics must be none, prometheus or otlp, found '" + mon.metrics() + "'");
+        require(mon.prometheusPort() > 0 && mon.prometheusPort() <= 65535,
+                "monitoring.prometheusPort must be between 1 and 65535");
+        require(!"prometheus".equals(mon.metrics()) || !"http".equals(d.transport().type())
+                        || mon.prometheusPort().intValue() != http.port().intValue(),
+                "monitoring.prometheusPort must differ from transport.http.port: metrics have their own port");
+        require(mon.slowQueryMillis() >= 0, "monitoring.slowQueryMillis must not be negative");
         Descriptor.Limits l = d.limits();
         require(l.defaultPageSize() > 0 && l.defaultPageSize() <= l.maxPageSize(),
                 "limits.defaultPageSize must be between 1 and limits.maxPageSize");

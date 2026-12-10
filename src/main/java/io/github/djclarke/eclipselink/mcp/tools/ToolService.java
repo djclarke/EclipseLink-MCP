@@ -141,6 +141,12 @@ public final class ToolService {
         this.fingerprint = Fingerprint.of(model.definition().directory());
         this.configuredCaller = d.audit().caller();
         this.changeTable = ChangeTable.of(d.audit().changes());
+        if (model.telemetry().profiler() != null) {
+            model.telemetry().profiler().requestIds(() -> {
+                Call current = CURRENT.get();
+                return current == null ? null : current.context.requestId();
+            });
+        }
 
         for (ReportDefinition r : model.definition().reports()) {
             reports.put(r.toolName(), NamedReport.compile(r, model));
@@ -410,6 +416,11 @@ public final class ToolService {
             } else {
                 CURRENT.set(outer);
             }
+            if (outer == null) {
+                Tool t = tools.get(name);
+                model.telemetry().toolCall(name, t == null ? null : t.kind().name().toLowerCase(java.util.Locale.ROOT),
+                        outcome, System.nanoTime() - start);
+            }
             if (audit) {
                 auditLog.write(record(name, safeArgs, c, outcome, (System.nanoTime() - start) / 1_000_000, result,
                         call.change, call.waitedMillis));
@@ -437,6 +448,7 @@ public final class ToolService {
         }
         Descriptor.Pool pool = gate.settings();
         if (permit == null) {
+            model.telemetry().connectionTimeout();
             call.waitedMillis = pool.waitSeconds() * 1000L;
             Map<String, Object> details = new LinkedHashMap<>();
             details.put("retryAfterSeconds", Math.max(1, pool.waitSeconds() / 2));
@@ -446,6 +458,7 @@ public final class ToolService {
                     + "changed. Wait a few seconds and retry the same call once; if it is still busy, tell the user", details);
         }
         call.waitedMillis = permit.waitedMillis();
+        model.telemetry().connectionWait(permit.waitedMillis());
         return permit;
     }
 

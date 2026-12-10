@@ -170,6 +170,7 @@ public final class Main {
             out.println("  writable: " + (writable.isEmpty() ? "none (read-only)" : !writes
                     ? "off (--writes none): " + String.join("; ", writable) : String.join("; ", writable)));
             out.println("  pool:     " + pool(model));
+            out.println("  metrics:  " + metrics(definition));
             out.println("  tools:    " + String.join(", ", tools.tools().stream().map(ToolService.Tool::name).toList()));
             if (http != null) {
                 out.println("  http:     " + http.publicUrl() + " (bind " + http.host() + ":" + http.port() + ")");
@@ -202,6 +203,7 @@ public final class Main {
                     + http.writeScope() : "no OAuth (loopback only)"));
             System.err.println("Connection pool: " + pool(model) + "; the database sees up to instances x "
                     + model.connections().settings().max() + " connections");
+            System.err.println("Metrics: " + metrics(definition));
             if (!http.auth()) {
                 System.err.println("WARNING: no transport.http.auth: any local process can call this server");
             }
@@ -248,6 +250,16 @@ public final class Main {
         out.println("  --validate          load and check the definition against the database, then exit");
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool):");
         out.println("  ... init --help | edit --help | call --definition <dir> <tool> '<json>'");
+    }
+
+    /** Where metrics go, for startup output (docs 5.5.1). */
+    private static String metrics(ServerDefinition definition) {
+        var m = definition.descriptor().monitoring();
+        return switch (m.metrics()) {
+            case "prometheus" -> "Prometheus at http://" + m.prometheusHost() + ":" + m.prometheusPort() + "/metrics";
+            case "otlp" -> "OTLP (OTEL_EXPORTER_OTLP_* settings)";
+            default -> "off";
+        };
     }
 
     /** The connection pool settings in force, for startup output. */

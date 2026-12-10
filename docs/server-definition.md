@@ -946,28 +946,30 @@ transport:
 - **Masking.** Every argument value is masked as `"***"` unless the attribute it belongs to may be logged: one marked `values` with `edit audit`, a key attribute, or a to-one relationship (whose value is the related row's key), and none of them marked `confidential` (a confidential key masks the key too). Entity names, attribute paths, filter operators, `select`, `orderBy`, page sizes and lock versions are kept, so the record shows what was asked without the data used to ask it. Report and query parameters, and paging cursors (which carry the last row's values), are always masked. Generated SQL is not logged, because it would carry the same values.
 - **Definition fingerprint.** `sha256:` and the SHA-256 of every file in the definition directory (relative path and bytes, in path order), leaving out `drivers/`, hidden files and JARs. It is in every audit record and change record, so an auditor can tie a call to the exact model, tools and write operations served.
 - **Sink.** Audit records go to stderr, which a container platform or the MCP client's log collects; change records go to the database (2.10). Other sinks (a file, OpenTelemetry) are open ([open question 12](open-questions.md#q12-audit-sink)).
-- Metrics and tracing: *Proposed*, see 5.5.1.
+- Metrics: OpenTelemetry, off by default (5.5.1). Tracing is later work.
 
-#### 5.5.1 Performance monitoring (*Proposed*, 2026-12-10)
+#### 5.5.1 Performance monitoring (*built 2026-12-10*)
 
-An HTTP deployment serves every caller through one pool, so operators need to see latency, errors and pool pressure per tool. Today they have the audit records (`ms`, `waitMs`, `outcome` per call) and the readiness body's pool numbers. The proposal adds metrics and traces, off by default, through **OpenTelemetry**:
+An HTTP deployment serves every caller through one pool, so operators need to see latency, errors and pool pressure per tool. Metrics go through **OpenTelemetry** ([S15](decisions.md#s15-performance-monitoring)) and are off by default:
 
-- **Why OpenTelemetry.** Eclipse MicroProfile 7.0 replaced MicroProfile Metrics with MicroProfile Telemetry 2.0, which is OpenTelemetry's API. MicroProfile itself needs a CDI runtime this server does not have (plain Jetty, no container), so the Eclipse-aligned route is to use the OpenTelemetry Java API directly, with the same metric and span names a MicroProfile runtime would report. OpenTelemetry also has (in development) semantic conventions for MCP servers, which the names below follow.
-- **Tool calls.** A histogram `mcp.server.operation.duration` (seconds) with `mcp.method.name` (`tools/call`), `gen_ai.tool.name`, the tool's kind (`read`, `create`, `update`, `delete`) and `error.type` (the error code, such as `BUSY` or `CONFLICT`). Counts and error rates come from the histogram. A span per call with the same attributes and the audit record's `requestId`; never argument values (the masking rules of 5.5 apply).
-- **Connection pool.** Gauges for connections in use, calls waiting and the pool's `max`; a histogram of connection wait time; a counter of `BUSY` refusals. These come from the runtime's pool admission (5.6), which already counts them.
-- **Database time.** An EclipseLink `SessionProfiler` that reports query time per entity and query kind (read, report, write) as a histogram, and marks slow queries (over `monitoring.slowQueryMillis`, default 1000) as span events with the entity and query kind, not the SQL. This uses EclipseLink's own profiling hook (`eclipselink.profiler`), so the numbers are EclipseLink's, including cache hits, rather than a JDBC proxy's guess. EclipseLink's built-in `PerformanceMonitor` (periodic text dumps to the log) is useful for a one-off investigation; the runtime can switch it on with `monitoring.profiler: monitor`.
-- **Export.** Prometheus text at `GET /metrics` (HTTP transport only, off unless `monitoring.metrics: prometheus`), or OTLP to a collector (`monitoring.metrics: otlp`, endpoint from the standard `OTEL_EXPORTER_OTLP_*` environment variables), which also carries traces. `/metrics` is served on the same port as `/health` and is meant for the platform's network, not the internet; it carries no data from the database, only counts and timings.
-- **stdio.** Each desktop process is one user, so metrics are off; OTLP can still be switched on for a developer investigating latency.
+- **Why OpenTelemetry.** Eclipse MicroProfile 7.0 replaced MicroProfile Metrics with MicroProfile Telemetry 2.0, which is OpenTelemetry's API. MicroProfile itself needs a CDI runtime this server does not have (plain Jetty, no container), so the server uses the OpenTelemetry Java API and SDK directly. Names follow OpenTelemetry's semantic conventions for MCP servers and for database client connection pools (both still in development upstream, so names may move with them).
+- **Tool calls.** Histogram `mcp.server.operation.duration` (seconds), with `mcp.method.name` (`tools/call`), `gen_ai.operation.name` (`execute_tool`), `gen_ai.tool.name`, `eclipselink.mcp.tool.kind` (`read`, `create`, `update`, `delete`) and, for a failed call, `error.type` (the error code, such as `BUSY` or `CONFLICT`). Call counts and error rates come from the histogram. The duration includes any wait for a connection.
+- **Connection pool** (from the pool admission, 5.6), with `db.client.connection.pool.name` (the server name): `db.client.connection.count` (`db.client.connection.state` = `used`), `db.client.connection.max`, `db.client.connection.pending_requests` (calls waiting), histogram `db.client.connection.wait_time`, and counter `db.client.connection.timeouts` (calls refused with `BUSY`).
+- **Database time.** An EclipseLink `SessionProfiler` (`QueryProfiler`) times every query the session runs: histogram `eclipselink.query.duration` with `eclipselink.entity` and `eclipselink.query.kind` (`read`, `report`, `write`). The numbers are EclipseLink's own, so a query answered from the cache counts as such; a query that loads related rows includes the time of the queries it runs. A query slower than `slowQueryMillis` also counts in `eclipselink.query.slow` and logs one line on stderr: `{"event":"slow_query","entity":...,"kind":...,"ms":...,"requestId":...}`, where `requestId` matches the call's audit record.
+- **Never data.** No metric or log line carries argument values, row values or SQL; attributes are tool, entity and kind names and error codes only.
+- **Prometheus** (`metrics: prometheus`): a scrape endpoint at `http://<prometheusHost>:<prometheusPort>/metrics`, on its own port, never the MCP port, so it is not exposed with `/mcp`. It binds to `127.0.0.1` unless `prometheusHost` says otherwise (`0.0.0.0` in a container, with the port kept off the public load balancer). Works for stdio too.
+- **OTLP** (`metrics: otlp`): pushed to a collector over HTTP (`http/protobuf`), sent with the JDK's HTTP client. Endpoint, headers, interval and resource attributes come from the standard `OTEL_EXPORTER_OTLP_*`, `OTEL_METRIC_EXPORT_INTERVAL` and `OTEL_RESOURCE_ATTRIBUTES` variables; `service.name` defaults to `server.name`. gRPC is not supported (it would bring in a gRPC or OkHttp stack); startup fails with a clear message if it is asked for.
+- **Later:** traces per tool call carrying the audit `requestId` (roadmap M6).
 
 ```yaml
-monitoring:                         # optional; everything off by default
-  metrics: prometheus               # none (default) | prometheus (GET /metrics, HTTP only) | otlp
-  traces: false                     # OTLP traces, with metrics: otlp
-  slowQueryMillis: 1000
-  profiler: none                    # none | monitor (EclipseLink PerformanceMonitor to the log)
+monitoring:                         # optional; off by default
+  metrics: prometheus               # none (default) | prometheus | otlp
+  prometheusHost: 127.0.0.1         # default 127.0.0.1; 0.0.0.0 in a container
+  prometheusPort: 9464              # default 9464; must differ from transport.http.port
+  slowQueryMillis: 1000             # default 1000; 0 logs every query
 ```
 
-The library choice (OpenTelemetry Java SDK and its Prometheus exporter) is [S15](open-questions.md#s15-performance-monitoring), awaiting confirmation.
+`--validate` and the startup line say where metrics go.
 
 ### 5.6 Scaling and availability
 

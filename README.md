@@ -129,7 +129,8 @@ The sample definition ([samples/sales-db](samples/sales-db)) is a descriptor, an
 - tools `list_entities`, `describe_entity`, `find_entity`, `query_entities` (structured filters, select paths, sorting, paging, optional count), and `report_sales_by_region` and `report_open_orders_by_customer` (EclipseLink `ReportQuery`, parameters and paging only), and `query_order_details` (orders with their customer and lines, loaded and shaped by the query's `graph`);
 - related data loaded by IN batch reads, one statement per relationship level per page, and to-one references read from foreign keys with no lazy loads ([spec 4.8](docs/server-definition.md#48-loading-related-data-and-json-shapes));
 - resources `eclipselink://model`, `eclipselink://entity/{name}`, `eclipselink://report/{name}` and `eclipselink://query/{name}`;
-- generated server instructions, read-only and destructive tool annotations, agent-facing error codes and an audit log line per call (stderr).
+- generated server instructions, read-only and destructive tool annotations, agent-facing error codes and an audit log line per call (stderr);
+- a bounded connection pool (`connection.pool`) that answers `BUSY` rather than hanging when every connection is in use, and optional OpenTelemetry metrics (`monitoring`: Prometheus or OTLP) for tool latency and errors, pool use and database time ([spec 5.5.1, 5.6](docs/server-definition.md#551-performance-monitoring-built-2026-12-10)).
 
 ### Not in the POC yet
 
@@ -137,7 +138,7 @@ Compared with [the spec](docs/server-definition.md): JSON is produced from the E
 
 ## Stack
 
-Java 21, Maven, EclipseLink 5.0.2 (dynamic persistence), the official [MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) 2.2.0 core (no Spring), Eclipse Jetty 12.1 for streamable HTTP, Nimbus JOSE+JWT for OAuth access tokens, Jackson 3 for YAML, H2 for the sample and tests.
+Java 21, Maven, EclipseLink 5.0.2 (dynamic persistence), the official [MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) 2.2.0 core (no Spring), Eclipse Jetty 12.1 for streamable HTTP, Nimbus JOSE+JWT for OAuth access tokens, OpenTelemetry for metrics, Jackson 3 for YAML, H2 for the sample and tests.
 
 ## License
 

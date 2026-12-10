@@ -101,6 +101,17 @@ free in time, because EclipseLink's internal pool waits without limit. The exter
 Why: an HTTP deployment shares one pool across all callers, and an agent needs a clear, prompt error it can act on,
 not a call that hangs. The database's connection limit, not the number of clients, sizes the pool.
 
+### S15. Performance monitoring
+
+*Decided 2026-12-10 (Doug chose OpenTelemetry); built 2026-12-10.* Metrics through the OpenTelemetry Java API and SDK,
+off by default: a Prometheus endpoint on its own port, or OTLP over HTTP to a collector. Tool call duration and errors
+per tool, pool use, wait time and `BUSY` refusals, and database time per entity from an EclipseLink `SessionProfiler`,
+with slow queries logged without SQL ([server-definition 5.5.1](server-definition.md)).
+
+Why: MicroProfile 7.0 replaced MicroProfile Metrics with MicroProfile Telemetry, which is OpenTelemetry, and
+MicroProfile needs a CDI runtime this server does not have; OpenTelemetry is the Eclipse-aligned route that works on
+plain Jetty. Micrometer was the alternative.
+
 ### Q13a. Multi-caller database identity
 
 *Decided for now, 2026-11-23.* One shared database account; any authenticated user can read whatever that account can
