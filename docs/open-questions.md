@@ -1,36 +1,87 @@
 # Open questions
 
-Decisions to make before or during the first prototype. Proposed answers are marked as such.
+Questions that are not settled yet. Settled ones, with their dates and reasons, are in [decisions.md](decisions.md).
 
-## Stack
+Numbers are kept from when each question was raised, so older references still resolve: **Q** numbers come from the
+original open-questions list and **S** numbers from the list that used to be section 8 of
+[server-definition.md](server-definition.md). A gap in the numbers means that question is now a decision. When a
+question is settled, move it to [decisions.md](decisions.md) with its date and reason.
 
-1. **MCP library:** official MCP Java SDK (`io.modelcontextprotocol.sdk`), or a framework (Spring AI MCP, Quarkus MCP)? *Decided (2026-11-23): the official MCP Java SDK ([modelcontextprotocol/java-sdk](https://github.com/modelcontextprotocol/java-sdk)) core module, without Spring, in the runtime. It is the reference implementation, tracks the spec (stdio, streamable HTTP, OAuth), and is plain Java. Spring AI MCP (e.g. a Spring Boot starter) and the Quarkus MCP server extension are possible later adapters, not the base. LangChain4j is mainly client-side and not used.*
-2. **Java and build:** *Decided (2026-11-23): Java 21 and Maven.*
-3. **EclipseLink version:** build on released 5.0.x, or track 6.0.0-SNAPSHOT? *Decided (2026-11-23): latest 5.0.x release (5.0.2 in the POC).*
-4. **Transport for milestone 1:** stdio only, or streamable HTTP too? *Decided (2026-11-23): stdio first; streamable HTTP + OAuth in a later milestone.*
-4a. **Module layout:** one Maven module, or a core module plus a launcher module? *As built: one module for the POC, with model building, JSON, query and tools in separate packages so a split stays easy.*
+## Open
 
-## Model
+No answer yet.
 
-5. **Sample database:** *Decided (2026-11-23): a small Orders/Customers/Products/OrderLine schema on H2, created by the Maven test harness (`mvn test` builds it at `target/test-db/sales`, with a read-only `MCP_READER` account).*
-6. **Model source:** introspection only, or also existing persistence units with static entities? *Decided: generated dynamic entities only (codeless).*
-7. **Override format:** `eclipselink-orm.xml`, or a simpler YAML/JSON model config that the server turns into mappings?
-8. **Naming:** how to derive entity/attribute names from table/column names (camel case, singularization)?
+### Security model
 
-## Security
+The security model (per-caller roles, row filters and field visibility, [requirements 5.1 to 5.6](requirements.md)) is
+deferred until after the POC. Until then one shared account applies ([Q13a](decisions.md#q13a-multi-caller-database-identity)).
 
-9. **Policy format and location:** single YAML file alongside the model config, or annotations/ORM XML?
-10. **Row filters:** use `@AdditionalCriteria` generated onto dynamic descriptors, or apply criteria in the query tool layer? (Descriptor-level is stronger since it covers relationship traversal.)
-11. **Caching:** isolated cache per caller, shared cache with additional criteria, or no shared cache for filtered entities? *Proposed (2026-11-25): no shared cache except for `reference` entities, which are read-only, shared across tenants and never multitenant. External (back-end changed) and writable entities are read from the database every call (requirements 4.11, server-definition 2.8).*
-12. **Audit sink:** log file, database table, or OpenTelemetry? *As built (2026-12-10), still open:* one JSON record per call on stderr, and change records for writes in a table in the same database (server-definition 2.10, 5.5). A file or OpenTelemetry sink can be added behind the same `AuditLog` interface.
-13. **Connection pooling:** EclipseLink's internal pool, or an external `DataSource` such as HikariCP? *Decided: internal pool for milestone 1, with a config switch to an external `DataSource` for the HTTP/multi-user milestone (see NFR-6).*
+#### Q9. Policy format and location
 
-13a. **Multi-caller database identity:** when one server serves callers with different permissions, do we run one instance per permission set, map each caller to its own database identity (exclusive connections or Oracle proxy authentication), or enforce the in-app policy layer over one shared account? *Decided for now: one shared account, and any authenticated user can read whatever that account can access (requirements 5.0). Per-caller identity or policy is deferred.*
+A single YAML file alongside the model config, or annotations/ORM XML?
 
-## Scope
+#### Q10. Row filters
 
-14. **JPQL tool:** include in milestone 1 (behind a flag) or defer?
-15. **Report queries in milestone 1:** ad hoc `report_query` tool, named reports only, or both? *Decided: named reports only, no ad hoc reports from MCP callers (see 4.5).*
-16. **XML output:** needed for MCP clients, or JSON only with XML as a later option?
-17. **Writes:** which milestone, and do they need approval flows (e.g. MCP elicitation) before committing? *Decided (2026-11-23): read-only by default; writes are opt-in named write operations with required optimistic locking (requirements 4.10). Approval relies on MCP clients confirming tools annotated destructive for now; server-side elicitation is later work.*
-18. **Repo relationship:** standalone project, or eventually a module/incubator under EclipseLink? *For now (2026-12-10): a standalone, independent project labelled as an incubator (experimental, no releases or support). Whether it later moves under EclipseLink or the Eclipse Foundation is still open.*
+Use `@AdditionalCriteria` generated onto dynamic descriptors, or apply criteria in the query tool layer?
+Descriptor-level is stronger, since it covers relationship traversal ([requirements SR-5](requirements.md)).
+
+### Q12. Audit sink
+
+Log file, database table, or OpenTelemetry? *As built (2026-12-10):* one JSON record per call on stderr, and change
+records for writes in a table in the same database ([server-definition 2.10, 5.5](server-definition.md)). A file or
+OpenTelemetry sink can be added behind the same `AuditLog` interface.
+
+### Q14. JPQL tool
+
+Include it in a milestone (behind a flag, disabled by default, [requirements FR-14](requirements.md)) or defer it? Not
+built.
+
+### Q18. Long-term home
+
+Whether the project later moves under EclipseLink or the Eclipse Foundation. For now it is a standalone incubator
+project ([Q18](decisions.md#q18-repo-relationship)).
+
+## Proposed, awaiting confirmation
+
+Each has a proposed answer, and some are already built that way. Each needs a yes, or a different answer, to become a
+decision.
+
+### S1. Descriptor format
+
+YAML (proposed, and as built) or JSON.
+
+### S2. Report and prompt formats
+
+YAML and Markdown files (proposed) or embedded in the descriptor.
+
+### S6. Per-use-case JSON shapes
+
+Object graphs over shared bindings by default, separate binding sets opt-in ([server-definition 4.8](server-definition.md)).
+*Proposed.* MOXy rendering is not built yet.
+
+### S7. Secret resolver plugins
+
+A `plugins/` folder like `drivers/` ([server-definition 5.3](server-definition.md); roadmap C2). *Proposed.*
+
+### Q8 and S8. Naming
+
+How to derive entity and attribute names from table and column names. *Proposed, and as built in `init`:* `UpperCamel`
+entities and `lowerCamel` attributes, no singularization; the design-time skill proposes renames
+([server-definition 7.4](server-definition.md)).
+
+### S9. Tool name prefixing
+
+Prefix tool names (e.g. `sales_db.query_entities`) when one client connects to several definitions? *Proposed:* no
+prefix; clients already namespace by server.
+
+### S12. Entity kinds and multitenancy
+
+*Proposed (2026-11-25):* three kinds, `external` by default, only `reference` cached; multitenancy per entity with
+single table or table per tenant (no VPD); the tenant fixed per process for stdio or read from a token claim for HTTP;
+shared entities never refer to tenant entities ([server-definition 2.8, 2.9](server-definition.md)). That shared
+entities are read-only in a multitenant definition is decided ([S12](decisions.md#s12-part-shared-entities-in-a-multitenant-definition)).
+
+### S13. Row history
+
+Row history through EclipseLink `HistoryPolicy` (`edit history`). *Proposed.* Where change history goes is decided
+([S13](decisions.md#s13-change-history-and-change-records)).

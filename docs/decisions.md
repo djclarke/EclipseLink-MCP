@@ -1,0 +1,167 @@
+# Decisions
+
+Settled design decisions, with the date and the reason. Questions that are still open, or only proposed, are in
+[open-questions.md](open-questions.md).
+
+Each entry keeps the number it had when it was raised, so older references still resolve: **Q** numbers come from the
+original open-questions list (so "open question 13" is [Q13](#q13-connection-pooling)), and **S** numbers come from
+the list of open decisions that used to be section 8 of [server-definition.md](server-definition.md). When a question
+is settled, move it here with its date and reason.
+
+## Stack
+
+### Q1. MCP library
+
+*Decided 2026-11-23.* The official MCP Java SDK ([modelcontextprotocol/java-sdk](https://github.com/modelcontextprotocol/java-sdk))
+core module, without Spring, in the runtime.
+
+Why: it is the reference implementation, tracks the spec (stdio, streamable HTTP, OAuth) and is plain Java. Spring AI
+MCP (e.g. a Spring Boot starter) and the Quarkus MCP server extension are possible later adapters, not the base.
+LangChain4j is mainly client-side and is not used.
+
+### Q2. Java and build
+
+*Decided 2026-11-23.* Java 21 and Maven.
+
+### Q3. EclipseLink version
+
+*Decided 2026-11-23.* The latest 5.0.x release (5.0.2 in the POC), not 6.0.0-SNAPSHOT.
+
+### Q4. Transport for milestone 1
+
+*Decided 2026-11-23.* stdio first; streamable HTTP and OAuth in a later milestone. That milestone is now built (see S11).
+
+### Q4a. Module layout
+
+*As built for the POC.* One Maven module, with model building, JSON, query and tools in separate packages so a split
+stays easy.
+
+### S3. JDBC drivers shipped with the runtime
+
+*Decided 2026-11-23.* H2 only; other drivers come from a drivers directory
+([server-definition 3.3](server-definition.md)).
+
+Why: keeps the runtime small and avoids redistributing drivers with their own licences.
+
+### S4. Packaging (`package` command)
+
+*Decided 2026-11-25.* Packaging follows the POC. `package` builds a bundled JAR, a desktop bundle (`.mcpb`) or a
+container image, for the data owner. The default Java runtime is the unmodified Eclipse Temurin JRE 21 per named
+target, overridable with `--jdk` or `--runtime`. No GraalVM. The definition's writes are a ceiling that install-time
+settings can only narrow, and are off by default in a bundle ([server-definition 3.5](server-definition.md)).
+
+## Model
+
+### Q5. Sample database
+
+*Decided 2026-11-23.* A small Orders/Customers/Products/OrderLine schema on H2, created by the Maven test harness
+(`mvn test` builds it at `target/test-db/sales`, with a read-only `MCP_READER` account). Later samples (Chinook,
+AdventureWorks) use PostgreSQL, keeping to free database servers.
+
+### Q6. Model source
+
+*Decided 2026-11-23.* Generated dynamic entities only (codeless). Persistence units with static entities, and an
+embeddable library, are deferred.
+
+### Q7. Override format
+
+*Decided 2026-11-23.* `eclipselink-orm.xml` for mappings, plus MOXy external bindings (`eclipselink-oxm.xml`) holding
+JSON overrides only. No separate YAML/JSON model config. The design-time skill changes the ORM file only through
+`edit` operations, which are validated against the database ([server-definition 2.2, 7.5](server-definition.md)).
+
+Why: the design-time session works with EclipseLink's own formats, so what the skill saves is exactly what the runtime
+loads, with nothing to translate.
+
+## Security and data access
+
+### Q11. Caching
+
+*Decided 2026-11-25.* Only `reference` entities (read-only, shared across tenants, never multitenant) use the shared
+cache. `external` entities (changed by back-end systems) are read from the database on every call, and writable
+entities are never shared-cached ([requirements 4.11](requirements.md), [server-definition 2.8, 5.6](server-definition.md)).
+
+Why: data changed outside the server must not be served stale, and several server instances can write concurrently.
+
+How caching works with per-caller row filters is part of the security model, which is still open
+([Q9, Q10](open-questions.md#security-model)).
+
+### Q13. Connection pooling
+
+*Decided 2026-11-23.* EclipseLink's internal pool for milestone 1, with a config switch to an external `DataSource`
+(e.g. HikariCP) for the HTTP/multi-user milestone (see NFR-6).
+
+### Q13a. Multi-caller database identity
+
+*Decided for now, 2026-11-23.* One shared database account; any authenticated user can read whatever that account can
+access ([requirements 5.0](requirements.md)). Per-caller identity or policy is deferred to the security model.
+
+### S11. HTTP and OAuth
+
+*Decided 2026-11-25; built 2026-12-10.* Stateless streamable HTTP on Eclipse Jetty. An OAuth 2.1 resource server with
+JWT validation by Nimbus JOSE+JWT and audience = `publicUrl`. One shared account, and any authenticated caller reads;
+writes need a write scope (or a configured claim) per caller. Writable entities are never shared-cached. A Keycloak
+sample gives a minimal OAuth setup ([server-definition 5.4, 5.6](server-definition.md)).
+
+Why: stateless HTTP lets several instances share a load balancer. Nimbus is used because there is no Eclipse JWT
+library.
+
+### S12 (part). Shared entities in a multitenant definition
+
+*Decided 2026-11-25.* Shared (non-tenant) entities are read-only in a multitenant definition. The rest of the entity
+kinds and multitenancy design is proposed ([S12](open-questions.md#s12-entity-kinds-and-multitenancy)).
+
+## Scope
+
+### Q15. Report queries in milestone 1
+
+*Decided 2026-11-23.* Named reports only; no ad hoc reports from MCP callers ([requirements 4.5](requirements.md)).
+
+### Q16. XML output
+
+*Decided 2026-12-10.* JSON only for now. Bindings and tool output focus on JSON; XML output is deferred
+([requirements 4.2](requirements.md)).
+
+Why: MCP clients work with JSON, and nothing built or planned needs XML yet.
+
+### Q17 and S10. Writes
+
+*Decided 2026-11-23.* Read-only by default. Writes are opt-in named write operations in `writes/`, enabled per entity
+and action in `tools.writes`, with required optimistic locking ([requirements 4.10](requirements.md),
+[server-definition 2.7, 4.9](server-definition.md)). There are no generic write tools. Approval relies on MCP clients
+confirming tools annotated as destructive; server-side elicitation is later work.
+
+On a lock conflict the tool tells the agent to re-read with a refresh that bypasses the cache, then decide with the
+user whether the change is a duplicate, still applies, or conflicts; never a blind retry.
+
+### S14. Locking for tables without a version column
+
+*Decided 2026-12-10.* Prefer EclipseLink changed-attributes (field) locking over `locking: none`. The preference order
+the design-time skill follows is: a version column, then locking through a parent, then changed-attributes locking,
+and `locking: none` only as a last resort. Write tools on such entities take the `expected` values the agent read
+([server-definition 4.9](server-definition.md)). Specified, not built yet.
+
+Why: last write wins is not acceptable for agent writes when a safer option exists.
+
+### S13. Change history and change records
+
+*Decided 2026-12-04.* Change history and change records are written in the same database (a separate schema is fine)
+and the same local transaction as the change, never through XA or distributed JTA. A separate store is fed after commit
+from the change table. Generation skills require optimistic locking on every writable entity and recommend history
+tables for compliance evidence ([server-definition 2.10](server-definition.md)).
+
+*Decided 2026-12-10; built (PR #33).* Change records hold attribute names, with old and new values only for attributes
+marked `values` and never for `confidential` ones. Audit lines mask every argument value unless its attribute may be
+logged (the stricter of the two options).
+
+Why: one local transaction keeps the change and its record consistent without XA, and names-only records keep
+sensitive values out of the audit trail.
+
+Row history through `HistoryPolicy` is still proposed ([S13](open-questions.md#s13-row-history)).
+
+## Project
+
+### Q18. Repo relationship
+
+*Decided for now, 2026-12-10.* A standalone, independent project, labelled as an incubator (experimental, no releases
+or support), not an official Eclipse Foundation or EclipseLink project. Whether it later moves under EclipseLink or the
+Eclipse Foundation is still open ([Q18](open-questions.md#q18-long-term-home)).
