@@ -79,7 +79,7 @@ class RetrievalAgentSampleTest {
     void toolsAreReadOnly() {
         try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(ENV).load(SAMPLE.resolve("definition")))) {
             assertEquals(List.of("list_entities", "describe_entity", "find_entity", "query_entities",
-                    "report_late_orders", "report_revenue_by_category"),
+                    "report_late_orders", "report_revenue_by_category", "query_customers"),
                     new ToolService(model).tools().stream().map(ToolService.Tool::name).toList());
         }
     }
@@ -136,6 +136,17 @@ class RetrievalAgentSampleTest {
         assertEquals(List.of(1103, 1106, 1109),
                 items.stream().map(i -> ((Number) ((Map<?, ?>) i).get("id")).intValue()).toList());
         assertEquals("Rideau Office Supply", ((Map<?, ?>) ((Map<?, ?>) items.get(0)).get("customer")).get("name"));
+    }
+
+    /** "Who are our customers in Ontario?" through the named query, and every customer without a region. */
+    @Test
+    void customers() {
+        List<?> ontario = (List<?>) call("query_customers", Map.of("region", "Ontario")).get("items");
+        assertEquals(List.of("Lakeshore Robotics", "Maple Leaf Outfitters", "Rideau Office Supply"),
+                ontario.stream().map(c -> ((Map<?, ?>) c).get("name")).toList());
+        assertEquals(8, ((List<?>) call("query_customers", Map.of()).get("items")).size());
+        List<?> byName = (List<?>) call("query_customers", Map.of("nameLike", "%Robotics%")).get("items");
+        assertEquals(2, ((Number) ((Map<?, ?>) byName.get(0)).get("id")).intValue());
     }
 
     /** "Which suppliers delivered late?" has no data: the model must find no supplier entity. */

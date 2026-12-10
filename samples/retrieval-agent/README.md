@@ -25,7 +25,7 @@ official Eclipse Foundation or EclipseLink project.
 | [agent.properties](agent.properties) | Agent settings: the model endpoint, the server, the loop. Configuration only, no code |
 | [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
 | [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and a read-only account, for H2 |
-| [definition/](definition) | The EclipseLink MCP server definition: descriptor, mappings and two named reports |
+| [definition/](definition) | The EclipseLink MCP server definition: descriptor, mappings, two named reports and a named query (`query_customers`) |
 | [theia/](theia) | The same chat in the Eclipse Theia IDE: `setup.sh` and the templates it fills |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the agent's libraries) |
 
@@ -214,7 +214,7 @@ EclipseLink MCP server, so nothing leaves the machine here either.
 
    | File | What it holds |
    |---|---|
-   | `.theia/settings.json` | AI features on, Ollama with `qwen3:8b` and a 16K context, and the MCP server `orders` (this sample's definition, started over stdio with absolute paths) |
+   | `.theia/settings.json` | AI features on, `@Orders` as the default chat agent, Ollama with `qwen3:8b` and a 16K context, the MCP server `orders` (this sample's definition, started over stdio with absolute paths), and its seven read tools allowed without asking |
    | `.agents/agents/orders/agent.md` | The `@Orders` chat agent: the same rules as the Java agent's system prompt, the server's instructions from [eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml), today's date (2026-10-15) and all of the server's tools (`{{prompt:mcp_orders_tools}}`) |
 
    They come from [theia/settings.template.json](theia/settings.template.json) and
@@ -222,18 +222,19 @@ EclipseLink MCP server, so nothing leaves the machine here either.
 3. Open the `samples/retrieval-agent` folder in the Theia IDE (*File › Open Folder*). The first time, start the
    server from the *AI Configuration* view, under *MCP Servers* (`orders`, *Start*); after that it starts with
    the IDE.
-4. Open the AI chat and ask the `@Orders` agent:
+4. Open the AI chat and ask. `@Orders` is the default agent, so you can leave out the `@Orders`:
 
    ```text
    @Orders Which customers had late orders last month?
    @Orders Which of those orders is still open, and when was it promised?
    @Orders What else has that customer ordered since July?
    @Orders Which suppliers delivered late?
+   @Orders Who are our customers in Quebec?
    ```
 
    The chat shows each tool call (`list_entities`, `describe_entity`, `report_late_orders`, `query_entities`)
-   with its arguments and result. Theia asks before a tool runs the first time; choose *Always allow* for the
-   `orders` tools, which only read.
+   with its arguments and result. The seven `orders` tools only read, so the settings let them run without asking;
+   any other tool still asks first.
 
 Why the agent carries the server's instructions: the Theia IDE does not pass an MCP server's instructions to the
 model (as of 1.77), so `setup.sh` copies them from the descriptor into the agent's prompt. The definition stays
