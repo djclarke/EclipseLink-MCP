@@ -419,3 +419,4 @@ DBA would before letting agents write:
 
 The sample's own files (scripts, definitions, tests) are under this repository's licence, EPL-2.0 OR BSD-3-Clause,
 and carry its header, apart from `chinook-generated`, which is `init` output.
+Chinook's copyright and licence notice is in [db/NOTICE.md](db/NOTICE.md).
