@@ -35,6 +35,7 @@
             </basic>
             <basic attribute-type="Integer" name="status"><column name="status"/>
                 <property name="mcp.description" value="1 in process, 2 approved, 3 backordered, 4 rejected, 5 shipped, 6 cancelled"/>
+                <property name="mcp.audit" value="values"/>
             </basic>
             <basic attribute-type="Boolean" name="onlineOrderFlag"><column name="onlineorderflag"/>
                 <property name="mcp.description" value="0 = Order placed by sales person. 1 = Order placed online by customer."/>
@@ -101,6 +102,7 @@
             </basic>
             <basic attribute-type="Integer" name="orderQty"><column name="orderqty"/>
                 <property name="mcp.description" value="Quantity ordered per product."/>
+                <property name="mcp.audit" value="values"/>
             </basic>
             <basic attribute-type="java.math.BigDecimal" name="unitPrice"><column name="unitprice"/>
                 <property name="mcp.description" value="Selling price of a single product."/>
@@ -448,12 +450,15 @@
             </basic>
             <basic attribute-type="String" name="firstName"><column name="firstname"/>
                 <property name="mcp.description" value="First name of the person."/>
+                <property name="mcp.audit" value="confidential"/>
             </basic>
             <basic attribute-type="String" name="middleName"><column name="middlename"/>
                 <property name="mcp.description" value="Middle name or middle initial of the person."/>
+                <property name="mcp.audit" value="confidential"/>
             </basic>
             <basic attribute-type="String" name="lastName"><column name="lastname"/>
                 <property name="mcp.description" value="Last name of the person."/>
+                <property name="mcp.audit" value="confidential"/>
             </basic>
             <basic attribute-type="String" name="suffix"><column name="suffix"/>
                 <property name="mcp.description" value="Surname suffix. For example, Sr. or Jr."/>
@@ -583,6 +588,7 @@
             </id>
             <basic attribute-type="String" name="emailAddress"><column name="emailaddress"/>
                 <property name="mcp.description" value="E-mail address for the person."/>
+                <property name="mcp.audit" value="confidential"/>
             </basic>
             <basic attribute-type="java.time.LocalDateTime" name="modifiedDate"><column name="modifieddate"/></basic>
             <version attribute-type="Integer" name="version"><column name="version"/>

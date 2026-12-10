@@ -34,6 +34,7 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
+import io.github.djclarke.eclipselink.mcp.audit.AttributeAudit;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 
 /**
@@ -205,25 +206,64 @@ public final class ModelEditor {
 
     /** Sets the {@code mcp.description} of {@code Entity} or {@code Entity.attribute}; empty text removes it. */
     public void describe(String target, String text) {
+        if (text == null || text.isBlank()) {
+            setProperty(target, DESCRIPTION, null);
+            changes.add("Removed the description of " + target);
+            return;
+        }
+        setProperty(target, DESCRIPTION, text.strip());
+        changes.add("Described " + target + ": " + text.strip());
+    }
+
+    /**
+     * Sets how the audit treats an attribute's values ({@code mcp.audit}, spec 7.5): {@code values} lets them be
+     * logged and recorded in change records, {@code confidential} keeps them out of both, even as a key, and
+     * {@code none} removes the mark.
+     */
+    public void audit(String target, String mode) {
+        int dot = target.indexOf('.');
+        if (dot < 0) {
+            throw new DefinitionException("audit applies to an attribute: audit <Entity>.<attribute> values|"
+                    + "confidential|none");
+        }
+        Element a = attribute(entity(target.substring(0, dot)), target.substring(dot + 1));
+        if (a.getLocalName().equals("version")) {
+            throw new DefinitionException(target + " is the version, which audit records always carry");
+        }
+        switch (mode) {
+            case "values", "confidential" -> {
+                setProperty(target, AttributeAudit.PROPERTY, mode);
+                changes.add("Marked " + target + " " + mode + " in the audit");
+            }
+            case "none" -> {
+                setProperty(target, AttributeAudit.PROPERTY, null);
+                changes.add("Removed the audit mark of " + target);
+            }
+            default -> throw new DefinitionException("audit mode must be values, confidential or none, not '"
+                    + mode + "'");
+        }
+    }
+
+    /** Sets or (with a null value) removes a {@code <property>} of {@code Entity} or {@code Entity.attribute}. */
+    private void setProperty(String target, String name, String value) {
         int dot = target.indexOf('.');
         Element e = entity(dot < 0 ? target : target.substring(0, dot));
         Element owner = dot < 0 ? e : attribute(e, target.substring(dot + 1));
         Element property = null;
         for (Element p : children(owner, "property")) {
-            if (DESCRIPTION.equals(p.getAttribute("name"))) {
+            if (name.equals(p.getAttribute("name"))) {
                 property = p;
             }
         }
-        if (text == null || text.isBlank()) {
+        if (value == null) {
             if (property != null) {
                 remove(property);
             }
-            changes.add("Removed the description of " + target);
             return;
         }
         if (property == null) {
             property = doc.createElementNS(owner.getNamespaceURI(), "property");
-            property.setAttribute("name", DESCRIPTION);
+            property.setAttribute("name", name);
             Element attributes = dot < 0 ? first(e, "attributes") : null;
             if (attributes != null) {
                 insertBefore(property, attributes);
@@ -240,8 +280,7 @@ public final class ModelEditor {
                 }
             }
         }
-        property.setAttribute("value", text.strip());
-        changes.add("Described " + target + ": " + text.strip());
+        property.setAttribute("value", value);
     }
 
     /** Makes an integer basic attribute the entity's optimistic lock version (spec 4.9). */

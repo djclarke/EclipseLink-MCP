@@ -26,7 +26,8 @@ public record Descriptor(
         Tools tools,
         Limits limits,
         Transport transport,
-        Logging logging) {
+        Logging logging,
+        Audit audit) {
 
     public static final String API_VERSION = "eclipselink-mcp/v1";
 
@@ -35,6 +36,12 @@ public record Descriptor(
         limits = limits == null ? new Limits(null, null, null, null, null) : limits;
         transport = transport == null ? new Transport(null) : transport;
         logging = logging == null ? new Logging(null, null) : logging;
+        audit = audit == null ? new Audit(null, null) : audit;
+    }
+
+    public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
+                      Limits limits, Transport transport, Logging logging) {
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, null);
     }
 
     public record Server(String name, String title, String version, String instructions) {
@@ -181,6 +188,20 @@ public record Descriptor(
         public Logging {
             level = level == null ? "info" : level;
             audit = audit == null || audit;
+        }
+    }
+
+    /**
+     * Evidence of what agents did (docs/server-definition.md 2.10, 5.5).
+     *
+     * @param changes table for change records, {@code schema.table} or {@code table}, in the server's own database;
+     *                null for none
+     * @param caller identity recorded for calls that carry none, as on stdio (usually {@code ${env:USER}});
+     *               defaults to the operating system user running the server
+     */
+    public record Audit(String changes, String caller) {
+        public Audit {
+            caller = caller == null || caller.isBlank() ? System.getProperty("user.name", "local") : caller;
         }
     }
 }

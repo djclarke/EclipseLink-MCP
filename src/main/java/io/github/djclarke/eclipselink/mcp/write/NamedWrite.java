@@ -41,6 +41,8 @@ import org.eclipse.persistence.mappings.OneToManyMapping;
 import org.eclipse.persistence.mappings.OneToOneMapping;
 import org.eclipse.persistence.queries.ReadAllQuery;
 
+import io.github.djclarke.eclipselink.mcp.audit.AttributeAudit;
+import io.github.djclarke.eclipselink.mcp.audit.Change;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.WriteDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
@@ -563,6 +565,14 @@ public final class NamedWrite {
         return lock;
     }
 
+    /** The call's arguments with every value masked that the audit may not log (spec 5.5). */
+    public Map<String, Object> redact(Map<String, Object> args) {
+        Map<String, ClassDescriptor> rows = new LinkedHashMap<>();
+        items.forEach(i -> rows.put(i.name(), i.part().descriptor()));
+        return io.github.djclarke.eclipselink.mcp.audit.Redactor.write(args, root,
+                lock == null ? Set.of() : Set.of(lock.inputName()), rows);
+    }
+
     /** How a tool description tells the agent to handle CONFLICT (spec 4.9). */
     private static final String CONFLICT_HELP = " On CONFLICT nothing is changed: read the %s again (the error's "
             + "details.refresh is the call to make; it includes rows other users added), compare it with the change "
@@ -772,6 +782,15 @@ public final class NamedWrite {
      */
     public Map<String, Object> run(EntityManager em, Map<String, Object> args, EntityJson json, boolean dryRun,
             boolean canFind) {
+        return run(em, args, json, dryRun, canFind, (e, c) -> { });
+    }
+
+    /**
+     * Runs the operation, and hands what it changed to {@code changes} on the call's transaction just before it
+     * commits (or, in a dry run, rolls back), so a change record is written in the same transaction (spec 2.10).
+     */
+    public Map<String, Object> run(EntityManager em, Map<String, Object> args, EntityJson json, boolean dryRun,
+            boolean canFind, java.util.function.BiConsumer<EntityManager, Change> changes) {
         checkArguments(args);
         em.getTransaction().begin();
         DynamicEntity holder = null;
@@ -780,12 +799,14 @@ public final class NamedWrite {
             out.put("operation", definition.name());
             out.put("action", action.name().toLowerCase(java.util.Locale.ROOT));
             out.put("entity", root.getAlias());
+            Change change;
             switch (action) {
                 case CREATE -> {
                     DynamicEntity entity = create(em, args);
                     Map<ItemsPart, List<DynamicEntity>> created = createItems(em, entity, args);
                     holder = lockHolderOf(entity);
                     checkVersion(em, holder, args, canFind);
+                    Long before = lock != null && lock.through() != null ? versionOf(holder) : null;
                     recompute(em, entity, holder);
                     forceIncrement(em, holder);
                     em.persist(entity);
@@ -795,29 +816,51 @@ public final class NamedWrite {
                     out.put("item", json.render(entity, root, null, 0));
                     created.forEach((i, rows) -> out.put(i.name(), rows.stream()
                             .map(r -> json.render(r, i.part().descriptor(), null, 0)).toList()));
+                    Map<String, Object> after = auditValues(entity);
+                    after.values().removeIf(Objects::isNull);
+                    List<String> names = new ArrayList<>(after.keySet());
+                    created.forEach((i, rows) -> {
+                        if (!rows.isEmpty()) {
+                            names.add(i.name());
+                        }
+                    });
+                    names.sort(null);
+                    change = new Change("create", root.getAlias(), Mappings.keyValue(root, entity), before,
+                            versionOf(holder), names, recordedValues(names, null, after));
                 }
                 case UPDATE -> {
                     DynamicEntity entity = find(em, root, args.get("id"), "id");
                     holder = lockHolderOf(entity);
                     checkVersion(em, holder, args, canFind);
                     checkCondition(em, args.get("id"));
+                    Long before = versionOf(holder);
+                    Map<String, Object> old = auditValues(entity);
                     part.apply(em, entity, args, action);
                     forceIncrement(em, holder);
                     em.flush();
                     out.put("item", json.render(entity, root, null, 0));
+                    Map<String, Object> now = auditValues(entity);
+                    List<String> names = now.keySet().stream()
+                            .filter(n -> !Objects.equals(old.get(n), now.get(n))).sorted().toList();
+                    change = new Change("update", root.getAlias(), Mappings.keyValue(root, entity), before,
+                            versionOf(holder), names, recordedValues(names, old, now));
                 }
                 default -> {
                     DynamicEntity entity = find(em, root, args.get("id"), "id");
                     holder = lockHolderOf(entity);
                     checkVersion(em, holder, args, canFind);
                     checkCondition(em, args.get("id"));
+                    Long before = versionOf(holder);
                     forceIncrement(em, holder);
                     em.remove(entity);
                     em.flush();
                     out.put("id", Mappings.keyValue(root, entity));
                     out.put("deleted", true);
+                    change = new Change("delete", root.getAlias(), Mappings.keyValue(root, entity), before,
+                            lock != null && lock.through() != null ? versionOf(holder) : null, null, null);
                 }
             }
+            changes.accept(em, change);
             if (lock != null && lock.through() != null && holder != null) {
                 Map<String, Object> locked = new LinkedHashMap<>();
                 locked.put("entity", lock.holder().getAlias());
@@ -839,6 +882,55 @@ public final class NamedWrite {
                 em.getTransaction().rollback();
             }
         }
+    }
+
+    /** The lock holder's version, or null when the write has no lock. */
+    private Long versionOf(DynamicEntity holder) {
+        return lock == null || holder == null ? null : asLong(holder.get(lock.versionAttribute()));
+    }
+
+    /**
+     * The root's attributes a write can change, by name, as JSON values (a to-one relationship as its target's
+     * key), for comparing before and after. Keys, the version and collections are left out.
+     */
+    private Map<String, Object> auditValues(DynamicEntity entity) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        String version = Mappings.versionAttribute(root);
+        for (DatabaseMapping m : root.getMappings()) {
+            String name = m.getAttributeName();
+            if (!Mappings.isSupported(m) || m.isCollectionMapping() || Mappings.isKey(root, m) || name.equals(version)) {
+                continue;
+            }
+            Object v = entity.get(name);
+            if (m.isDirectToFieldMapping()) {
+                values.put(name, EntityJson.value(v));
+            } else {
+                values.put(name, v instanceof DynamicEntity target
+                        ? Mappings.keyValue(m.getReferenceDescriptor(), target) : null);
+            }
+        }
+        return values;
+    }
+
+    /**
+     * Old and new values of the changed attributes marked {@code mcp.audit: values}, for the change record; null
+     * when none is. Confidential and unmarked attributes are never included (requirements FR-65).
+     */
+    private Map<String, Object> recordedValues(List<String> names, Map<String, Object> old, Map<String, Object> now) {
+        Map<String, Object> values = new LinkedHashMap<>();
+        for (String n : names) {
+            DatabaseMapping m = root.getMappingForAttributeName(n);
+            if (m == null || !AttributeAudit.recorded(m)) {
+                continue;
+            }
+            Map<String, Object> v = new LinkedHashMap<>();
+            if (old != null) {
+                v.put("old", old.get(n));
+            }
+            v.put("new", now.get(n));
+            values.put(n, v);
+        }
+        return values.isEmpty() ? null : values;
     }
 
     private void checkArguments(Map<String, Object> args) {

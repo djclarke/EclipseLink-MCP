@@ -91,7 +91,7 @@ class AdventureWorksSampleTest {
         }
 
         @Test
-        void placeAnOrderThenShipItWhileALineIsAdded() {
+        void placeAnOrderThenShipItWhileALineIsAdded() throws java.sql.SQLException {
             try (ModelRuntime model = start()) {
                 ToolService tools = new ToolService(model); // a caller allowed to write
                 assertEquals(Set.of("create_sales_order", "update_sales_order", "add_order_line",
@@ -132,6 +132,33 @@ class AdventureWorksSampleTest {
                         Map.of("salesOrder", id, "salesOrderVersion", 2, "product", 707, "orderQty", 1)));
                 assertEquals(ToolException.Code.CONFLICT, e.code(), e.getMessage());
                 assertEquals(false, e.details().get("conditionHolds"), "shipped: a logical conflict, do not retry");
+
+                // Change records (spec 2.10): the order's create and its status change, in audit.mcp_change.
+                // Status is marked audit: values, so its old and new values are there; nothing else's are.
+                List<String> changes = changeRecords("entity = 'SalesOrderHeader' AND entity_key = '" + id + "'");
+                assertEquals(List.of(
+                        "create_sales_order|create||1|billToAddress,customer,dueDate,freight,lines,modifiedDate,"
+                                + "onlineOrderFlag,orderDate,shipMethod,shipToAddress,status,subTotal,taxAmt,totalDue"
+                                + "|{\"status\":{\"new\":1}}",
+                        "update_sales_order|update|2|3|modifiedDate,shipDate,status|{\"status\":{\"old\":1,\"new\":5}}"),
+                        changes);
+                assertEquals(1, changeRecords("entity = 'SalesOrderDetail' AND version_before = 1 AND version_after = 2 "
+                        + "AND entity_key LIKE '%" + line.get("salesOrderDetailId") + "%'").size(), "the line, through its order");
+            }
+        }
+
+        /** Change records matching a condition, as tool|action|before|after|attributes|values, oldest first. */
+        private List<String> changeRecords(String where) throws java.sql.SQLException {
+            try (var c = java.sql.DriverManager.getConnection(System.getenv("AW_DB_URL"), "mcp_adventureworks",
+                    "adventureworks");
+                 var rs = c.createStatement().executeQuery("SELECT CONCAT_WS('|', tool, action, "
+                         + "COALESCE(version_before::text, ''), version_after, attributes, attribute_values) "
+                         + "FROM audit.mcp_change WHERE " + where + " ORDER BY id")) {
+                List<String> out = new java.util.ArrayList<>();
+                while (rs.next()) {
+                    out.add(rs.getString(1));
+                }
+                return out;
             }
         }
     }

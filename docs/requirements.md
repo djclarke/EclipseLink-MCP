@@ -193,7 +193,7 @@ Proposed (2026-12-04, from Doug's direction): every change agents make can be pr
 - FR-62: Concurrency protection for every writable entity. The design-time skill requires an optimistic lock (FR-44) for every entity that allows update or delete, and offers changed-attributes locking (FR-68) when there is no version column or parent, and treats `locking: none` as a last resort the user must accept explicitly, because a lost update is also lost evidence.
 - FR-63: Row history. A writable entity can keep every version of its rows in a history table (EclipseLink `HistoryPolicy`), written in the same transaction as the change. The skill recommends it for every writable entity, and prints the DDL for the DBA.
 - FR-64: Change records. Each successful write call adds one row to a change table: time, request id, caller, tenant, tool, entity, key, versions before and after, attribute names changed, and the definition's fingerprint, in the same transaction. Rows are only inserted, so the table can serve as an outbox for exporting evidence.
-- FR-65: Names, not values. Change records hold attribute names; values stay in the row history, protected by the database's grants. Values are added only for attributes explicitly marked for it, and never for confidential ones.
+- FR-65: Names, not values (*decided 2026-12-10*). Change records hold attribute names; values stay in the row history, protected by the database's grants. Values are added only for attributes explicitly marked for it, and never for confidential ones.
 - FR-66: Same database, no XA (*decided 2026-12-04*). History and change records live in the same database as the data, in any schema, and are committed in the same local transaction. Copies elsewhere are made after commit.
 - FR-67: Tamper resistance. The server's account can insert into history and change tables but not update or delete them; validation warns otherwise.
 
@@ -242,7 +242,7 @@ Consequences:
 
 - SR-10: Each MCP request gets its own EntityManager created with the caller's properties. No shared EntityManager across callers. Shared cache use must respect row filters (isolated or partitioned cache where needed). Only reference entities, which are never multitenant, use the shared cache (4.11).
 - SR-11: Policy is declarative (one file, per entity and role), validated at startup, and fails closed on errors.
-- SR-12: Audit log for every tool call: caller, roles, tool, arguments, generated query, row count, duration, outcome.
+- SR-12: Audit log for every tool call: caller, roles, tool, arguments, row count, duration, outcome, request id and the definition's fingerprint, as one JSON record per call (server-definition 5.5). Argument values are masked unless their attribute is marked loggable (`edit audit ... values`) or is a key, and never for attributes marked `confidential` (*decided 2026-12-10*: the stricter option). The generated query is not logged, since it carries the same values.
 - SR-13: Database credentials are never exposed to the agent; the server connects with a least-privilege database account that, in milestone 1, matches the MCP client's permissions (5.0).
 
 ### 5.6 Example policy (illustrative)
