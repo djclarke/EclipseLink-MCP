@@ -1,6 +1,6 @@
 # Agentic scenarios: Chinook music store
 
-Five tasks an agent would do for a digital music store with the [music-store](music-store) server, each from
+Six tasks an agent would do for a digital music store with the [music-store](music-store) server, each from
 the user's request to the result. For each one: who asks and what they ask, the tools the agent calls in order,
 what it finds, and what the scenario shows about EclipseLink MCP.
 
@@ -15,6 +15,7 @@ yours.
 | 3 | [A customer buys the rest of an album](#3-a-customer-buys-the-rest-of-an-album) | Customer support | Checking what the customer owns; an invoice and its lines in one transaction |
 | 4 | ["I was charged twice"](#4-customer-support-i-was-charged-twice) | Customer support | Read paths across invoices, lines, tracks and albums; data the agent must not change |
 | 5 | [Support team review](#5-sales-manager-support-team-review) | Sales manager | Reports across a self-referencing relationship |
+| 6 | [When did this price change?](#6-catalog-manager-when-did-this-price-change) | Catalog manager | Row history through `entity_history`: every version, with when it changed |
 
 ## 1. Curate a road trip playlist
 
@@ -144,6 +145,31 @@ by the names, grouped by rep, as a call list.
 - **Combining tools.** Where no report answers a question exactly (customers with no invoice), the agent
   combines a query and a report, still read-only.
 
+## 6. Catalog manager: when did this price change?
+
+Set-up: someone repriced the track with `update_track` (`{"id":1,"version":1,"unitPrice":"1.29"}`).
+
+**Prompt.** *"A customer says 'For Those About To Rock (We Salute You)' used to be 99 cents. Is that right, and
+when did it change?"*
+
+| Step | Tool | Arguments | What comes back |
+|---|---|---|---|
+| 1 | `query_entities` | Track, `name` eq the title, select `id`, `name`, `unitPrice`, `album.title` | Track 1, 1.29, version 2 |
+| 2 | `entity_history` | Track, `id` 1 | Two versions: version 1 at 0.99 until 19:38:32 UTC, then version 2 at 1.29, current |
+
+**Outcome.** *"Yes: it was 0.99 until today at 19:38 UTC, when it went to 1.29. Invoices before then keep the 0.99
+they were sold at."* The times are from our run; yours will be when you made the change.
+
+**What it shows.**
+
+- **Every version, kept by EclipseLink.** `HistoryPolicy` wrote both versions to `audit.track_hist` in the same
+  transaction as the update, and `entity_history` returns them through the same type contract as `find_entity`.
+- **Who made the change stays with auditors.** The change record in `audit.mcp_change` names the caller and the
+  tool; it joins to the history by key and version (see the README's Evidence section). The agent sees what changed
+  and when, not who.
+- **Confidential data stays out.** `entity_history` on a customer lists `email` and `phone` under `notKept`:
+  history never stored them.
+
 ## Run them yourself
 
 With the database set up and the server built (see the [README](README.md#run-it)), every step above is one
@@ -180,6 +206,10 @@ call --commit create_invoice '{"customer":1,"lines":[{"track":2987,"quantity":1}
 # 5. Support team review
 call query_org_chart '{"title":"Sales Support%"}'
 call report_sales_by_support_rep '{"fromDate":"2025-01-01T00:00:00","toDate":"2026-01-01T00:00:00"}'
+
+# 6. When did this price change?
+call --commit update_track '{"id":1,"version":1,"unitPrice":"1.29"}'
+call entity_history '{"entity":"Track","id":1}'
 ```
 
 The committed calls change the database: run `db/setup-postgresql.sh` again to start from the published data.

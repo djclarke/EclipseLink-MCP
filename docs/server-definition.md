@@ -337,7 +337,7 @@ Write operations need no change: EclipseLink sets the tenant column on insert, a
 
 ### 2.10 Change history and change records
 
-*Proposed (2026-12-04); change records built (2026-12-10), row history not yet.* A writable entity (2.8) can keep evidence of every change agents make through the server, for audits and compliance reviews (requirements 4.12). There are two records, and the design-time skill recommends both for every writable entity:
+*Proposed (2026-12-04); change records and row history built (2026-12-10).* A writable entity (2.8) can keep evidence of every change agents make through the server, for audits and compliance reviews (requirements 4.12). There are two records, and the design-time skill recommends both for every writable entity:
 
 | Record | What it holds | Written by | Set with |
 |---|---|---|---|
@@ -354,7 +354,11 @@ The runtime checks at startup that the table and its columns exist and can be re
 
 **Same database, same transaction** (*decided 2026-12-04*). Both records are written by the write call's own connection, in the same local transaction as the change, so a change is never committed without its record and a rolled-back change leaves none. They may live in another schema of the same database (`audit.salesorderheader_hist`), which needs no distributed transaction. A separate database joined with XA is not supported: a JTA transaction manager needs a recovery log on disk, which a stateless server does not have, and two-phase commit adds failure modes (in-doubt transactions holding locks) to every write. A deployment that must keep evidence outside the database copies change records out after commit (the table is an outbox: rows are only ever inserted, with an increasing `id` an exporter can resume from), or captures them from the database log with its own change data capture.
 
-**Row history.** `edit history Customer` adds `mcp.history` to the entity (default table `<TABLE>_HIST` in the same schema, or `--table audit.customer_hist`). EclipseLink's history support is not in ORM XML, so the runtime applies a `HistoryPolicy` to the descriptor at startup: each history row holds every mapped column plus `ROW_START` and `ROW_END` timestamps, and the current row's history entry has no `ROW_END`. `edit history` does not create tables (the server's account has no DDL rights): while the table is missing it prints the `CREATE TABLE` and `GRANT` statements for the DBA and changes nothing, and startup checks that the table and its columns exist. An entity locked through another (`OrderLine` through `Order`) should have history too, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column. *Later:* as-of reads (an `asOf` argument on read tools, EclipseLink `AsOfClause`), which is why row history must be reachable on the same connection.
+**Row history** (*built 2026-12-10*). `edit history Customer audit.customer_hist` adds the entity property `mcp.history` with the history table (without a table: `<TABLE>_HIST` beside the entity's table, lower case for a lower-case table). EclipseLink's history support is not in ORM XML, so the runtime applies a `HistoryPolicy` to the descriptor before login: each history row holds the entity's mapped columns plus `row_start` and `row_end` (`TIMESTAMP WITH TIME ZONE`), and the current version's row has no `row_end`. An update closes the open row and inserts the new version with the same time; a delete closes it. The times are the database's clock (`CURRENT_TIMESTAMP`, read on the write's connection), so several server instances agree on the order of changes. Entities mapped to one table without inheritance are supported.
+
+`edit history` does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (`CREATE TABLE ... AS SELECT ... WHERE 1 = 0`, for H2 and PostgreSQL), add the two times and a key of the entity's key plus `row_start`, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (`OrderLine` through `Order`) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column.
+
+Attributes marked `confidential` (`edit audit`) are left out of row history: their history table has no column for them, so their values exist only in the live row (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Key attributes are always kept. Agents read it with `entity_history` (4.3). *Later:* as-of reads (an `asOf` argument on read tools, EclipseLink `AsOfClause`), which is why row history must be reachable on the same connection.
 
 Row history records only changes made through EclipseLink, that is, through this server. When other applications also write the table (2.8), the skill points this out: a complete history then needs the database's own mechanism (triggers or temporal tables), and the change records still cover every change agents made.
 
@@ -371,7 +375,7 @@ Row history records only changes made through EclipseLink, that is, through this
 | `attribute_values` | varchar | Only for attributes marked `values`: JSON such as `{"status":{"old":1,"new":5}}` (a create has only `new`); otherwise null |
 | `definition` | varchar | The definition's fingerprint |
 
-**Protecting the records.** History and change tables belong to a role other than the server's account. The account needs `INSERT` (and `SELECT` on history tables, for as-of reads), and never `UPDATE` or `DELETE`, so an agent's account cannot alter the trail. `--validate` and startup warn when the account holds `UPDATE`, `DELETE` or `TRUNCATE` on them (JDBC table privileges).
+**Protecting the records.** History and change tables belong to a role other than the server's account. The account needs `SELECT` and `INSERT`, and never `DELETE`, so an agent's account cannot remove the trail. Closing a history version is an `UPDATE` of `row_end`, so on history tables the account also needs `UPDATE` of that column alone (`GRANT UPDATE (row_end) ON ...` on PostgreSQL); a trigger can refuse to change a row whose `row_end` is already set, as the Chinook sample does (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Startup, `--validate` and `edit` warn when the account holds `DELETE`, `TRUNCATE` or table-wide `UPDATE` on them (JDBC table privileges of the account and PUBLIC; privileges held through a role are not seen). H2 has no column grants, so the warning is expected there.
 
 **Retention and erasure.** History tables keep personal data as long as the live table did, so retention rules and erasure requests (GDPR Art. 17) must cover them. That is done by the table owner's role, outside the server, which never deletes history. Change records hold no values unless `audit: values` is used, so copies made from them need no erasure.
 
@@ -636,6 +640,23 @@ Filter grammar: `and` / `or` / `not` nodes over leaves `{ path, op, value }`. Op
 Output: `{ "entity": "Order", "items": [ ... ], "nextCursor": "..." }`.
 
 *Proposed:* no total count by default (it costs a second query); add `"count": true` to request one.
+
+#### `entity_history`
+
+*Built 2026-12-10.* Offered with `find_entity` when at least one entity keeps row history (2.10). Input: `{ "entity": "Track", "id": 1 }` (enum of entities with history; `id` as for `find_entity`), plus `pageSize` and `cursor`.
+Output: every version of the row, oldest first:
+
+```json
+{ "entity": "Customer", "id": 1,
+  "versions": [
+    { "rowStart": "2026-12-10T19:38:07.730351Z", "rowEnd": "2026-12-10T19:38:34.704711Z",
+      "item": { "id": 1, "city": "São José dos Campos", "version": 1, "supportRep": { "id": 3 }, "...": "..." } },
+    { "rowStart": "2026-12-10T19:38:34.704711Z", "rowEnd": null,
+      "item": { "id": 1, "city": "Laval", "version": 2, "supportRep": { "id": 3 }, "...": "..." } } ],
+  "notKept": ["email", "phone"] }
+```
+
+Items have `find_entity`'s depth-0 shape and type contract (4.2.1); `rowEnd` is null for the current version and set on the last one of a deleted row. `notKept` lists the confidential attributes history does not store. Who made each change is not returned: it is in the change records, for auditors. A row with no history is `NOT_FOUND`; an entity without history is `INVALID_PARAMETER`.
 
 #### `report_<name>` (one per named report)
 
@@ -1088,7 +1109,7 @@ java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <
 | `multitenant <Entity> single-table <COLUMN>[,<COLUMN>...]` | Makes the entity multitenant with tenant column(s) (2.9). The columns stop being attributes. Refused if a report, query or write uses them, or the entity is `reference` |
 | `multitenant <Entity> table-per-tenant schema\|prefix\|suffix` | Makes the entity multitenant with a table per tenant (2.9) |
 | `multitenant <Entity> none` | Makes the entity shared again. Refused while a shared entity would then refer to a tenant entity |
-| `history <Entity> [--table <schema.table>]` | *Proposed (2.10).* Keeps row history for a `writable` entity in the named table (default `<TABLE>_HIST`), When the table or one of its columns is missing, it changes nothing and prints the `CREATE TABLE` and `GRANT` statements for the DBA; run it again once they have been applied. `history <Entity> none` removes it |
+| `history <Entity> [<schema.table>]` | *Built (2.10).* Keeps row history for the entity in the named table (default `<TABLE>_HIST` beside the entity's table). When the table or one of its columns is missing, it changes nothing and prints the `CREATE TABLE` and `GRANT` statements for the DBA; run it again once they have been applied. `history <Entity> none` removes it |
 
 Every edit is **validated and atomic**. The change is written, and then the whole definition is loaded and started against the database, reports and queries included. If anything fails, the ORM file and every report and query file are restored, and the error is printed ("Edit not applied: Report 'by_region': ... region"). A definition is therefore never left broken. One consequence is that renaming or removing an attribute that a report or query uses is refused until that YAML is updated. The skill therefore simplifies the model before writing reports and queries.
 

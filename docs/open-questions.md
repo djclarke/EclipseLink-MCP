@@ -81,7 +81,18 @@ single table or table per tenant (no VPD); the tenant fixed per process for stdi
 shared entities never refer to tenant entities ([server-definition 2.8, 2.9](server-definition.md)). That shared
 entities are read-only in a multitenant definition is decided ([S12](decisions.md#s12-part-shared-entities-in-a-multitenant-definition)).
 
-### S13. Row history
+### S13a. Confidential attributes and closing versions in row history
 
-Row history through EclipseLink `HistoryPolicy` (`edit history`). *Proposed.* Where change history goes is decided
-([S13](decisions.md#s13-change-history-and-change-records)).
+Row history itself is decided and built ([S13](decisions.md#s13-change-history-and-change-records)). Two choices made
+while building it, *proposed (2026-12-10)*:
+
+- **Confidential attributes are left out of row history.** An attribute marked `confidential` (`edit audit`) has no
+  column in its history table, so its values exist only in the live row: erasure and rotation never need to touch
+  history, and nothing that can read history sees them. The cost: as-of reads cannot show them, and history cannot
+  show what a confidential value was, only (in the change record) that it changed. A key attribute is always kept.
+  The alternative is to keep them, protected only by the history table's grants.
+- **The server's account may update `row_end`.** `HistoryPolicy` closes a version by setting `row_end` on its open
+  row, so "insert, never update" (FR-67) becomes "insert, and update `row_end` alone": a column grant on PostgreSQL,
+  plus a trigger in the Chinook sample that refuses to change a closed row. H2 has no column grants, so the startup
+  warning fires there. The alternative, an insert-only history, would not be `HistoryPolicy` and would lose as-of
+  reads.
