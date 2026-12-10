@@ -28,8 +28,8 @@ server:
     - Quarters are calendar quarters: Q3 is July 1 to September 30.
 
     Customers can be added (create_customer) and renamed (update_customer), nothing else. CUSTOMER has no
-    version column, so update_customer is locked by the values it changes: read the customer first and send
-    the name you read as expected.name. On CONFLICT someone changed it since you read it: read it again,
+    version column, so update_customer is locked by the values it changes: always read the customer first,
+    then send the current name you read as expected.name (not the new name), and id as a plain number. On CONFLICT someone changed it since you read it: read it again,
     tell the user what changed, and ask before trying again.
 
     Only the data described by list_entities exists. There are no suppliers, purchase orders, shipments

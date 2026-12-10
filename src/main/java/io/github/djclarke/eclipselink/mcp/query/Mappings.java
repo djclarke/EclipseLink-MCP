@@ -87,8 +87,11 @@ public final class Mappings {
         if (id instanceof Map<?, ?> composite) {
             for (String k : keys) {
                 if (!composite.containsKey(k)) {
-                    throw new ToolException(ToolException.Code.INVALID_PARAMETER,
-                            "'id' must contain key attribute '" + k + "'");
+                    throw new ToolException(ToolException.Code.INVALID_PARAMETER, keys.size() == 1
+                            ? "'id' of " + d.getAlias() + " is its " + k + " value itself, not an object: pass "
+                                    + "\"id\": <the " + k + ">, e.g. \"id\": "
+                                    + (isNumber(attributeType(d.getMappingForAttributeName(k))) ? "100" : "\"A1\"")
+                            : "'id' must contain key attribute '" + k + "'");
                 }
                 Expression e = eb.get(k).equal(convert(composite.get(k),
                         attributeType(d.getMappingForAttributeName(k)), k));
@@ -103,6 +106,32 @@ public final class Mappings {
             where = eb.get(k).equal(convert(id, attributeType(d.getMappingForAttributeName(k)), k));
         }
         return where;
+    }
+
+    private static boolean isNumber(Class<?> c) {
+        return Number.class.isAssignableFrom(c) || (c.isPrimitive() && c != boolean.class && c != char.class);
+    }
+
+    /**
+     * JSON Schema for an {@code id} input naming one row of the entity: the key attribute's own schema for a
+     * single key (so a model sends {@code 100}, not an object), or an object of the key attributes.
+     */
+    public static Map<String, Object> keySchema(ClassDescriptor d, String description) {
+        List<String> keys = keyAttributes(d);
+        Map<String, Object> s = new LinkedHashMap<>();
+        if (keys.size() == 1) {
+            s.putAll(jsonSchema(d.getMappingForAttributeName(keys.get(0))));
+            s.put("description", description + " (its " + keys.get(0) + ")");
+        } else {
+            Map<String, Object> props = new LinkedHashMap<>();
+            keys.forEach(k -> props.put(k, jsonSchema(d.getMappingForAttributeName(k))));
+            s.put("type", "object");
+            s.put("properties", props);
+            s.put("required", keys);
+            s.put("additionalProperties", false);
+            s.put("description", description + ": an object of its key attributes " + keys);
+        }
+        return s;
     }
 
     /** The entity's key as JSON: the single value, or an object of key attributes. */
