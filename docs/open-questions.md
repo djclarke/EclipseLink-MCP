@@ -33,4 +33,4 @@ Decisions to make before or during the first prototype. Proposed answers are mar
 15. **Report queries in milestone 1:** ad hoc `report_query` tool, named reports only, or both? *Decided: named reports only, no ad hoc reports from MCP callers (see 4.5).*
 16. **XML output:** needed for MCP clients, or JSON only with XML as a later option?
 17. **Writes:** which milestone, and do they need approval flows (e.g. MCP elicitation) before committing? *Decided (2026-11-23): read-only by default; writes are opt-in named write operations with required optimistic locking (requirements 4.10). Approval relies on MCP clients confirming tools annotated destructive for now; server-side elicitation is later work.*
-18. **Repo relationship:** standalone project, or eventually a module/incubator under EclipseLink?
+18. **Repo relationship:** standalone project, or eventually a module/incubator under EclipseLink? *For now (2026-12-10): a standalone, independent project labelled as an incubator (experimental, no releases or support). Whether it later moves under EclipseLink or the Eclipse Foundation is still open.*
