@@ -64,10 +64,38 @@ public record Descriptor(
         }
     }
 
-    public record Pool(Integer min, Integer max) {
-        public Pool {
-            min = min == null ? 1 : min;
-            max = max == null ? 8 : max;
+    /**
+     * EclipseLink's internal connection pool (docs 2.1, 5.6). Unset values default by transport: stdio serves one
+     * client, HTTP serves every caller of the deployment through one database account. Use {@link #resolve} for
+     * the values in force.
+     *
+     * @param min         connections opened at startup and kept open; default 1 (stdio), 2 (HTTP)
+     * @param max         most connections open at once, which is also how many tool calls reach the database at
+     *                    once; default 4 (stdio), 10 (HTTP)
+     * @param waitSeconds how long a tool call waits for a free connection before it fails with {@code BUSY};
+     *                    0 fails at once; default 30 (stdio), 10 (HTTP)
+     */
+    public record Pool(Integer min, Integer max, Integer waitSeconds) {
+
+        public static final int STDIO_MIN = 1;
+        public static final int STDIO_MAX = 4;
+        public static final int STDIO_WAIT_SECONDS = 30;
+        public static final int HTTP_MIN = 2;
+        public static final int HTTP_MAX = 10;
+        public static final int HTTP_WAIT_SECONDS = 10;
+
+        public Pool(Integer min, Integer max) {
+            this(min, max, null);
+        }
+
+        /** The settings in force for a transport ({@code stdio} or {@code http}): every value set. */
+        public Pool resolve(String transport) {
+            boolean http = "http".equals(transport);
+            int mx = max != null ? max : http ? HTTP_MAX : STDIO_MAX;
+            // A default min never exceeds a configured max.
+            int mn = min != null ? min : Math.min(mx, http ? HTTP_MIN : STDIO_MIN);
+            int wait = waitSeconds != null ? waitSeconds : http ? HTTP_WAIT_SECONDS : STDIO_WAIT_SECONDS;
+            return new Pool(mn, mx, wait);
         }
     }
 

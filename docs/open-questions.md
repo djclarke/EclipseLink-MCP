@@ -81,6 +81,15 @@ single table or table per tenant (no VPD); the tenant fixed per process for stdi
 shared entities never refer to tenant entities ([server-definition 2.8, 2.9](server-definition.md)). That shared
 entities are read-only in a multitenant definition is decided ([S12](decisions.md#s12-part-shared-entities-in-a-multitenant-definition)).
 
+### S15. Performance monitoring
+
+*Proposed (2026-12-10):* metrics and traces through the OpenTelemetry Java API and SDK, off by default: Prometheus at
+`/metrics` on HTTP or OTLP to a collector; tool call duration and errors per tool, pool usage, wait time and `BUSY`
+refusals, and database time per entity from an EclipseLink `SessionProfiler`, with slow queries flagged without SQL
+([server-definition 5.5.1](server-definition.md)). OpenTelemetry rather than MicroProfile Metrics because MicroProfile
+7.0 replaced Metrics with MicroProfile Telemetry (OpenTelemetry), and MicroProfile needs a CDI runtime the server does
+not have. Alternative: Micrometer (not Eclipse, not OpenTelemetry-native). Needs Doug's yes before it is built.
+
 ### S13. Row history
 
 Row history through EclipseLink `HistoryPolicy` (`edit history`). *Proposed.* Where change history goes is decided

@@ -33,7 +33,9 @@ public class ToolException extends RuntimeException {
         /** Write tools: the database refused the change (not null, unique, foreign key, check). */
         CONSTRAINT_VIOLATION,
         /** Write tools: the server's database account lacks the grant. */
-        PERMISSION_DENIED
+        PERMISSION_DENIED,
+        /** Every pooled database connection stayed in use for pool.waitSeconds; nothing ran (spec 5.6). */
+        BUSY
     }
 
     private final Code code;

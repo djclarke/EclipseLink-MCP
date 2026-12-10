@@ -190,6 +190,13 @@ public final class DefinitionLoader {
             require(http.publicUrl() != null, "transport.http.publicUrl is required with transport.http.auth: it "
                     + "is the OAuth resource and the token audience");
         }
+        Descriptor.Pool pool = d.connection().pool();
+        require(pool.max() == null || pool.max() >= 1, "connection.pool.max must be at least 1");
+        require(pool.min() == null || pool.min() >= 0, "connection.pool.min must not be negative");
+        require(pool.min() == null || pool.max() == null || pool.min() <= pool.max(),
+                "connection.pool.min must not be more than connection.pool.max");
+        require(pool.waitSeconds() == null || (pool.waitSeconds() >= 0 && pool.waitSeconds() <= 300),
+                "connection.pool.waitSeconds must be between 0 and 300");
         Descriptor.Limits l = d.limits();
         require(l.defaultPageSize() > 0 && l.defaultPageSize() <= l.maxPageSize(),
                 "limits.defaultPageSize must be between 1 and limits.maxPageSize");

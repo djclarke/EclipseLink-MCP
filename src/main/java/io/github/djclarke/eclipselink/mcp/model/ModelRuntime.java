@@ -64,9 +64,12 @@ public final class ModelRuntime implements AutoCloseable {
     private final URLClassLoader resourceLoader;
     private final EntityManagerFactory emf;
     private final Map<String, ClassDescriptor> entities;
+    private final ConnectionGate connections;
 
     private ModelRuntime(ServerDefinition definition, JdbcDrivers drivers, URLClassLoader resourceLoader,
-                         EntityManagerFactory emf, Map<String, ClassDescriptor> entities) {
+                         EntityManagerFactory emf, Map<String, ClassDescriptor> entities,
+                         ConnectionGate connections) {
+        this.connections = connections;
         this.definition = definition;
         this.drivers = drivers;
         this.resourceLoader = resourceLoader;
@@ -82,16 +85,24 @@ public final class ModelRuntime implements AutoCloseable {
      * @param driversOverride JDBC drivers directory from the command line, or null (docs 3.3)
      */
     public static ModelRuntime start(ServerDefinition definition, Path driversOverride) {
+        return start(definition, driversOverride, definition.descriptor().transport().type());
+    }
+
+    /**
+     * @param driversOverride JDBC drivers directory from the command line, or null (docs 3.3)
+     * @param transport       the transport in force, {@code stdio} or {@code http}: picks the pool defaults (2.1)
+     */
+    public static ModelRuntime start(ServerDefinition definition, Path driversOverride, String transport) {
         JdbcDrivers drivers = JdbcDrivers.load(JdbcDrivers.directoryFor(definition, driversOverride));
         try {
-            return startWith(definition, drivers);
+            return startWith(definition, drivers, definition.descriptor().connection().pool().resolve(transport));
         } catch (RuntimeException e) {
             drivers.close();
             throw e;
         }
     }
 
-    private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers) {
+    private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers, Descriptor.Pool pool) {
         Descriptor d = definition.descriptor();
         URLClassLoader resourceLoader = new URLClassLoader(
                 new URL[] {toUrl(definition.directory())}, ModelRuntime.class.getClassLoader());
@@ -102,9 +113,12 @@ public final class ModelRuntime implements AutoCloseable {
         props.put(PersistenceUnitProperties.JDBC_URL, d.connection().url());
         props.put(PersistenceUnitProperties.JDBC_USER, nullToEmpty(d.connection().user()));
         props.put(PersistenceUnitProperties.JDBC_PASSWORD, nullToEmpty(d.connection().password()));
-        props.put(PersistenceUnitProperties.CONNECTION_POOL_MIN, String.valueOf(d.connection().pool().min()));
-        props.put(PersistenceUnitProperties.CONNECTION_POOL_INITIAL, String.valueOf(d.connection().pool().min()));
-        props.put(PersistenceUnitProperties.CONNECTION_POOL_MAX, String.valueOf(d.connection().pool().max()));
+        // One shared read/write pool. ConnectionGate admits at most max calls, so none waits inside it.
+        // CONNECTION_POOL_MIN and friends are only suffixes: the property is eclipselink.connection-pool.min.
+        String prefix = PersistenceUnitProperties.CONNECTION_POOL;
+        props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_MIN, String.valueOf(pool.min()));
+        props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_INITIAL, String.valueOf(pool.min()));
+        props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_MAX, String.valueOf(pool.max()));
         props.put(PersistenceUnitProperties.WEAVING, "false");
         if (d.connection().url().startsWith("jdbc:h2:")) {
             // EclipseLink 5.0's H2Platform reads identity values with CALL IDENTITY(), which H2 2.x removed.
@@ -152,7 +166,8 @@ public final class ModelRuntime implements AutoCloseable {
             closeQuietly(resourceLoader);
             throw new DefinitionException(mappingFile + " defines no entities");
         }
-        return new ModelRuntime(definition, drivers, resourceLoader, emf, Collections.unmodifiableMap(entities));
+        return new ModelRuntime(definition, drivers, resourceLoader, emf, Collections.unmodifiableMap(entities),
+                new ConnectionGate(pool));
     }
 
     public ServerDefinition definition() {
@@ -171,6 +186,11 @@ public final class ModelRuntime implements AutoCloseable {
 
     public ClassDescriptor entity(String name) {
         return entities.get(name);
+    }
+
+    /** Admission to the connection pool, and its usage (docs 5.5, 5.6). */
+    public ConnectionGate connections() {
+        return connections;
     }
 
     public EntityManager createEntityManager() {

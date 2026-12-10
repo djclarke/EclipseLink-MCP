@@ -132,7 +132,7 @@ public final class Main {
             if (transportType.equals("http")) {
                 http = McpHttpServer.Settings.of(definition.descriptor(), port);
             }
-            model = ModelRuntime.start(definition, driversDir);
+            model = ModelRuntime.start(definition, driversDir, transportType);
             tools = new ToolService(model, false, writes);
         } catch (DefinitionException e) {
             System.err.println("Invalid server definition: " + e.getMessage());
@@ -169,6 +169,7 @@ public final class Main {
             });
             out.println("  writable: " + (writable.isEmpty() ? "none (read-only)" : !writes
                     ? "off (--writes none): " + String.join("; ", writable) : String.join("; ", writable)));
+            out.println("  pool:     " + pool(model));
             out.println("  tools:    " + String.join(", ", tools.tools().stream().map(ToolService.Tool::name).toList()));
             if (http != null) {
                 out.println("  http:     " + http.publicUrl() + " (bind " + http.host() + ":" + http.port() + ")");
@@ -199,6 +200,8 @@ public final class Main {
                     + " with " + tools.tools().size() + " tools; "
                     + (http.auth() ? "OAuth issuer " + http.validator().issuer() + ", writes need "
                     + http.writeScope() : "no OAuth (loopback only)"));
+            System.err.println("Connection pool: " + pool(model) + "; the database sees up to instances x "
+                    + model.connections().settings().max() + " connections");
             if (!http.auth()) {
                 System.err.println("WARNING: no transport.http.auth: any local process can call this server");
             }
@@ -246,4 +249,11 @@ public final class Main {
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool):");
         out.println("  ... init --help | edit --help | call --definition <dir> <tool> '<json>'");
     }
+
+    /** The connection pool settings in force, for startup output. */
+    private static String pool(ModelRuntime model) {
+        var p = model.connections().settings();
+        return "min " + p.min() + ", max " + p.max() + ", wait " + p.waitSeconds() + "s for a free connection";
+    }
+
 }

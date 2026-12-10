@@ -46,6 +46,7 @@ import org.slf4j.LoggerFactory;
 import io.github.djclarke.eclipselink.mcp.McpServerFactory;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
+import io.github.djclarke.eclipselink.mcp.model.ConnectionGate;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.CallContext;
 import io.github.djclarke.eclipselink.mcp.tools.Json;
@@ -425,12 +426,42 @@ public final class McpHttpServer implements AutoCloseable {
             String which = req.getPathInfo() == null ? "" : req.getPathInfo();
             switch (which) {
                 case "/live" -> status(res, 200, "UP");
-                case "/ready" -> {
-                    boolean up = databaseReachable();
-                    status(res, up ? 200 : 503, up ? "UP" : "DOWN");
-                }
+                case "/ready" -> ready(res);
                 default -> error(res, 404, "not_found", "Use /health/live or /health/ready");
             }
+        }
+
+        /**
+         * Ready when a pooled connection validates. When every connection is busy with tool calls the server is
+         * still ready (the calls prove the database answers); it says so, and callers get BUSY meanwhile.
+         */
+        private void ready(HttpServletResponse res) throws IOException {
+            ConnectionGate gate = model.connections();
+            Map<String, Object> body = new LinkedHashMap<>();
+            ConnectionGate.Permit permit;
+            try {
+                permit = gate.acquire(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                permit = null;
+            }
+            boolean up;
+            if (permit == null) {
+                up = true;
+                body.put("status", "UP");
+                body.put("busy", true);
+            } else {
+                try {
+                    up = databaseReachable();
+                } finally {
+                    permit.close();
+                }
+                body.put("status", up ? "UP" : "DOWN");
+            }
+            body.put("pool", Map.of("max", gate.settings().max(), "inUse", gate.inUse(), "waiting", gate.waiting()));
+            res.setStatus(up ? 200 : 503);
+            res.setContentType("application/json");
+            res.getWriter().write(Json.write(body));
         }
 
         private boolean databaseReachable() {

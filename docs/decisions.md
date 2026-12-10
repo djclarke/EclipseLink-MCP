@@ -90,6 +90,17 @@ How caching works with per-caller row filters is part of the security model, whi
 *Decided 2026-11-23.* EclipseLink's internal pool for milestone 1, with a config switch to an external `DataSource`
 (e.g. HikariCP) for the HTTP/multi-user milestone (see NFR-6).
 
+*Extended 2026-12-10* (Doug asked for pool settings for shared HTTP deployments): pool sizes and the wait for a free
+connection are set in `connection.pool` (`min`, `max`, `waitSeconds`), with defaults by transport (stdio 1/4/30s, HTTP
+2/10/10s). The runtime admits at most `max` tool calls to the database at once and answers `BUSY` when none comes
+free in time, because EclipseLink's internal pool waits without limit. The external `DataSource` stays later work
+(roadmap M4). Until this change the configured `min` and `max` were not applied (the property names lacked the
+`eclipselink.connection-pool.` prefix), so every deployment ran EclipseLink's default pool of 32 connections
+([server-definition 5.6](server-definition.md)).
+
+Why: an HTTP deployment shares one pool across all callers, and an agent needs a clear, prompt error it can act on,
+not a call that hangs. The database's connection limit, not the number of clients, sizes the pool.
+
 ### Q13a. Multi-caller database identity
 
 *Decided for now, 2026-11-23.* One shared database account; any authenticated user can read whatever that account can
