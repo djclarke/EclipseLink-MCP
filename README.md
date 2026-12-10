@@ -1,5 +1,12 @@
 # EclipseLink MCP
 
+![Status: incubator](https://img.shields.io/badge/status-incubator-orange)
+
+> **Incubator project.** EclipseLink MCP is an experimental, incubating effort, not a released or supported
+> product. The server definition format, tool names, JSON shapes and command line may change without notice,
+> and it is not ready for production use. It is an independent project, not an official Eclipse Foundation or
+> EclipseLink project. See [Status](#status).
+
 https://github.com/user-attachments/assets/78d865b0-7db7-40e8-a0ca-c197dab0916b
 
 A factory for [MCP](https://modelcontextprotocol.io) servers built on EclipseLink, letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
@@ -18,7 +25,10 @@ A role-based security model (row filters, field visibility and tools per caller)
 
 ## Status
 
-POC: a working MCP server over stdio, read-only by default, with opt-in named write operations that use optimistic locking. See:
+**Incubator.** Expect breaking changes between commits until a first release; there are no releases, support or
+compatibility guarantees yet. Feedback and experiments are welcome.
+
+Current state, a POC: a working MCP server over stdio, read-only by default, with opt-in named write operations that use optimistic locking. See:
 
 - [docs/requirements.md](docs/requirements.md) for goals, scope and functional/security requirements
 - [docs/server-definition.md](docs/server-definition.md) for the server definition: packaging, hosting and the full MCP surface (tools, resources, prompts)

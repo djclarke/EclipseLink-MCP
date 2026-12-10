@@ -1,5 +1,8 @@
 # Samples
 
+EclipseLink MCP is an [incubator project](../README.md#status): these samples show what it can do today, and
+their definitions may change as the format evolves.
+
 | Sample | Database | What it is |
 |---|---|---|
 | [adventureworks](adventureworks) | PostgreSQL (Docker) | Microsoft's AdventureWorks: one server over a 68-table business schema, read-only for most callers and with order entry writes for those allowed them. Self-contained: see its [README](adventureworks/README.md). Also runs over HTTP with OAuth (Keycloak) in [adventureworks/http](adventureworks/http/README.md). |

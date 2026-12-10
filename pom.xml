@@ -21,7 +21,7 @@
     <artifactId>eclipselink-mcp-server</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>EclipseLink MCP Server</name>
-    <description>Codeless MCP server over an existing database, built on EclipseLink dynamic persistence</description>
+    <description>Incubator: codeless MCP server over an existing database, built on EclipseLink dynamic persistence (experimental, not a supported release)</description>
 
     <licenses>
         <license>
