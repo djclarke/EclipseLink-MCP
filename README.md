@@ -122,11 +122,11 @@ The sample definition ([samples/sales-db](samples/sales-db)) is a descriptor, an
 
 ### Not in the POC yet
 
-Compared with [the spec](docs/server-definition.md): JSON is produced from the EclipseLink mappings directly, with the default shape, not yet through MOXy bindings (so `model.bindings` overrides are rejected); no prompts or completions; no `model.schema`; paging cursors are offsets; no HTTP transport; only the first design-time skill (the sample ORM XML is hand-written; `init` generates a starter one).
+Compared with [the spec](docs/server-definition.md): JSON is produced from the EclipseLink mappings directly, with the default shape, not yet through MOXy bindings (so `model.bindings` overrides are rejected); no prompts or completions; no `model.schema`; paging cursors are offsets; the HTTP transport has OAuth (JWT access tokens) but no TLS of its own, rate limits or dynamic client registration in the sample realm yet; only the first design-time skill (the sample ORM XML is hand-written; `init` generates a starter one).
 
 ## Stack
 
-Java 21, Maven, EclipseLink 5.0.2 (dynamic persistence), the official [MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) 2.2.0 core (no Spring), Jackson 3 for YAML, H2 for the sample and tests.
+Java 21, Maven, EclipseLink 5.0.2 (dynamic persistence), the official [MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) 2.2.0 core (no Spring), Eclipse Jetty 12.1 for streamable HTTP, Nimbus JOSE+JWT for OAuth access tokens, Jackson 3 for YAML, H2 for the sample and tests.
 
 ## License
 

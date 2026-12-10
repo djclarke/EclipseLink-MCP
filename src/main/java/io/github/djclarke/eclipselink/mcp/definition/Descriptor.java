@@ -107,10 +107,74 @@ public record Descriptor(
         }
     }
 
-    public record Transport(String type) {
+    /**
+     * @param type stdio (default) or http; {@code --transport} overrides it
+     * @param http settings for the HTTP transport (docs 5.4.4), used when the type is http
+     */
+    public record Transport(String type, Http http) {
         public Transport {
             type = type == null ? "stdio" : type;
+            http = http == null ? new Http(null, null, null, null, null, null, null) : http;
         }
+
+        public Transport(String type) {
+            this(type, null);
+        }
+    }
+
+    /**
+     * Streamable HTTP (docs 5.4.4).
+     *
+     * @param publicUrl      the MCP endpoint's URL as clients reach it, such as https://mcp.example.com/mcp: the
+     *                       OAuth resource and the token audience. Required with auth; default
+     *                       http://localhost:&lt;port&gt;&lt;path&gt;
+     * @param host           interface to bind; default 127.0.0.1 without auth, 0.0.0.0 with it
+     * @param port           default 8080
+     * @param path           default /mcp
+     * @param allowedOrigins browser origins allowed to call (the Origin header); default none
+     * @param maxBodyBytes   largest request body; default 1 MiB
+     * @param auth           OAuth resource server settings; without them the server only binds to loopback
+     */
+    public record Http(String publicUrl, String host, Integer port, String path, List<String> allowedOrigins,
+                       Integer maxBodyBytes, Auth auth) {
+        public Http {
+            port = port == null ? 8080 : port;
+            path = path == null || path.isBlank() ? "/mcp" : (path.startsWith("/") ? path : "/" + path);
+            allowedOrigins = allowedOrigins == null ? List.of()
+                    : allowedOrigins.stream().filter(o -> o != null && !o.isBlank()).toList();
+            maxBodyBytes = maxBodyBytes == null ? 1_048_576 : maxBodyBytes;
+            publicUrl = publicUrl == null || publicUrl.isBlank() ? null : publicUrl;
+            host = host == null || host.isBlank() ? null : host;
+            // An issuer given through an unset environment variable (${env:X:-}) means no auth.
+            auth = auth == null || auth.issuer() == null || auth.issuer().isBlank() ? null : auth;
+        }
+    }
+
+    /**
+     * OAuth 2.1 resource server (docs 5.4.2, 5.4.3).
+     *
+     * @param issuer     the authorization server's issuer URL; tokens must carry it as iss
+     * @param jwksUri    where to fetch the signing keys; default from the issuer's discovery document. Set it
+     *                   when the server reaches the issuer at another address than clients do (containers)
+     * @param audience   required in the token's aud; default publicUrl
+     * @param readScope  needed to connect at all; default none (any valid token reads)
+     * @param writeScope needed for the write tools; default &lt;server.name&gt;:write
+     * @param writeClaim the claim that must hold writeScope; default scope. A dotted path reaches a nested
+     *                   claim, such as realm_access.roles for Keycloak realm roles
+     */
+    public record Auth(String issuer, String jwksUri, String audience, String readScope, String writeScope,
+                       String writeClaim) {
+        public Auth {
+            jwksUri = blankToNull(jwksUri);
+            audience = blankToNull(audience);
+            readScope = blankToNull(readScope);
+            writeScope = blankToNull(writeScope);
+            writeClaim = writeClaim == null || writeClaim.isBlank() ? "scope" : writeClaim;
+        }
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 
     public record Logging(String level, Boolean audit) {

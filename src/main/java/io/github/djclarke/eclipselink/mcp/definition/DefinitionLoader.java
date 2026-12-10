@@ -181,8 +181,15 @@ public final class DefinitionLoader {
                 "model.schema is not supported yet in this POC; qualify tables in the mappings instead");
         require(d.model().bindings() == null,
                 "model.bindings (MOXy overrides) is not supported yet in this POC; remove it");
-        require("stdio".equals(d.transport().type()),
-                "transport.type '" + d.transport().type() + "' is not supported yet; only stdio");
+        require("stdio".equals(d.transport().type()) || "http".equals(d.transport().type()),
+                "transport.type must be stdio or http, found '" + d.transport().type() + "'");
+        Descriptor.Http http = d.transport().http();
+        require(http.port() >= 0 && http.port() <= 65535, "transport.http.port must be between 0 and 65535");
+        require(http.maxBodyBytes() > 0, "transport.http.maxBodyBytes must be positive");
+        if (http.auth() != null) {
+            require(http.publicUrl() != null, "transport.http.publicUrl is required with transport.http.auth: it "
+                    + "is the OAuth resource and the token audience");
+        }
         Descriptor.Limits l = d.limits();
         require(l.defaultPageSize() > 0 && l.defaultPageSize() <= l.maxPageSize(),
                 "limits.defaultPageSize must be between 1 and limits.maxPageSize");

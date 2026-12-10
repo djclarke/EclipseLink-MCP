@@ -2,7 +2,7 @@
 
 | Sample | Database | What it is |
 |---|---|---|
-| [adventureworks](adventureworks) | PostgreSQL (Docker) | Microsoft's AdventureWorks: one server over a 68-table business schema, read-only for most callers and with order entry writes for those allowed them. Self-contained: see its [README](adventureworks/README.md). |
+| [adventureworks](adventureworks) | PostgreSQL (Docker) | Microsoft's AdventureWorks: one server over a 68-table business schema, read-only for most callers and with order entry writes for those allowed them. Self-contained: see its [README](adventureworks/README.md). Also runs over HTTP with OAuth (Keycloak) in [adventureworks/http](adventureworks/http/README.md). |
 | [chinook](chinook) | PostgreSQL, or H2 built by `mvn test` | The Chinook music store: a complete read-write server over 11 tables, with reports, queries and writes. Self-contained: see its [README](chinook/README.md). |
 | sales-db-generated, sales-db, order-desk | H2, built by `mvn test` | The folders described below. |
 

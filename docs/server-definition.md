@@ -857,13 +857,13 @@ A resolver implements `SecretResolver` (`scheme()`, `resolve(reference, definiti
 - *Proposed:* warn at startup when a `file` secret can be read by other users.
 - The database account should be read-only and limited to the mapped tables. The runtime opens connections read-only where the driver supports it.
 
-### 5.4 HTTP endpoint and OAuth (later milestone)
+### 5.4 HTTP endpoint and OAuth
 
-*Scoped 2026-11-25, not yet built.* The goal is a server a data owner can deploy once and colleagues add to Claude (web, desktop and mobile) as a custom connector, with nothing installed and the smallest possible OAuth setup.
+*Scoped 2026-11-25; built 2026-12-10 (roadmap H1 to H3, and the AdventureWorks Compose demo for H4 and S6).* The goal is a server a data owner can deploy once and colleagues add to Claude (web, desktop and mobile) as a custom connector, with nothing installed and the smallest possible OAuth setup.
 
 #### 5.4.1 Transport
 
-- MCP **streamable HTTP** at `/mcp` (configurable), served by embedded **Eclipse Jetty** through the MCP Java SDK's servlet transport.
+- MCP **streamable HTTP** at `/mcp` (configurable), served by embedded **Eclipse Jetty** (12.1, Servlet 6.1) through the MCP Java SDK's servlet transport (`HttpServletStatelessServerTransport`). `GET` on the endpoint answers `405`, as the spec allows for a server that opens no event stream.
 - **Stateless only** (*decided 2026-11-25*): the SDK's stateless servlet transport, with no MCP session and no sticky sessions. Paging cursors and optimistic lock versions already travel in the JSON (4.9), so any instance can serve any call. Server-to-client notifications (4.7) are not offered over HTTP for now.
 - TLS is terminated by the host's ingress or load balancer. The runtime can also serve TLS from a configured keystore, for small deployments without an ingress.
 - Transport security per the MCP guidance: `Origin` validated against `allowedOrigins` (default: none, so browsers cannot call it directly), and the server binds to the configured interface (default `127.0.0.1` when `auth` is not configured, so an unauthenticated server is never reachable from the network).
@@ -873,9 +873,9 @@ A resolver implements `SecretResolver` (`scheme()`, `resolve(reference, definiti
 
 The server is an OAuth **resource server** as the MCP authorization spec defines it. It never issues tokens, and never handles user passwords or client registration: those belong to the organization's **authorization server** (the identity provider).
 
-- **Protected resource metadata** (RFC 9728) at `/.well-known/oauth-protected-resource`, naming the `publicUrl` as the resource, the configured issuer as its authorization server, and the scopes it understands.
+- **Protected resource metadata** (RFC 9728) at `/.well-known/oauth-protected-resource` followed by the path of `publicUrl` (`/.well-known/oauth-protected-resource/mcp`; also served without the suffix), naming the `publicUrl` as the resource, the configured issuer as its authorization server, and the scopes it understands.
 - **Challenges.** A call with no token, or an invalid one, gets `401` with `WWW-Authenticate: Bearer resource_metadata="<publicUrl>/.well-known/oauth-protected-resource"`, which is how an MCP client discovers where to sign in. A valid token that lacks a needed scope gets `403` with `error="insufficient_scope"`.
-- **Token validation** of JWT access tokens with **Nimbus JOSE+JWT** (*decided 2026-11-25*; no Eclipse project fits): signature against the issuer's keys (JWKS, found through the issuer's discovery document and cached with rotation), `exp` and `nbf` with a small clock skew, `iss` equal to the configured issuer, and **`aud` containing the `publicUrl`** (RFC 8707 resource indicators). The audience check means a token issued for another service is refused here.
+- **Token validation** of JWT access tokens with **Nimbus JOSE+JWT** (*decided 2026-11-25*; no Eclipse project fits): signature against the issuer's keys (JWKS, found through the issuer's discovery document, or at `auth.jwksUri` when the server reaches the issuer at another address than clients do, and cached with rotation; found on the first token, so the server starts before its identity provider), `exp` and `nbf` with a small clock skew, `iss` equal to the configured issuer, and **`aud` containing the `publicUrl`** (RFC 8707 resource indicators). The audience check means a token issued for another service is refused here.
 - **No token passthrough.** The token is never forwarded to the database or anywhere else. The server connects with its own account (5.3).
 - **Which authorization servers.** Any standards-compliant OAuth 2.1 / OpenID Connect issuer that publishes discovery metadata and signs JWT access tokens. Keycloak is the tested reference (5.4.5). Opaque tokens (RFC 7662 introspection) are later work.
 
@@ -883,7 +883,8 @@ The server is an OAuth **resource server** as the MCP authorization spec defines
 
 - **Reading.** Unchanged from requirements 5.0: one shared database account, and **any authenticated caller can read what that account can read**. An optional `readScope` narrows who may connect at all.
 - **Writing.** A definition with writes (2.7) also needs a **write scope** on the caller's token, by default `<server.name>:write` (for example `order-desk:write`). Configurable as a scope (default) or as a value of another claim, such as a groups or roles claim (*decided 2026-11-25*).
-  - A caller without it does not see the write tools in `tools/list`, and a direct call to one is refused with `403` before the database is touched (SR-3 per caller).
+  - A caller without it does not see the write tools in `tools/list` (a per-request tool filter on the one stateless server), and a direct call to one is refused with `403` and `error="insufficient_scope"` before the database is touched (SR-3 per caller).
+  - `writeClaim` may be a dotted path to a nested claim, such as `realm_access.roles` for Keycloak realm roles. A string claim is read as a space-separated list (as `scope` is), an array claim as a list of values. Keycloak grants per-user permissions as roles rather than scopes, so the Keycloak sample uses this.
   - It narrows further, never widens: the definition's `tools.writes` ceiling and the `--writes` switch (3.5.5) still apply, and the database account still enforces its grants.
 - **Audit.** Every audit line (5.5) carries the token's subject (`sub`) and client id (`azp` or `client_id`), never the token.
 - The tenant of a multitenant definition comes from a token claim (`tenancy.claim`, 2.9). Per-caller row filters and field visibility (requirements 5.1 to 5.6) are the later security model; they will read the same validated claims.
@@ -896,12 +897,14 @@ The aim is two settings for a working setup: the server's public URL and the iss
 transport:
   type: http
   http:
-    publicUrl: https://mcp.example.com/order-desk   # required for http; the resource and the token audience
+    publicUrl: https://mcp.example.com/mcp           # required with auth: the endpoint's URL as clients reach it,
+                                                     #   the resource and the token audience
     port: 8080                                       # default 8080
     path: /mcp                                       # default /mcp
     allowedOrigins: []                               # default: none
     auth:
       issuer: https://login.example.com/realms/acme  # required; JWKS found through discovery
+      # jwksUri: http://keycloak:8080/realms/acme/protocol/openid-connect/certs   # default: from discovery
       # audience: <publicUrl>                        # default: publicUrl
       # readScope: order-desk:read                   # default: none (any authenticated caller)
       # writeScope: order-desk:write                 # default: <server.name>:write
@@ -910,11 +913,13 @@ transport:
 
 - Every value accepts `${env:...}` and `${file:...}` references (5.3), so one image serves several environments.
 - Validating JWTs needs no secret: the issuer's keys are public. The only secret stays the database password.
-- `--transport http` and `--port` override the descriptor (3.2). Starting with `type: http` and no `auth` is allowed only on `127.0.0.1`, for local testing with MCP Inspector, and logs a warning.
+- `--transport http` and `--port` override the descriptor (3.2). Starting with `type: http` and no `auth` is allowed only on a loopback address (the default host then is `127.0.0.1`), for local testing with MCP Inspector, and logs a warning; startup fails if `host` is anything else. With `auth`, the default host is `0.0.0.0`.
+- An `issuer` that resolves to an empty value (`${env:ISSUER:-}`) means no `auth`, so one definition can carry the settings and switch OAuth on per environment.
+- *Built:* `allowedOrigins`, `maxBodyBytes` (default 1 MiB). *Not yet:* TLS from a keystore, max concurrent calls and per-caller rate limits.
 
 #### 5.4.5 Minimal OAuth setup
 
-- **Sample, one command.** `samples/hosted` holds a Docker Compose file that starts the `package --as image` server for `order-desk`, PostgreSQL with the sample schema, and **Keycloak** with a realm imported at startup. That realm has dynamic client registration enabled (so Claude and MCP Inspector register themselves), the `order-desk:read` and `order-desk:write` client scopes, and two test users: one who can write, one who can only read. `docker compose up` gives a working OAuth setup with no console steps.
+- **Sample, one command** (*built 2026-12-10*). `samples/adventureworks/http` holds a Docker Compose file that starts the server for the AdventureWorks definition (built from the checkout until `package --as image` exists), PostgreSQL with the sample data, and **Keycloak** with a realm imported at startup: a public client `mcp-demo` with an audience mapper that puts `publicUrl` in `aud`, the realm role `adventureworks:write`, and two test users, `analyst` (reads) and `orderdesk` (writes). `docker compose up` gives a working OAuth setup with no console steps, and `demo.sh` walks through it. *Still to do (H5):* dynamic client registration in the realm, so Claude and MCP Inspector register themselves.
 - **Real identity providers.** A short page each for Entra ID, Okta, Auth0 and Keycloak listing exactly what to create (an API or resource with the server's URL as its identifier, the scopes, and a client for Claude), and the two settings to copy into the descriptor. Providers without dynamic client registration need a client registered by hand for each MCP client; each page says how.
 - **Claude.** Adding the server as a custom connector needs only its `publicUrl`; Claude discovers the issuer from the protected resource metadata (5.4.2).
 

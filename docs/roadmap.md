@@ -37,10 +37,10 @@ Phases in order; sizes are rough working days.
 
 | # | Item | Size | Notes |
 |---|---|---|---|
-| H1 | Stateless streamable HTTP on embedded Jetty, health endpoints, Origin check, localhost-only without auth | 2 to 3 | Usable with MCP Inspector locally. |
-| H2 | OAuth resource server: protected resource metadata, `401`/`403` challenges, JWT validation (Nimbus), audience, write scope per caller, caller in the audit | about 5 | Unit and integration tests with in-test keys. |
-| H3 | Writable entities never shared-cached; two-instance `CONFLICT` test | 1 | Startup check against cache settings. |
-| H4 | `package --as image` (P5) and `samples/hosted`: Compose with Keycloak realm import and PostgreSQL | 3 to 4 | `docker compose up` to a working OAuth setup. |
+| H1 | Stateless streamable HTTP on embedded Jetty, health endpoints, Origin check, localhost-only without auth | 2 to 3 | **Done** (2026-12-10). Usable with MCP Inspector locally. |
+| H2 | OAuth resource server: protected resource metadata, `401`/`403` challenges, JWT validation (Nimbus), audience, write scope per caller, caller in the audit | about 5 | **Done** (2026-12-10): `HttpTransportTest` with in-test keys; write claim can be a nested role claim. The audit record's shape is the audit work (A1 to A3). |
+| H3 | Writable entities never shared-cached; two-instance `CONFLICT` test | 1 | **Done** (2026-12-10). Startup check in `ToolService`; today every entity is uncached (shared cache mode `NONE`). |
+| H4 | `package --as image` (P5) and a Compose sample with Keycloak realm import and PostgreSQL | 3 to 4 | **Compose sample done** (2026-12-10) as `samples/adventureworks/http`, with a Dockerfile that builds the server from the checkout and `demo.sh`. `package --as image` still to do. |
 | H5 | Claude custom connector end to end; setup pages for Entra ID, Okta, Auth0, Keycloak | about 2 | Longer if a provider needs workarounds. |
 | H6 | Later: opaque tokens (introspection), metrics, per-caller row filters and multitenancy (security model) | | |
 
@@ -82,7 +82,7 @@ Phases in order; sizes are rough working days.
 | S3 | AdventureWorks history: an EclipseLink-maintained history of sales orders and lines in an `audit` schema, plus change records, for as-of reads and the compliance walkthrough | With E1 and E2 | Its own effective-dated tables are queryable today. |
 | S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
 | S5 | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
-| S6 | AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write` | With H2 | One deployment; on stdio today, `--writes none` gives the read-only view. |
+| S6 | AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write` | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
 
 ## Other later milestones
 

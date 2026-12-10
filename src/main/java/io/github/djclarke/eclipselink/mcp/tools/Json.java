@@ -32,6 +32,12 @@ public final class Json {
         return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(value);
     }
 
+    /** Parses a JSON object. */
+    @SuppressWarnings("unchecked")
+    public static java.util.Map<String, Object> read(String json) {
+        return MAPPER.readValue(json, java.util.Map.class);
+    }
+
     public static long size(Object value) {
         return write(value).getBytes(StandardCharsets.UTF_8).length;
     }

@@ -22,6 +22,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
 import io.github.djclarke.eclipselink.mcp.edit.EditCommand;
 import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
+import io.github.djclarke.eclipselink.mcp.http.McpHttpServer;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 import io.modelcontextprotocol.json.McpJsonDefaults;
@@ -32,7 +33,7 @@ import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
  * Command line entry point.
  *
  * <pre>
- * java -jar eclipselink-mcp-server.jar --definition &lt;dir&gt; [--drivers &lt;dir&gt;] [--validate]
+ * java -jar eclipselink-mcp-server.jar --definition &lt;dir&gt; [--drivers &lt;dir&gt;] [--transport http] [--validate]
  * java -jar eclipselink-mcp-server.jar init --url &lt;jdbc-url&gt; --out &lt;dir&gt; [selection options]
  * java -jar eclipselink-mcp-server.jar edit --definition &lt;dir&gt; &lt;operation&gt; ...
  * java -jar eclipselink-mcp-server.jar call --definition &lt;dir&gt; &lt;tool&gt; ['&lt;json&gt;']
@@ -63,6 +64,8 @@ public final class Main {
         Path driversDir = null;
         boolean validate = false;
         boolean writes = true;
+        String transportType = null;
+        Integer port = null;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--definition" -> definitionDir = i + 1 < args.length ? Path.of(args[++i]) : null;
@@ -74,6 +77,23 @@ public final class Main {
                     driversDir = Path.of(args[++i]);
                 }
                 case "--validate" -> validate = true;
+                case "--transport" -> {
+                    transportType = i + 1 < args.length ? args[++i] : "";
+                    if (!transportType.equals("stdio") && !transportType.equals("http")) {
+                        System.err.println("--transport takes stdio or http");
+                        usage(System.err);
+                        System.exit(2);
+                    }
+                }
+                case "--port" -> {
+                    try {
+                        port = Integer.valueOf(i + 1 < args.length ? args[++i] : "");
+                    } catch (NumberFormatException e) {
+                        System.err.println("--port takes a number");
+                        usage(System.err);
+                        System.exit(2);
+                    }
+                }
                 case "--writes" -> {
                     String mode = i + 1 < args.length ? args[++i] : "";
                     if (!mode.equals("none") && !mode.equals("definition")) {
@@ -102,9 +122,16 @@ public final class Main {
         ServerDefinition definition;
         ModelRuntime model;
         ToolService tools;
+        McpHttpServer.Settings http = null;
         try {
             definition = new DefinitionLoader().load(definitionDir);
             configureLogging(definition.descriptor().logging().level());
+            if (transportType == null) {
+                transportType = definition.descriptor().transport().type();
+            }
+            if (transportType.equals("http")) {
+                http = McpHttpServer.Settings.of(definition.descriptor(), port);
+            }
             model = ModelRuntime.start(definition, driversDir);
             tools = new ToolService(model, false, writes);
         } catch (DefinitionException e) {
@@ -142,7 +169,43 @@ public final class Main {
             out.println("  writable: " + (writable.isEmpty() ? "none (read-only)" : !writes
                     ? "off (--writes none): " + String.join("; ", writable) : String.join("; ", writable)));
             out.println("  tools:    " + String.join(", ", tools.tools().stream().map(ToolService.Tool::name).toList()));
+            if (http != null) {
+                out.println("  http:     " + http.publicUrl() + " (bind " + http.host() + ":" + http.port() + ")");
+                out.println("  oauth:    " + (http.auth() ? "issuer " + http.validator().issuer() + ", audience "
+                        + http.validator().audience() + ", writes need " + http.writeScope() + " in "
+                        + http.writeClaim() : "none (loopback only)"));
+            }
             model.close();
+            return;
+        }
+
+        if (http != null) {
+            McpHttpServer server;
+            try {
+                server = McpHttpServer.start(model, tools, http);
+            } catch (DefinitionException e) {
+                System.err.println(e.getMessage());
+                model.close();
+                System.exit(1);
+                return;
+            }
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                server.close();
+                model.close();
+            }, "eclipselink-mcp-shutdown"));
+            System.err.println("EclipseLink MCP server '" + definition.descriptor().server().name()
+                    + "' listening on " + http.host() + ":" + server.port() + http.path() + " as " + http.publicUrl()
+                    + " with " + tools.tools().size() + " tools; "
+                    + (http.auth() ? "OAuth issuer " + http.validator().issuer() + ", writes need "
+                    + http.writeScope() : "no OAuth (loopback only)"));
+            if (!http.auth()) {
+                System.err.println("WARNING: no transport.http.auth: any local process can call this server");
+            }
+            try {
+                server.join();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
             return;
         }
 
@@ -167,13 +230,17 @@ public final class Main {
     private static void configureLogging(String level) {
         System.setProperty("org.slf4j.simpleLogger.defaultLogLevel", level);
         System.setProperty("org.slf4j.simpleLogger.logFile", "System.err");
+        System.setProperty("org.slf4j.simpleLogger.log.org.eclipse.jetty", "warn");
     }
 
     private static void usage(PrintStream out) {
-        out.println("Usage: java -jar eclipselink-mcp-server.jar --definition <dir> [--drivers <dir>] [--writes none|definition] [--validate]");
+        out.println("Usage: java -jar eclipselink-mcp-server.jar --definition <dir> [--drivers <dir>] [--writes none|definition]");
+        out.println("           [--transport stdio|http] [--port <n>] [--validate]");
         out.println("  --definition <dir>  server definition directory (contains eclipselink-mcp.yaml)");
         out.println("  --drivers <dir>     JDBC driver JARs to load (default: connection.drivers, or <definition>/drivers)");
         out.println("  --writes <mode>     definition (default): the write tools the definition enables; none: read-only");
+        out.println("  --transport <type>  stdio (default) or http: streamable HTTP with OAuth (transport.http)");
+        out.println("  --port <n>          HTTP port (default transport.http.port, 8080)");
         out.println("  --validate          load and check the definition against the database, then exit");
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool):");
         out.println("  ... init --help | edit --help | call --definition <dir> <tool> '<json>'");

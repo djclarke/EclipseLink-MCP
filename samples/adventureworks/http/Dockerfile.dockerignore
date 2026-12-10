@@ -1,0 +1,5 @@
+# Only what the Dockerfile copies, from the repository root.
+*
+!pom.xml
+!src/main
+!samples/adventureworks/definition

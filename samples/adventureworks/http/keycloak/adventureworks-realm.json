@@ -1,0 +1,90 @@
+{
+  "realm": "adventureworks",
+  "displayName": "AdventureWorks (EclipseLink MCP demo)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "accessTokenLifespan": 3600,
+  "roles": {
+    "realm": [
+      {
+        "name": "adventureworks:write",
+        "description": "May use the write tools of the AdventureWorks MCP server: place, change, ship and cancel orders"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "mcp-demo",
+      "name": "EclipseLink MCP demo client",
+      "description": "Public client for the demo script, MCP Inspector and Claude Code",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:*",
+        "http://127.0.0.1:*"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "protocolMappers": [
+        {
+          "name": "AdventureWorks MCP audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "http://localhost:8080/mcp",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "analyst",
+      "enabled": true,
+      "email": "analyst@adventure-works.example",
+      "emailVerified": true,
+      "firstName": "Ana",
+      "lastName": "Lyst",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "analyst",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-adventureworks"
+      ]
+    },
+    {
+      "username": "orderdesk",
+      "enabled": true,
+      "email": "orderdesk@adventure-works.example",
+      "emailVerified": true,
+      "firstName": "Owen",
+      "lastName": "Desk",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "orderdesk",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-adventureworks",
+        "adventureworks:write"
+      ]
+    }
+  ]
+}

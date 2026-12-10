@@ -20,10 +20,11 @@ reach:
 
 The definition's `tools.writes` is the most any caller can do. Who gets the write tools is decided per caller:
 
-- **Over HTTP with OAuth** (spec 5.4, roadmap H1 to H5): every authenticated caller reads, and only a token
-  with the scope `adventureworks:write` (or the configured role claim) sees the write tools. A caller without
-  it does not get them in `tools/list`, and a direct call is refused before the database is touched. The
-  Keycloak sample will have one user of each kind.
+- **Over HTTP with OAuth** (spec 5.4): every authenticated caller reads, and only a token with
+  `adventureworks:write` (an OAuth scope, or in the Keycloak demo a realm role) sees the write tools. A caller
+  without it does not get them in `tools/list`, and a direct call is refused with `403` before the database is
+  touched. [http/](http/README.md) runs it with Keycloak and one user of each kind: `docker compose up`, then
+  `./demo.sh`.
 - **On stdio**, where there is no token, the person who starts the server decides: `--writes definition`
   (the default when run directly) exposes the write tools, `--writes none` runs the same definition
   read-only. A desktop bundle starts with writes off until its *Allow changes* setting is turned on (3.5.5).
@@ -76,8 +77,8 @@ flowchart LR
    the row since.
 4. On stdio there is no token: the person who starts the server picks `--writes none` or `--writes definition`.
 
-Today the server runs on stdio. The HTTP transport, the OAuth checks and a Compose file with a Keycloak realm
-holding one user of each kind are the next milestone (roadmap H1 to H4 and S6).
+Steps 1 to 3 run today: see [http/README.md](http/README.md) for the Compose demo with Keycloak, and
+[Run it](#run-it) below for stdio.
 
 ## Agentic scenarios
 
