@@ -198,7 +198,7 @@ Then decide the operations in `writes/`:
 
 **b. Which lock?** Every update and delete is checked with optimistic locking (spec 4.9). The server keeps no state between calls: the version goes out in every JSON item, comes back in the write call, and the write returns the new one. A create-only entity needs no lock, because a new row cannot conflict with a stale read. Find the lock with the user:
 
-1. Run `describe_entity` for the entity and look at its `lock`. `init` maps an integer column named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` as the version.
+1. Run `describe_entity` for the entity and look at its `lock` (a version attribute, a relationship it is locked through, or `changed-attributes`). `init` maps an integer column named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` as the version.
 2. If there is a `lock`, confirm it: "Customer is locked by its VERSION column. Does every application that writes CUSTOMER increment it?" A version that other writers ignore protects nothing.
 3. If there is none, look for candidates in the `describe_entity` attributes: integer columns with names like `REV`, `REVISION`, `ROW_VER`, `CHANGE_COUNT`, `SEQ_NO`. Ask the user which one, if any, every writer increments.
 
@@ -209,7 +209,7 @@ Then decide the operations in `writes/`:
 | `init` mapped a column that is not really a version | `edit unset-version Customer`, then pick the right one or treat it as having none |
 | A child table without a version, always changed together with a parent that has one (order lines and their order) | `edit lock-through OrderLine order`. Every write on a line then checks and increments the order's version, so changes to an order and its lines never overwrite each other |
 | A timestamp column (`LAST_UPDATED`), or several columns that together show a change | Not supported yet: only integer versions are. Tell the user, and suggest an integer version column |
-| No version and no parent | Ask the DBA to add an integer version column that every application increments. Until then, allow only `create`. Do not suggest `locking: none`. Use it only if the user asks for it after you have explained that the last write then silently wins, so a change can be lost with no record that it happened, and that this weakens the evidence an audit relies on. Note the choice in the definition's `README.md` |
+| No version and no parent | Ask the DBA to add an integer version column that every application increments. If they cannot, offer **changed-attributes locking**: `edit lock-changed Customer`. Explain it plainly: "The agent sends back the values it read, and the change is refused if someone changed those same fields in the meantime. Changes to other fields are not checked." It cannot cover floating-point, large-text or binary attributes; if `edit` refuses one, leave that attribute out of the operation. Only if neither is possible, allow only `create`. Do not suggest `locking: none`. Use it only if the user asks for it after you have explained that the last write then silently wins, so a change can be lost with no record that it happened, and that this weakens the evidence an audit relies on. Note the choice in the definition's `README.md` |
 
 **c. Write the operations.** One file per operation, named for it. Keep `set` to what the agent must decide, put constant values in `fixed`, add a `condition` for the state the row must be in, and use `allowed` to restrict a value to a list. Use `copy` for values the row should keep as they were when it was written, such as a product's price on an order line, so later changes to the source do not alter it.
 
@@ -282,7 +282,7 @@ java -jar $JAR call --definition defs/sales find_entity '{"entity":"Order","id":
 java -jar $JAR call --definition defs/sales ship_order '{"id":1002,"version":1,"shippedAt":"2026-11-23T10:30:00-05:00"}'
 ```
 
-The result has `"dryRun": true` and nothing is written. Also show a stale version (`"version": 0`) so the user sees the `CONFLICT` an agent gets (its `details.refresh` is the read to make before deciding whether the change is a duplicate, a conflict, or still applies), and a row that fails the condition (`PRECONDITION_FAILED`). A `PERMISSION_DENIED` means the account lacks a grant.
+The result has `"dryRun": true` and nothing is written. For an entity with changed-attributes locking, send `expected` values instead of a version, and show a wrong expected value to produce the `CONFLICT`. Also show a stale version (`"version": 0`) so the user sees the `CONFLICT` an agent gets (its `details.refresh` is the read to make before deciding whether the change is a duplicate, a conflict, or still applies), and a row that fails the condition (`PRECONDITION_FAILED`). A `PERMISSION_DENIED` means the account lacks a grant.
 
 **e. Enable the entity's actions.** Only when the user confirms, mark the entity writable (`edit set-kind Customer writable`; an entity locked through another, such as `OrderLine`, follows its lock holder), then add it with exactly the actions agreed in step a:
 

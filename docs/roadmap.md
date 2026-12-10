@@ -55,6 +55,13 @@ Phases in order; sizes are rough working days.
 | K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | |
 | K6 | Skill step: classify each entity's kind and tenancy | With K1 | Written in this spec change; commands land with K1 and K3. |
 
+## Locking (spec: [server-definition 4.9](server-definition.md#49-optimistic-locking))
+
+| # | Item | Milestone | Notes |
+|---|---|---|---|
+| L1 | Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes | Next | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
+| L2 | AdventureWorks or Chinook: one write on a version-less table using it | With L1 | Pick a table with no version column. |
+
 ## Change history and evidence (spec: [server-definition 2.10](server-definition.md#210-change-history-and-change-records))
 
 | # | Item | Milestone | Notes |

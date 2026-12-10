@@ -35,6 +35,12 @@ belong to whoever generates them.
 
 `LicenseHeaderTest` fails the build when a file that needs the header lacks it.
 
+## Third-party material in samples
+
+The root `NOTICE.md` covers what the project distributes. A sample that downloads third-party data or code
+keeps its notices in its own `NOTICE.md` (or `db/NOTICE.md`), listed in [`samples/NOTICE.md`](samples/NOTICE.md),
+and a Dockerfile that builds that material into an image copies the notice into it. `SampleNoticeTest` checks both.
+
 ## AI-authored pull requests
 
 Every pull request authored, wholly or partly, by an AI agent must say so:

@@ -281,7 +281,14 @@ to write. Those tests change data; reset afterwards.
 - **History:** AdventureWorks' own effective-dated tables (list price, cost, pay and department history)
   are queryable now; an EclipseLink-maintained history of sales orders comes with history support.
 
-## Licenses
+## Sources and licences
 
-The sample's files are under the repository's license. The data and the PostgreSQL port are under the MIT
-License; see [db/NOTICE.md](db/NOTICE.md). AdventureWorks is fictitious, and so are the people in it.
+| What | Where | Licence | How it is used |
+|---|---|---|---|
+| AdventureWorks OLTP data, by Microsoft | [microsoft/sql-server-samples](https://github.com/microsoft/sql-server-samples), release `adventureworks`, `AdventureWorks-oltp-install-script.zip` | [MIT](https://github.com/microsoft/sql-server-samples/blob/master/license.txt) | Downloaded at build and checked by SHA-256; not copied into this repository. The Docker image contains the loaded data and [db/NOTICE.md](db/NOTICE.md). |
+| AdventureWorks for Postgres, by Lorin Thwaits | [lorint/AdventureWorks-for-Postgres](https://github.com/lorint/AdventureWorks-for-Postgres), commit `b474991` | [MIT](https://github.com/lorint/AdventureWorks-for-Postgres/blob/b474991f0df1c4bf55ca4735eb0254ca0709eed2/LICENSE) | `install.sql` and `update_csvs.rb` downloaded at build and checked by SHA-256; run only while building, not kept in the image |
+| PostgreSQL 17 | [Official Docker image](https://hub.docker.com/_/postgres) `postgres:17` | [PostgreSQL License](https://www.postgresql.org/about/licence/) (Debian packages under their own) | Base image for the database; its notices are in the image under `/usr/share/doc` |
+| PostgreSQL JDBC driver | [pgjdbc](https://jdbc.postgresql.org/) | [BSD-2-Clause](https://jdbc.postgresql.org/license/) | Downloaded by you (`mvn dependency:copy`); not bundled |
+
+The sample's own files (scripts, definition, tests) are under this repository's licence, EPL-2.0 OR
+BSD-3-Clause, and carry its header. AdventureWorks is fictitious, and so are the people in it.
