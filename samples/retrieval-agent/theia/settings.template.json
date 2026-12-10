@@ -9,7 +9,8 @@
     "mcp_orders_find_entity": "always_allow",
     "mcp_orders_query_entities": "always_allow",
     "mcp_orders_report_late_orders": "always_allow",
-    "mcp_orders_report_revenue_by_category": "always_allow"
+    "mcp_orders_report_revenue_by_category": "always_allow",
+    "mcp_orders_query_customers": "always_allow"
   },
   "ai-features.ollama.ollamaHost": "@OLLAMA_HOST@",
   "ai-features.ollama.ollamaModels": ["@MODEL@"],
