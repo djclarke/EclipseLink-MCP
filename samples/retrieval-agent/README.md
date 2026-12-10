@@ -1,5 +1,10 @@
 # Retrieval agent with a local model
 
+https://github.com/user-attachments/assets/085f7938-a07e-435b-a72e-e565ca48720e
+
+_Walkthrough, 7:51: the value proposition, how the retrieval loop works, and the four example questions with their
+results._
+
 An agent that answers questions about an order database in plain language, with everything running on your
 own machine: a local model in [Ollama](https://ollama.com), a small Java host application that runs the agent
 loop, and EclipseLink MCP in front of the database. No question, row or answer leaves the machine.
@@ -101,9 +106,13 @@ both more accurate and safer than text-to-SQL:
   ([eclipselink-orm.xml](definition/model/eclipselink-orm.xml)), in the server's instructions
   ([eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml)), and in named reports that apply the rule
   ([late-orders.yaml](definition/reports/late-orders.yaml)). Every agent that uses the server gets the same answer.
-- **Read-only, bounded and audited.** The server connects as a read-only account (`MCP_READER`), has no write
-  tools, pages and caps every result, and logs an audit record for every call. There is no free-form query tool:
-  filters are structured, and there is no way to send SQL.
+- **Bounded and audited.** Filters are structured and there is no way to send SQL. The server pages and caps
+  every result and logs an audit record for every call.
+- **Writes only where you choose.** This sample is read-only: it is about retrieval, so its server connects as a
+  read-only account (`MCP_READER`) and has no write tools. That is a choice, not a limit. When you create a server
+  for your own database with the [configure-server-from-schema](../../skills/configure-server-from-schema/SKILL.md)
+  skill, you can make chosen entities writable, through named write operations with optimistic locking, and give
+  write access per caller with an OAuth scope.
 - **The model knows what is not there.** Only the listed entities exist, and the instructions say so. Asked about
   suppliers, the model can see there are none and say so, instead of guessing.
 
