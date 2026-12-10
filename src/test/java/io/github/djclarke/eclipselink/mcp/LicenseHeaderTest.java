@@ -50,7 +50,8 @@ class LicenseHeaderTest {
 
     static boolean needsHeader(Path f) {
         String p = f.toString().replace('\\', '/');
-        if (p.startsWith("samples/sales-db-generated/") || p.startsWith("samples/chinook/chinook-generated/")) {
+        if (p.startsWith("samples/sales-db-generated/") || p.startsWith("samples/chinook/chinook-generated/")
+                || p.contains("/target/")) {
             return false;
         }
         return p.startsWith("src/test/resources/META-INF/services/")

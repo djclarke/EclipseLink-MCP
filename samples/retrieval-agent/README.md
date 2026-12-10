@@ -1,0 +1,265 @@
+# Retrieval agent with a local model
+
+An agent that answers questions about an order database in plain language, with everything running on your
+own machine: a local model in [Ollama](https://ollama.com), a small Java host application that runs the agent
+loop, and EclipseLink MCP in front of the database. No question, row or answer leaves the machine.
+
+It shows the retrieval loop that tool-calling agents use, step by step: the model works out what data it
+needs, calls MCP tools, EclipseLink runs the queries against the database, and the results go back into the
+model's context to produce the answer. It is the demo asked for in
+[issue #29](https://github.com/djclarke/eclipselink-mcp/issues/29).
+
+This sample stands on its own: everything it uses is in this folder, plus the server JAR built from this
+repository. EclipseLink MCP is an [incubator project](../../README.md#status): independent, and not an
+official Eclipse Foundation or EclipseLink project.
+
+| Folder or file | What it is |
+|---|---|
+| [demo.sh](demo.sh) | The whole demo in one command: builds what is missing, prepares the model, asks the questions |
+| [prompts.txt](prompts.txt) | The example questions |
+| [agent.properties](agent.properties) | Agent settings: the model endpoint, the server, the loop. Configuration only, no code |
+| [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
+| [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and a read-only account, for H2 |
+| [definition/](definition) | The EclipseLink MCP server definition: descriptor, mappings and two named reports |
+| [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the agent's libraries) |
+
+## Quick start (macOS)
+
+You need Java 21 and Maven (`brew install openjdk@21 maven`), and Ollama:
+
+```sh
+brew install ollama
+brew services start ollama      # or run `ollama serve` in another terminal
+```
+
+Then, from a clone of this repository:
+
+```sh
+samples/retrieval-agent/demo.sh
+```
+
+The first run builds the server and the agent with Maven and downloads the model, `qwen3:8b` (about 5 GB, once).
+After that, each run recreates the database and asks every question in `prompts.txt`, printing each step.
+A Mac with Apple silicon and 16 GB of memory answers each question in a few seconds to a minute.
+
+Other ways to run it:
+
+```sh
+samples/retrieval-agent/demo.sh "How many orders did Salish Sea Marine place in August?"   # one question
+samples/retrieval-agent/demo.sh -i                                  # type questions; empty line to stop
+samples/retrieval-agent/demo.sh --set llm.model=llama3.1:8b --prompts samples/retrieval-agent/prompts.txt
+```
+
+## The retrieval loop
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant Agent as Agent host (Java, LangChain4j)
+    participant LLM as Local model (Ollama, qwen3:8b)
+    participant MCP as EclipseLink MCP server
+    participant DB as Database (H2)
+    User->>Agent: question
+    Agent->>MCP: initialize, tools/list (once, at start)
+    MCP-->>Agent: server instructions, tools and their schemas
+    loop until the model answers
+        Agent->>LLM: system prompt + instructions, conversation, tools
+        LLM-->>Agent: tool call (for example report_late_orders with dates)
+        Agent->>MCP: tools/call
+        MCP->>DB: SQL from EclipseLink (JPA mappings, filters, reports)
+        DB-->>MCP: rows
+        MCP-->>Agent: JSON result
+        Note over Agent: the result is added to the model's context
+    end
+    LLM-->>Agent: answer, from the results only
+    Agent-->>User: answer and the trace of every step
+```
+
+The host is one Java class of under 400 lines, and the loop is written out rather than hidden in a framework, so each
+step can be printed ([`ask`](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)):
+
+1. At start, the agent starts the EclipseLink MCP server as a child process (stdio), reads its instructions and
+   lists its tools.
+2. For each question, it sends the model the system prompt, the server's instructions, the question and the tool
+   schemas.
+3. If the model asks for tools, the agent calls each one on the MCP server and adds the result to the
+   conversation, then calls the model again.
+4. When the model replies without a tool call, that reply is the answer. `agent.maxSteps` (12) bounds the loop.
+
+Every model call and tool call is printed with its arguments, a preview of its result and how long it took.
+
+## Why EclipseLink and JPA metadata help
+
+The model never sees tables or SQL. It sees entities (Customer, Order, OrderLine, Product), their attributes and
+relationships, and descriptions written for it, through `list_entities` and `describe_entity`. That makes it
+both more accurate and safer than text-to-SQL:
+
+- **Names and joins come from the mappings.** The model filters on `customer.region` and EclipseLink writes the
+  join. It cannot get a join wrong or invent a column: an unknown attribute is an error the model can read and fix.
+- **Business meaning is written down once.** What "late" means, which price counts for revenue, and that a
+  quarter is a calendar quarter are in the definition: in attribute descriptions
+  ([eclipselink-orm.xml](definition/model/eclipselink-orm.xml)), in the server's instructions
+  ([eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml)), and in named reports that apply the rule
+  ([late-orders.yaml](definition/reports/late-orders.yaml)). Every agent that uses the server gets the same answer.
+- **Read-only, bounded and audited.** The server connects as a read-only account (`MCP_READER`), has no write
+  tools, pages and caps every result, and logs an audit record for every call. There is no free-form query tool:
+  filters are structured, and there is no way to send SQL.
+- **The model knows what is not there.** Only the listed entities exist, and the instructions say so. Asked about
+  suppliers, the model can see there are none and say so, instead of guessing.
+
+## The example questions
+
+The data is fixed and runs from June to mid-October 2026, so the agent is told that today is 2026-10-15
+(`agent.today`). The answers below are the tool results; `RetrievalAgentSampleTest` checks each of them, so a
+correct run of the model must give these figures. Model wording varies from run to run.
+
+### 1. "Which customers had late orders last month?"
+
+Typical tool calls: `list_entities`, `describe_entity` (Order), then
+
+```json
+report_late_orders {"fromDate": "2026-09-01", "toDate": "2026-10-01", "asOf": "2026-10-15"}
+```
+
+| Customer | Region | Late orders |
+|---|---|---|
+| Fraser Valley Farms | British Columbia | 2 |
+| Maple Leaf Outfitters | Ontario | 2 |
+| Lakeshore Robotics | Ontario | 1 |
+
+"Late" is the rule in the definition: shipped after the promised date (orders 1071, 1072, 1081, 1092), or still
+open past it (order 1078, promised September 10 and not shipped). "Last month" is by promised date, so an order
+promised in September and shipped in October counts. The model may follow up with `query_entities` on Order to
+list them.
+
+### 2. "What were the top three product categories by revenue in Q3?"
+
+```json
+report_revenue_by_category {"fromDate": "2026-07-01", "toDate": "2026-10-01", "pageSize": 3}
+```
+
+| Category | Revenue (CAD) | Units |
+|---|---|---|
+| Hardware | 172,118.00 | 222 |
+| Software | 92,880.00 | 114 |
+| Services | 47,450.00 | 40 |
+
+Revenue sums the order lines' `lineTotal` (quantity × the price agreed on the order, not today's list price),
+for orders placed in the quarter and not cancelled. Accessories came fourth (18,213.00).
+
+### 3. "Show me open orders for customers in the Ontario region."
+
+No report fits, so the model builds a structured query after reading `describe_entity` for Order and Customer:
+
+```json
+query_entities {"entity": "Order",
+  "filter": {"and": [{"path": "customer.region", "op": "eq", "value": "Ontario"},
+                     {"path": "status", "op": "eq", "value": "OPEN"}]},
+  "select": ["id", "orderDate", "promisedDate", "customer.name"]}
+```
+
+| Order | Customer | Ordered | Promised |
+|---|---|---|---|
+| 1103 | Rideau Office Supply | 2026-10-08 | 2026-10-22 |
+| 1106 | Lakeshore Robotics | 2026-10-09 | 2026-10-16 |
+| 1109 | Rideau Office Supply | 2026-10-13 | 2026-10-20 |
+
+### 4. "Which suppliers delivered late?"
+
+The database has no suppliers. `list_entities` shows Customer, Order, OrderLine and Product only, and the server's
+instructions say that there are no suppliers, purchase orders or shipments. The right answer says that supplier
+data is not available, and offers what is (late customer orders). An answer that names suppliers is a failure.
+
+## Business meaning: try it without the instructions
+
+To see what the definition's instructions do, turn them off:
+
+```sh
+samples/retrieval-agent/demo.sh --set agent.serverInstructions=false --prompts samples/retrieval-agent/prompts.txt
+```
+
+The model then has only the entity and attribute descriptions. The report names and descriptions still carry
+most of the meaning, so it often still finds `report_late_orders`; when it doesn't, it tends to compare dates
+itself, for example `shippedDate` after `orderDate`, which counts the wrong orders and misses open ones. To go
+further, remove the `mcp.description` properties from the mapping and the descriptions from the reports, and
+compare the traces. That is the case for putting business meaning in the server definition rather than in every
+agent's prompt.
+
+## Using another model or endpoint
+
+The endpoint is configuration only. In `agent.properties`, or with `--set` on the command line:
+
+| To use | Settings |
+|---|---|
+| Another Ollama model with tool calling | `llm.model=llama3.1:8b` (or `qwen3:14b` on a Mac with more memory). Small models (under 7B) often skip discovery or mistype dates. |
+| Qwen3's thinking mode | `llm.think=true`, and `agent.showThinking=true` to print it. Slower, sometimes more careful. |
+| vLLM, or any OpenAI-compatible server | `llm.provider=openai`, `llm.baseUrl=http://localhost:8000/v1`, `llm.model=Qwen/Qwen3-8B`. Run the demo with `AGENT_SKIP_OLLAMA=1`. |
+| A contracted or private provider | `llm.provider=openai`, its `llm.baseUrl` and `llm.model`, and the API key in the environment variable named by `llm.apiKeyEnv` (default `LLM_API_KEY`). |
+
+Nothing in the code changes. For vLLM, start it with tool calling on, for example
+`vllm serve Qwen/Qwen3-8B --enable-auto-tool-choice --tool-call-parser hermes`.
+
+## Running the parts by hand
+
+```sh
+cd samples/retrieval-agent
+JAR=$(ls ../../target/eclipselink-mcp-server-*.jar | grep -v original-)
+
+# The database
+java -cp $JAR org.h2.tools.RunScript -url "jdbc:h2:file:$PWD/target/db/orders" -user sa -script db/orders-h2.sql
+
+# The server on its own: check the definition, or call a tool directly
+export ORDERS_DB_URL="jdbc:h2:file:$PWD/target/db/orders;AUTO_SERVER=TRUE" ORDERS_DB_PASSWORD=reader
+java -jar $JAR --definition definition --validate
+java -jar $JAR call --definition definition report_late_orders \
+  '{"fromDate":"2026-09-01","toDate":"2026-10-01","asOf":"2026-10-15"}'
+
+# The agent
+(cd agent && mvn -q -DskipTests package)
+java -jar agent/target/retrieval-agent.jar --config agent.properties --set mcp.serverJar=$JAR \
+  "Which customers had late orders last month?"
+```
+
+## The same server in Claude Desktop or Claude Code
+
+For comparison, the same definition works with any MCP client. This sends the questions and results to
+Anthropic's hosted models, so it is not the offline setup. In Claude Desktop's `claude_desktop_config.json`
+(after `demo.sh` has built the database once):
+
+```json
+{
+  "mcpServers": {
+    "orders": {
+      "command": "java",
+      "args": ["-jar", "/path/to/eclipselink-mcp/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
+               "--definition", "/path/to/eclipselink-mcp/samples/retrieval-agent/definition"],
+      "env": {
+        "ORDERS_DB_URL": "jdbc:h2:file:/path/to/eclipselink-mcp/samples/retrieval-agent/target/db/orders;AUTO_SERVER=TRUE",
+        "ORDERS_DB_PASSWORD": "reader"
+      }
+    }
+  }
+}
+```
+
+Or in Claude Code: `claude mcp add orders --env ORDERS_DB_URL=... --env ORDERS_DB_PASSWORD=reader -- java -jar ... --definition ...`.
+Tell it today's date is 2026-10-15 before asking about "last month".
+
+## The data
+
+Eight business customers in four provinces, ten products in four categories, 110 orders from June 1 to
+October 14, 2026, with their lines. Made up for this sample, and generated once: `db/orders-h2.sql` is the
+source. Two columns are computed by the database: `ORDERS.SHIPPED_LATE` (shipped after the promised date) and
+`ORDER_LINE.LINE_TOTAL` (quantity × price). The server's account, `MCP_READER`, may only read.
+
+## Sources and licences
+
+| What | Licence | How the sample uses it |
+|---|---|---|
+| This sample's files and data | EPL-2.0 OR BSD-3-Clause | In this folder |
+| [Qwen3 8B](https://ollama.com/library/qwen3) | Apache-2.0 | Downloaded by `ollama pull`, from `demo.sh` |
+| [Ollama](https://github.com/ollama/ollama) | MIT | You install it |
+| [LangChain4j](https://github.com/langchain4j/langchain4j) | Apache-2.0 | Maven dependency of the agent |
+| [H2](https://h2database.com) | MPL-2.0 or EPL-1.0 | Already in the server JAR |
+
+See [NOTICE.md](NOTICE.md).
