@@ -16,7 +16,8 @@
 #
 #   ./demo.sh                      every question in prompts.txt
 #   ./demo.sh "Which customers had late orders last month?"
-#   ./demo.sh -i                   type your own questions
+#   ./demo.sh -i                   type your own questions; the agent may also add and rename customers,
+#                                  and asks you before each change
 #   ./demo.sh --set llm.model=llama3.1:8b ...   any agent.properties setting
 #   ./demo.sh --prepare            build and prepare everything, but ask nothing (theia/setup.sh uses it)
 #
@@ -84,5 +85,9 @@ args=("$@")
 if [ ${#args[@]} -eq 0 ]; then
   args=(--prompts "$here/prompts.txt")
 fi
+# Interactive: give the agent the server's write tools too (agent.properties starts it with --writes none).
+for a in "${args[@]}"; do
+  case "$a" in -i|--interactive) args=(--set "mcp.args=" "${args[@]}"); break ;; esac
+done
 say "Starting the agent"
 exec java -jar "$agent_jar" --config "$here/agent.properties" --set "mcp.serverJar=$server_jar" "${args[@]}"
