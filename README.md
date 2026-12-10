@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/78d865b0-7db7-40e8-a0ca-c197dab0916b
 
 A factory for [MCP](https://modelcontextprotocol.io) servers built on EclipseLink, letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
 
-Each deployment is a configuration: a database connection and account, a model (generated from the schema as dynamic entities, with no code), named reports and tool settings. The runtime turns that into an MCP server that exposes the model as JSON and XML through MOXy, with typed, relationship-aware tools such as list, describe, find and query.
+Each deployment is a configuration: a database connection and account, a model (generated from the schema as dynamic entities, with no code), named reports and tool settings. The runtime turns that into an MCP server that exposes the model as JSON through MOXy, with typed, relationship-aware tools such as list, describe, find and query.
 
 It is delivered as a **generated, codeless standalone server**: point the runtime at a database and a generated server definition, and you get an MCP server with no code to write. Embedding in existing applications is not planned for now.
 
@@ -19,7 +19,7 @@ A role-based security model (row filters, field visibility and tools per caller)
 
 ## Why EclipseLink
 
-- **One model, two bindings.** JPA maps the database; MOXy maps the same entities to JSON/XML and JSON Schema for MCP tool inputs and outputs.
+- **One model, two bindings.** JPA maps the database; MOXy maps the same entities to JSON and JSON Schema for MCP tool inputs and outputs.
 - **Safety by construction.** Agents use mapped entities and a constrained query surface instead of free-form SQL. Access is enforced by the persistence layer (`@AdditionalCriteria`, multitenancy, fetch groups), not by prompts.
 - **Better grounding.** Relationships, keys and constraints give a model far more context than a list of tables.
 

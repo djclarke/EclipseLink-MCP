@@ -119,7 +119,7 @@ MOXy external bindings holding **overrides only** (requirements FR-29). With no 
 
 This file is the **base** shape shared by every tool. A named query (2.5) narrows it per use case with its graph, and can add its own read-only bindings where the base shape does not fit (4.8).
 
-*Proposed:* XML for the OXM file, since MOXy's XML bindings format is the most complete; JSON bindings can be accepted later.
+*Proposed:* XML for the OXM file, since MOXy's XML bindings format is the most complete; JSON bindings can be accepted later. This is only the file format of the binding overrides: tool payloads are JSON only (requirements 4.2).
 
 ### 2.4 Named reports: `reports/*.yaml`
 

@@ -26,7 +26,7 @@ One instance per database account also gives one instance per trust boundary: ca
 Each instance:
 
 1. Builds an object model from an existing schema with EclipseLink, without generating or compiling entity classes.
-2. Exposes that model to agents as MCP tools and resources, with JSON (and optionally XML) payloads and JSON Schema derived from the mappings via MOXy.
+2. Exposes that model to agents as MCP tools and resources, with JSON payloads and JSON Schema derived from the mappings via MOXy. XML output is deferred (4.6).
 3. Enforces role-based access to entities, rows, fields and operations for every request, in the persistence layer. *Deferred until after the initial POC; see 5.*
 
 ### Non-goals (first version)
@@ -54,9 +54,11 @@ Each instance:
 - FR-4: (Deferred.) Loading an existing persistence unit with static entity classes is out of scope; models are always generated dynamic entities.
 - FR-5: Rebuild or reload the model without restarting (nice to have).
 
-### 4.2 JSON/XML binding
+### 4.2 JSON binding
 
-- FR-6: Bind the same dynamic model with MOXy (`DynamicJAXBContext`, JSON binding) so entities serialize to JSON and XML consistently.
+**JSON only for now (decided 2026-12-10).** MCP clients consume JSON, so tool inputs and outputs are JSON and JSON Schema. XML output is a later milestone (4.6).
+
+- FR-6: Bind the same dynamic model with MOXy (`DynamicJAXBContext`, JSON binding) so entities serialize to JSON consistently across every tool.
 - FR-7: Generate JSON Schema per entity (MOXy JSON Schema generation) for tool input/output descriptions.
 - FR-8: Control relationship depth and cycles in output (references by id beyond a configured depth).
 - FR-9: Support projections (selected attributes only) to keep responses small.
@@ -106,6 +108,7 @@ Decided (2026-11-23): report queries are **named reports only**. MCP callers can
 - **Composite definitions:** one model spanning several databases through EclipseLink composite persistence units (SessionBroker), with relationships between member units. Constraints: a single query cannot join across databases, so `query_entities` and named reports run against one member, or results are merged in memory with strict limits; writes across members would need JTA two-phase commit. Read-only use fits first.
 - Writes beyond 4.10: generic per-entity write tools, conditions on create, approval through MCP elicitation, and per-role write permission (SR-3).
 - Change notifications as MCP resource subscriptions.
+- **XML output:** serialize the same MOXy-bound model to XML (and XML Schema) for clients that need it. Deferred because MCP clients use JSON (decided 2026-12-10, see 4.2); the MOXy binding keeps it a small addition.
 - **Credential sources:** OS keychain, cloud secret managers (AWS, Azure, GCP, OCI, HashiCorp Vault) and token-based database login, as optional resolver plugins (server-definition 5.3, [roadmap](roadmap.md)).
 
 ### 4.7 Claude skills
@@ -129,7 +132,7 @@ The work splits into **design time** and **run time**. At design time, the skill
 - FR-29: Defaults first, overrides second. The session starts from default mappings and default JSON bindings, and records overrides only where the user wants a different name, shape or relationship. Overrides are kept minimal so the config stays readable.
 - FR-30: Save the outcome as files. The session writes reviewable files that are versioned in git and loaded by the runtime, so the same files always produce the same server:
   - `eclipselink-orm.xml` for the dynamic entities and their mappings;
-  - MOXy bindings (e.g. `eclipselink-oxm.json` or `.xml`) for the JSON shape;
+  - MOXy bindings (`eclipselink-oxm.xml`, MOXy's external bindings format) for the JSON shape;
   - the named report definitions (4.5) and named query definitions (4.9);
   - a small deployment config naming the connection, the files above and tool settings.
 
