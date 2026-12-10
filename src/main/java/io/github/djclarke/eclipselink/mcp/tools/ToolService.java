@@ -292,8 +292,9 @@ public final class ToolService {
             if (changesRows && !locks.containsKey(name)
                     && (!unlocked.isEmpty() || writes.values().stream().noneMatch(w -> w.root().getAlias().equals(name)))) {
                 throw new DefinitionException("tools.writes allows " + e.getValue() + " on " + name + ", which has "
-                        + "no optimistic lock. Map a version (edit set-version) or lock it through a relationship "
-                        + "(edit lock-through), or allow only create");
+                        + "no optimistic lock. Map a version (edit set-version), lock it through a relationship "
+                        + "(edit lock-through) or by the attributes a write changes (edit lock-changed), or allow "
+                        + "only create");
             }
             requireUncached(model.entity(name));
             Lock lock = locks.get(name);

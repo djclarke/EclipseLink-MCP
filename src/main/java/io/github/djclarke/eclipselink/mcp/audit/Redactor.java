@@ -86,6 +86,9 @@ public final class Redactor {
         args.forEach((k, v) -> {
             if (versions.contains(k)) {
                 out.put(k, v);
+            } else if (k.equals("expected") && v instanceof Map<?, ?> m && root.getMappingForAttributeName(k) == null) {
+                // Changed-attributes locking: the values the agent read, masked like the attributes themselves.
+                out.put(k, attributes(m, root));
             } else if (k.equals("id")) {
                 out.put(k, AttributeAudit.confidentialKey(root) ? mask(v) : v);
             } else if (items.containsKey(k) && v instanceof List<?> rows) {

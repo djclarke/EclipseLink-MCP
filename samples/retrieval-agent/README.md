@@ -24,8 +24,8 @@ official Eclipse Foundation or EclipseLink project.
 | [prompts.txt](prompts.txt) | The example questions |
 | [agent.properties](agent.properties) | Agent settings: the model endpoint, the server, the loop. Configuration only, no code |
 | [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
-| [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and a read-only account, for H2 |
-| [definition/](definition) | The EclipseLink MCP server definition: descriptor, mappings, two named reports and a named query (`query_customers`) |
+| [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and its accounts, for H2 |
+| [definition/](definition) | The EclipseLink MCP server definition: descriptor, mappings, two named reports, a named query (`query_customers`) and two write operations (`create_customer`, `update_customer`) |
 | [theia/](theia) | The same chat in the Eclipse Theia IDE: `setup.sh` and the templates it fills |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the agent's libraries) |
 
@@ -109,11 +109,12 @@ both more accurate and safer than text-to-SQL:
   ([late-orders.yaml](definition/reports/late-orders.yaml)). Every agent that uses the server gets the same answer.
 - **Bounded and audited.** Filters are structured and there is no way to send SQL. The server pages and caps
   every result and logs an audit record for every call.
-- **Writes only where you choose.** This sample is read-only: it is about retrieval, so its server connects as a
-  read-only account (`MCP_READER`) and has no write tools. That is a choice, not a limit. When you create a server
-  for your own database with the [configure-server-from-schema](../../skills/configure-server-from-schema/SKILL.md)
-  skill, you can make chosen entities writable, through named write operations with optimistic locking, and give
-  write access per caller with an OAuth scope.
+- **Writes only where you choose.** This sample is about retrieval, so the scripted demo starts the server with
+  its write tools off (`--writes none`). The definition does allow one thing more: agents may add a customer and
+  rename one, and nothing else ([Adding and renaming customers](#adding-and-renaming-customers)). That is a choice
+  made with the [configure-server-from-schema](../../skills/configure-server-from-schema/SKILL.md) skill: you pick
+  the entities and actions, every write is a named operation with optimistic locking, and access is given per
+  caller (`--writes` here, an OAuth scope over HTTP).
 - **The model knows what is not there.** Only the listed entities exist, and the instructions say so. Asked about
   suppliers, the model can see there are none and say so, instead of guessing.
 
@@ -214,7 +215,7 @@ EclipseLink MCP server, so nothing leaves the machine here either.
 
    | File | What it holds |
    |---|---|
-   | `.theia/settings.json` | AI features on, `@Orders` as the default chat agent, Ollama with `qwen3:8b` and a 16K context, the MCP server `orders` (this sample's definition, started over stdio with absolute paths), and its seven read tools allowed without asking |
+   | `.theia/settings.json` | AI features on, `@Orders` as the default chat agent, Ollama with `qwen3:8b` and a 16K context, the MCP server `orders` (this sample's definition, started over stdio with absolute paths), its seven read tools allowed without asking, and its two write tools set to ask first |
    | `.agents/agents/orders/agent.md` | The `@Orders` chat agent: the same rules as the Java agent's system prompt, the server's instructions from [eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml), today's date (2026-10-15) and all of the server's tools (`{{prompt:mcp_orders_tools}}`) |
 
    They come from [theia/settings.template.json](theia/settings.template.json) and
@@ -230,11 +231,13 @@ EclipseLink MCP server, so nothing leaves the machine here either.
    @Orders What else has that customer ordered since July?
    @Orders Which suppliers delivered late?
    @Orders Who are our customers in Quebec?
+   @Orders Add a new customer, Prairie Seed Co., in Alberta.
+   @Orders Rename Rideau Office Supply to Rideau Office Supply Ltd.
    ```
 
    The chat shows each tool call (`list_entities`, `describe_entity`, `report_late_orders`, `query_entities`)
-   with its arguments and result. The seven `orders` tools only read, so the settings let them run without asking;
-   any other tool still asks first.
+   with its arguments and result. The seven read tools run without asking. `create_customer` and
+   `update_customer` change the database, so Theia shows each call and waits for you to allow it.
 
 Why the agent carries the server's instructions: the Theia IDE does not pass an MCP server's instructions to the
 model (as of 1.77), so `setup.sh` copies them from the descriptor into the agent's prompt. The definition stays
@@ -242,6 +245,45 @@ the one place they are written. Qwen3's thinking is controlled in Theia's own re
 
 Don't run `demo.sh` while Theia has the server running: it recreates the database under it. Stop the `orders`
 server first, or restart it afterwards.
+
+## Adding and renaming customers
+
+The server lets agents do two writes, and only these: add a customer (`create_customer`, name and province) and
+rename one (`update_customer`, name only). They were added with the configuration skill, the way you would for
+your own database:
+
+1. **Which actions:** `Customer: [create, update]` in `tools.writes`, no delete, and two operations in
+   [definition/writes/](definition/writes).
+2. **Which lock:** CUSTOMER has no version column, like many legacy tables, and no parent to lock through. So
+   `edit lock-changed Customer` gave it changed-attributes locking (EclipseLink's
+   `<optimistic-locking type="CHANGED_COLUMNS"/>` in the mappings).
+3. **The account:** the server's account, `MCP_ORDERS`, may read everything and insert and update CUSTOMER only.
+
+With no version to send back, the agent sends the values it read. To rename a customer it reads it first, then:
+
+```json
+{ "id": 3, "name": "Rideau Office Supply Ltd.", "expected": { "name": "Rideau Office Supply" } }
+```
+
+The server compares `expected.name` with the database in the same transaction, and EclipseLink adds the old name
+to the update (`UPDATE CUSTOMER SET NAME = ? WHERE ID = ? AND NAME = ?`), so a rename by someone else in between
+also fails. Either way the agent gets a `CONFLICT` naming the attribute that changed and the read to make, and is
+told to tell the user and ask before trying again. A change to another column, such as the region, does not
+conflict, which is what you want for two people editing different fields. When that matters, a version column is
+still the stronger lock, and the skill suggests it first.
+
+Try it without a model (`call` rolls back unless you add `--commit`):
+
+```sh
+java -jar $JAR call --definition definition update_customer \
+  '{"id":3,"name":"Rideau Office Supply Ltd.","expected":{"name":"Rideau Office Supply"}}'
+java -jar $JAR call --definition definition update_customer \
+  '{"id":3,"name":"Rideau Office Supply Ltd.","expected":{"name":"Rideau Office"}}'      # CONFLICT
+```
+
+Who may write is up to each caller: the scripted demo passes `--writes none` (`mcp.args` in
+[agent.properties](agent.properties)), so its agent sees only the read tools; the Theia chat gets both write
+tools, and asks you before each call.
 
 ## Using another model or endpoint
 
@@ -267,7 +309,7 @@ JAR=$(ls ../../target/eclipselink-mcp-server-*.jar | grep -v original-)
 java -cp $JAR org.h2.tools.RunScript -url "jdbc:h2:file:$PWD/target/db/orders" -user sa -script db/orders-h2.sql
 
 # The server on its own: check the definition, or call a tool directly
-export ORDERS_DB_URL="jdbc:h2:file:$PWD/target/db/orders;AUTO_SERVER=TRUE" ORDERS_DB_PASSWORD=reader
+export ORDERS_DB_URL="jdbc:h2:file:$PWD/target/db/orders;AUTO_SERVER=TRUE" ORDERS_DB_PASSWORD=orders
 java -jar $JAR --definition definition --validate
 java -jar $JAR call --definition definition report_late_orders \
   '{"fromDate":"2026-09-01","toDate":"2026-10-01","asOf":"2026-10-15"}'
@@ -290,17 +332,19 @@ Anthropic's hosted models, so it is not the offline setup. In Claude Desktop's `
     "orders": {
       "command": "java",
       "args": ["-jar", "/path/to/eclipselink-mcp/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
-               "--definition", "/path/to/eclipselink-mcp/samples/retrieval-agent/definition"],
+               "--definition", "/path/to/eclipselink-mcp/samples/retrieval-agent/definition",
+               "--writes", "none"],
       "env": {
         "ORDERS_DB_URL": "jdbc:h2:file:/path/to/eclipselink-mcp/samples/retrieval-agent/target/db/orders;AUTO_SERVER=TRUE",
-        "ORDERS_DB_PASSWORD": "reader"
+        "ORDERS_DB_PASSWORD": "orders"
       }
     }
   }
 }
 ```
 
-Or in Claude Code: `claude mcp add orders --env ORDERS_DB_URL=... --env ORDERS_DB_PASSWORD=reader -- java -jar ... --definition ...`.
+Leave out `"--writes", "none"` to let it add and rename customers too.
+Or in Claude Code: `claude mcp add orders --env ORDERS_DB_URL=... --env ORDERS_DB_PASSWORD=orders -- java -jar ... --definition ... --writes none`.
 Tell it today's date is 2026-10-15 before asking about "last month".
 
 ## The data
@@ -308,7 +352,8 @@ Tell it today's date is 2026-10-15 before asking about "last month".
 Eight business customers in four provinces, ten products in four categories, 110 orders from June 1 to
 October 14, 2026, with their lines. Made up for this sample, and generated once: `db/orders-h2.sql` is the
 source. Two columns are computed by the database: `ORDERS.SHIPPED_LATE` (shipped after the promised date) and
-`ORDER_LINE.LINE_TOTAL` (quantity × price). The server's account, `MCP_READER`, may only read.
+`ORDER_LINE.LINE_TOTAL` (quantity × price). The server's account, `MCP_ORDERS`, may read everything and add or
+change customers; `MCP_READER` only reads, for design-time tools such as `init`. New customers get ids from 100.
 
 ## Sources and licences
 

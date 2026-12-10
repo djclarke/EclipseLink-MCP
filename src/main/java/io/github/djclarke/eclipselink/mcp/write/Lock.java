@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 
+import org.eclipse.persistence.descriptors.ChangedFieldsLockingPolicy;
 import org.eclipse.persistence.descriptors.ClassDescriptor;
 import org.eclipse.persistence.mappings.DatabaseMapping;
 import org.eclipse.persistence.mappings.OneToOneMapping;
@@ -24,23 +25,38 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.query.Mappings;
 
 /**
- * How an entity is optimistically locked (docs/server-definition.md 4.9): by its own version attribute, or
- * through an owning to-one relationship to an entity that has one (descriptor property {@code mcp.lock-through}).
+ * How an entity is optimistically locked (docs/server-definition.md 4.9): by its own version attribute, through
+ * an owning to-one relationship to an entity that has one (descriptor property {@code mcp.lock-through}), or by
+ * the values of the attributes a write changes (EclipseLink's {@code <optimistic-locking type="CHANGED_COLUMNS"/>}).
  *
  * @param entity the entity written
  * @param through the relationship the lock is held through, or null for the entity's own version
- * @param holder the entity whose version is checked and incremented
- * @param versionAttribute the holder's version attribute
+ * @param holder the entity whose version is checked and incremented (the entity itself for changed attributes)
+ * @param versionAttribute the holder's version attribute, or null for changed-attributes locking
  */
 public record Lock(ClassDescriptor entity, DatabaseMapping through, ClassDescriptor holder, String versionAttribute) {
 
     /** ORM entity property naming the to-one relationship an entity is locked through. */
     public static final String LOCK_THROUGH_PROPERTY = "mcp.lock-through";
 
+    /** The input of write tools on a changed-attributes entity: the values the agent read. */
+    public static final String EXPECTED = "expected";
+
     private static final Set<Class<?>> INTEGER_TYPES = Set.of(Integer.class, int.class, Long.class, long.class);
 
-    /** The name of the version input of write tools: {@code version}, or {@code orderVersion} through {@code order}. */
+    /** Whether the entity is locked by the values of the attributes a write changes, not by a version. */
+    public boolean changedAttributes() {
+        return versionAttribute == null;
+    }
+
+    /**
+     * The name of the lock input of write tools: {@code version}, {@code orderVersion} through {@code order}, or
+     * {@code expected} for changed-attributes locking.
+     */
     public String inputName() {
+        if (changedAttributes()) {
+            return EXPECTED;
+        }
         return through == null ? versionAttribute : through.getAttributeName() + "Version";
     }
 
@@ -51,7 +67,9 @@ public record Lock(ClassDescriptor entity, DatabaseMapping through, ClassDescrip
     /** For describe_entity. */
     public Map<String, Object> describe() {
         Map<String, Object> m = new LinkedHashMap<>();
-        if (through == null) {
+        if (changedAttributes()) {
+            m.put("policy", "changed-attributes");
+        } else if (through == null) {
             m.put("version", versionAttribute);
         } else {
             m.put("through", through.getAttributeName());
@@ -70,6 +88,17 @@ public record Lock(ClassDescriptor entity, DatabaseMapping through, ClassDescrip
         String own = Mappings.versionAttribute(d);
         Object throughName = d.getProperty(LOCK_THROUGH_PROPERTY);
         String where = d.getAlias() + ": ";
+        if (d.getOptimisticLockingPolicy() instanceof ChangedFieldsLockingPolicy) {
+            if (throughName != null) {
+                throw new DefinitionException(where + "has changed-attributes locking and " + LOCK_THROUGH_PROPERTY
+                        + " '" + throughName + "'; use one or the other");
+            }
+            return new Lock(d, null, d, null);
+        }
+        if (d.getOptimisticLockingPolicy() != null && own == null) {
+            throw new DefinitionException(where + "only version, lock-through and changed-attributes (CHANGED_COLUMNS) "
+                    + "optimistic locking are supported");
+        }
         if (own != null) {
             checkInteger(d, own);
             if (throughName != null) {

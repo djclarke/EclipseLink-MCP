@@ -286,6 +286,10 @@ public final class ModelEditor {
     /** Makes an integer basic attribute the entity's optimistic lock version (spec 4.9). */
     public void setVersion(String entity, String attribute) {
         Element e = entity(entity);
+        if (first(e, OPTIMISTIC_LOCKING) != null) {
+            throw new DefinitionException(entity + " uses changed-attributes locking; remove that first with "
+                    + "lock-changed " + entity + " none");
+        }
         Element a = attribute(e, attribute);
         Element existing = attributesOf(e).stream().filter(x -> x.getLocalName().equals("version")).findFirst()
                 .orElse(null);
@@ -360,6 +364,10 @@ public final class ModelEditor {
         if (attributesOf(e).stream().anyMatch(x -> x.getLocalName().equals("version"))) {
             throw new DefinitionException(entity + " has its own version; unset-version first");
         }
+        if (first(e, OPTIMISTIC_LOCKING) != null) {
+            throw new DefinitionException(entity + " uses changed-attributes locking; remove that first with "
+                    + "lock-changed " + entity + " none");
+        }
         Element target = entity(simple(a.getAttribute("target-entity")));
         if (attributesOf(target).stream().noneMatch(x -> x.getLocalName().equals("version"))) {
             throw new DefinitionException(simple(target.getAttribute("class")) + " has no version attribute; "
@@ -376,6 +384,79 @@ public final class ModelEditor {
     }
 
     private static final String LOCK_THROUGH = "mcp.lock-through";
+    private static final String OPTIMISTIC_LOCKING = "optimistic-locking";
+
+    /** The elements an entity's {@code optimistic-locking} follows, in the ORM schema's order. */
+    private static final List<String> BEFORE_OPTIMISTIC_LOCKING = List.of("description", "access-methods",
+            "multitenant", "additional-criteria", "customizer", "change-tracking", "table", "secondary-table", "struct",
+            "primary-key-join-column", "primary-key-foreign-key", "no-sql", "cascade-on-delete", "index", "id-class",
+            "primary-key", "inheritance", "discriminator-value", "discriminator-column", "class-extractor");
+
+    /**
+     * Locks the entity by the values of the attributes a write changes (spec 4.9): EclipseLink's
+     * {@code <optimistic-locking type="CHANGED_COLUMNS"/>}, for a table with no version column and no parent to
+     * lock through. {@code remove} takes it off. Which attributes a write may change under it is checked when the
+     * definition is validated.
+     */
+    public void lockChanged(String entity, boolean remove) {
+        Element e = entity(entity);
+        Element existing = first(e, OPTIMISTIC_LOCKING);
+        if (remove) {
+            if (existing != null) {
+                remove(existing);
+            }
+            changes.add(entity + " no longer uses changed-attributes locking");
+            return;
+        }
+        if (attributesOf(e).stream().anyMatch(x -> x.getLocalName().equals("version"))) {
+            throw new DefinitionException(entity + " has a version attribute, which is the better lock; "
+                    + "changed-attributes locking is for a table with no version column");
+        }
+        if (findProperty(e, LOCK_THROUGH) != null) {
+            throw new DefinitionException(entity + " is locked through a relationship; remove that first with "
+                    + "lock-through " + entity + " \"\"");
+        }
+        if (existing != null && !"CHANGED_COLUMNS".equals(existing.getAttribute("type"))) {
+            throw new DefinitionException(entity + " has optimistic-locking type " + existing.getAttribute("type")
+                    + "; only CHANGED_COLUMNS is supported");
+        }
+        if (existing == null) {
+            Element lock = doc.createElementNS(e.getNamespaceURI(), OPTIMISTIC_LOCKING);
+            if (e.getPrefix() != null) {
+                lock.setPrefix(e.getPrefix());
+            }
+            lock.setAttribute("type", "CHANGED_COLUMNS");
+            Element after = null;
+            Element firstChild = null;
+            NodeList nodes = e.getChildNodes();
+            for (int i = 0; i < nodes.getLength(); i++) {
+                if (nodes.item(i) instanceof Element el) {
+                    firstChild = firstChild == null ? el : firstChild;
+                    if (BEFORE_OPTIMISTIC_LOCKING.contains(el.getLocalName())) {
+                        after = el;
+                    }
+                }
+            }
+            Element next = null;
+            if (after != null) {
+                for (Node n = after.getNextSibling(); n != null; n = n.getNextSibling()) {
+                    if (n instanceof Element el) {
+                        next = el;
+                        break;
+                    }
+                }
+            } else {
+                next = firstChild;
+            }
+            if (next != null) {
+                insertBefore(lock, next);
+            } else {
+                e.appendChild(lock);
+            }
+        }
+        changes.add(entity + " uses changed-attributes locking: an update or delete sends the values it read as "
+                + "'expected', and is refused if another writer changed those attributes");
+    }
 
     private Element findProperty(Element owner, String name) {
         for (Element p : children(owner, "property")) {
@@ -555,8 +636,9 @@ public final class ModelEditor {
     /** Inserts {@code node} before {@code ref} with the same indentation. */
     private void insertBefore(Element node, Element ref) {
         Node parent = ref.getParentNode();
+        String indent = indentOf(ref);
         parent.insertBefore(node, ref);
-        parent.insertBefore(doc.createTextNode("\n" + indentOf(ref)), ref);
+        parent.insertBefore(doc.createTextNode("\n" + indent), ref);
     }
 
     private static String indentOf(Element e) {

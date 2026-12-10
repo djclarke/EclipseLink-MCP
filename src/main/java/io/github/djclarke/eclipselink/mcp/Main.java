@@ -162,6 +162,7 @@ public final class Main {
             definition.descriptor().tools().writes().forEach((entity, actions) -> {
                 var lock = io.github.djclarke.eclipselink.mcp.write.Lock.of(model.entity(entity));
                 writable.add(entity + " " + actions + " (lock: " + (lock == null ? "none"
+                        : lock.changedAttributes() ? "changed attributes"
                         : lock.through() == null ? lock.versionAttribute()
                         : "through " + lock.through().getAttributeName() + " -> " + lock.holder().getAlias() + "."
                         + lock.versionAttribute()) + ")");

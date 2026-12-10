@@ -749,7 +749,7 @@ Every write is checked with optimistic locking, and the server keeps no state be
 
 - it has a **version attribute** (an ORM `<version>` mapping on an integer column, as `init` generates for recognized columns, 7.4), or
 - it is **locked through a relationship**: its descriptor property `mcp.lock-through` names an owning to-one relationship whose target has a version attribute. The sample's `OrderLine` is locked through `order`, because ORDER_LINE has no version column and an order's lines belong to the order, or
-- it uses **changed-attributes locking** (*proposed 2026-12-10*): its descriptor property `mcp.lock` is `changed-attributes`. This is for a table with no version column and no parent to lock through, and is described below.
+- it uses **changed-attributes locking** (*built 2026-12-10*): its mapping has EclipseLink's `<optimistic-locking type="CHANGED_COLUMNS"/>`. This is for a table with no version column and no parent to lock through, and is described below.
 
 `edit set-version`, `unset-version`, `lock-through` and `lock-changed` set these up (7.5). An entity has at most one of them, and the target of `lock-through` must have its own version. Preference order, which the design-time skill follows: a version attribute, then locking through a relationship, then changed-attributes locking, and `locking: none` (2.7) only as a last resort.
 
@@ -774,24 +774,24 @@ The step 5 `CONFLICT` has `details: { entity, id, refresh }` and no versions, si
 
 **Other outcomes.** `NOT_FOUND` (no row with that key, or a relationship target in the input that does not exist), `ALREADY_EXISTS` (a create whose key exists), `CONSTRAINT_VIOLATION` (the database refused the change: not null, unique, foreign key or check; SQLState class 23), `INVALID_PARAMETER` (a value that does not fit its type, its `allowed` list or its column; class 22), and `PERMISSION_DENIED` (the account lacks the grant, 5.0 of the requirements).
 
-**Changed-attributes locking** (*proposed 2026-12-10*). A legacy table often has no version column, and the DBA may not be able to add one. Rather than let the last write win, such an entity can be locked by the values of the attributes a write changes, using EclipseLink's field locking (`ChangedFieldsLockingPolicy` for update; `AllFieldsLockingPolicy` for delete). `edit lock-changed Customer` sets it.
+**Changed-attributes locking** (*built 2026-12-10*). A legacy table often has no version column, and the DBA may not be able to add one. Rather than let the last write win, such an entity can be locked by the values of the attributes a write changes, using EclipseLink's field locking: the entity's mapping has `<optimistic-locking type="CHANGED_COLUMNS"/>` (EclipseLink's `ChangedFieldsLockingPolicy`), the standard EclipseLink ORM element rather than a property of this project's own. `edit lock-changed Customer` adds it. The retrieval agent sample's `update_customer` uses it.
 
 The server still keeps no state. Instead of a version, the agent sends back the values it read:
 
 - An update takes `expected`: for every attribute the call sets, the value the agent read before deciding to change it (`"expected": { "email": "old@example.com" }`). An attribute the call sets without an expected value is `INVALID_PARAMETER`, so an agent cannot skip the check.
 - A delete takes `expected` for every non-key attribute the row has in the entity's default JSON shape, because removing a row the agent did not see as it is would lose someone else's change.
-- `describe_entity` reports `"lock": "changed-attributes"`, and the write tool's input schema and description say which values to send.
+- `describe_entity` reports `"lock": { "policy": "changed-attributes", "input": "expected" }`, and the write tool's input schema (an `expected` object with the attributes it compares) and description say which values to send.
 
 What a write does, in one transaction:
 
-1. Reads the row by key, refreshed from the database.
+1. Reads the row by key, refreshed from the database. A delete reads it with `SELECT ... FOR UPDATE`, because EclipseLink's changed-fields policy puts no old values in a `DELETE`: the row stays locked until the delete commits.
 2. Compares each expected value with the current one. Any difference is `CONFLICT`, with `details: { entity, id, attributes, refresh }`, where `attributes` names the attributes that changed (not their values: the agent reads them with the `refresh` call). Nothing is changed.
 3. Checks the `condition`, as for a version lock.
 4. Applies the change. Because the row was just read in this transaction, EclipseLink's field locking adds the old value of every changed column to the WHERE clause (`UPDATE CUSTOMER SET EMAIL = ? WHERE ID = ? AND EMAIL = ?`, with `IS NULL` for a null value), so a writer that changed the same column between steps 1 and 4 makes it match no row: a step 5 `CONFLICT`, as for a version lock.
 
 The guidance to the agent after a `CONFLICT` is the same as for a version lock. Two writes that change different attributes of the same row both succeed, which is usually what a user wants; a state change still needs a `condition`, so an order cannot be shipped and cancelled by two agents at once even though `status` is the only column either changes (the second call's expected `status` no longer matches).
 
-Limits, checked by `edit lock-changed` and at startup (6):
+Limits, checked at startup (6), and so by `edit lock-changed`, which validates the definition after each change:
 
 - An update operation's `set` and `fixed` attributes must compare exactly in SQL. Floating-point (`REAL`, `FLOAT`, `DOUBLE`), large object (`CLOB`, `BLOB`, `TEXT` over the database's comparable size) and binary columns are refused, because equality on them is unreliable or not allowed; such an attribute can be changed only by an operation that declares `locking: none`. Exact numerics, strings, dates and timestamps are allowed: values travel in the fixed JSON formats (4.2.1), which keep a timestamp's full precision.
 - Not with a version attribute or `lock-through`, and an entity cannot be the target of `lock-through` with it (a child locked through its parent needs the parent's version to increment).
@@ -970,7 +970,7 @@ The runtime refuses to start, with a clear message, if any of these fail:
 4. OXM bindings refer only to mapped entities and attributes.
 5. Every report: paths, joins, aggregates, parameter types and uses.
 5a. Every named query: graph and orderBy paths, filter, parameter types and uses; per-query bindings refer only to mapped attributes.
-5b. Every write operation (2.7), whether or not `tools.writes` enables it; every entity in `tools.writes` exists, lists known actions, and is locked if it allows update or delete; and every entity's lock: version attributes are integers, and `mcp.lock-through` names an owning to-one relationship to an entity with a version.
+5b. Every write operation (2.7), whether or not `tools.writes` enables it; every entity in `tools.writes` exists, lists known actions, and is locked if it allows update or delete; and every entity's lock: version attributes are integers, `mcp.lock-through` names an owning to-one relationship to an entity with a version, only `CHANGED_COLUMNS` optimistic locking is used besides versions, and the attributes a write compares under it compare exactly (4.9).
 5c. Entity kinds and tenancy (2.8, 2.9): `tools.writes` lists only `writable` entities; `reference` entities refer only to `reference` entities and are not multitenant; shared entities do not refer to tenant entities; `tenancy` is set exactly when the model has tenant entities; for table per tenant with a fixed `tenant`, that tenant's tables exist.
 6. Every prompt: front matter, argument names used in the body.
 7. Tool name uniqueness (including `report_`, `query_` and write operation names) and MCP name rules.
@@ -1083,7 +1083,7 @@ java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <
 | `set-version <Entity> <attr>` | Makes an integer basic attribute the entity's optimistic lock version (4.9) |
 | `unset-version <Entity>` | Turns the version attribute back into a basic attribute. Refused while write operations or `lock-through` rely on it |
 | `lock-through <Entity> <relationship>` | Locks the entity through an owning to-one relationship whose target has a version (`lock-through OrderLine order`). An empty relationship (`""`) removes it |
-| `lock-changed <Entity> [none]` | *Proposed (4.9).* Locks an entity that has no version and no lock-through by the values of the attributes each write changes (`mcp.lock: changed-attributes`). Refused when the entity has a version or `lock-through`, is the target of a `lock-through`, or a write operation on it sets an attribute that cannot be compared exactly. `none` removes it |
+| `lock-changed <Entity> [none]` | Locks an entity that has no version and no lock-through by the values of the attributes each write changes (adds `<optimistic-locking type="CHANGED_COLUMNS"/>`, 4.9). Refused when the entity has a version or `lock-through`, or (when the definition is validated) a write operation on it changes an attribute that cannot be compared exactly. `none` removes it. `set-version` and `lock-through` are refused while it is set |
 | `set-kind <Entity> reference\|external\|writable [--ttl <duration>]` | Sets the entity's kind (2.8). `--ttl` (`30m`, `1h`, `1d`) applies to `reference` only. Refused for `reference` while the entity refers to a non-reference entity or is multitenant, and for anything but `writable` while `tools.writes` lists it |
 | `multitenant <Entity> single-table <COLUMN>[,<COLUMN>...]` | Makes the entity multitenant with tenant column(s) (2.9). The columns stop being attributes. Refused if a report, query or write uses them, or the entity is `reference` |
 | `multitenant <Entity> table-per-tenant schema\|prefix\|suffix` | Makes the entity multitenant with a table per tenant (2.9) |

@@ -10,7 +10,9 @@
     "mcp_orders_query_entities": "always_allow",
     "mcp_orders_report_late_orders": "always_allow",
     "mcp_orders_report_revenue_by_category": "always_allow",
-    "mcp_orders_query_customers": "always_allow"
+    "mcp_orders_query_customers": "always_allow",
+    "mcp_orders_create_customer": "confirm",
+    "mcp_orders_update_customer": "confirm"
   },
   "ai-features.ollama.ollamaHost": "@OLLAMA_HOST@",
   "ai-features.ollama.ollamaModels": ["@MODEL@"],
@@ -26,8 +28,8 @@
       "args": ["-jar", "@SERVER_JAR@", "--definition", "@SAMPLE@/definition"],
       "env": {
         "ORDERS_DB_URL": "jdbc:h2:file:@SAMPLE@/target/db/orders;AUTO_SERVER=TRUE",
-        "ORDERS_DB_USER": "MCP_READER",
-        "ORDERS_DB_PASSWORD": "reader"
+        "ORDERS_DB_USER": "MCP_ORDERS",
+        "ORDERS_DB_PASSWORD": "orders"
       },
       "autostart": true
     }

@@ -138,7 +138,9 @@ user whether the change is a duplicate, still applies, or conflicts; never a bli
 *Decided 2026-12-10.* Prefer EclipseLink changed-attributes (field) locking over `locking: none`. The preference order
 the design-time skill follows is: a version column, then locking through a parent, then changed-attributes locking,
 and `locking: none` only as a last resort. Write tools on such entities take the `expected` values the agent read
-([server-definition 4.9](server-definition.md)). Specified, not built yet.
+([server-definition 4.9](server-definition.md)). Built 2026-12-10 (roadmap L1): the lock is EclipseLink's own
+`<optimistic-locking type="CHANGED_COLUMNS"/>` in the mappings, not a project property, and a delete under it reads
+the row `FOR UPDATE`, since EclipseLink's changed-fields policy adds no old values to a `DELETE`.
 
 Why: last write wins is not acceptable for agent writes when a safer option exists.
 
