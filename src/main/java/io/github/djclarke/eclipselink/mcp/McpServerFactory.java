@@ -15,6 +15,9 @@ package io.github.djclarke.eclipselink.mcp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 import org.eclipse.persistence.descriptors.ClassDescriptor;
 
@@ -22,12 +25,17 @@ import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.query.NamedQuery;
 import io.github.djclarke.eclipselink.mcp.query.NamedReport;
+import io.github.djclarke.eclipselink.mcp.tools.CallContext;
 import io.github.djclarke.eclipselink.mcp.tools.Json;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.server.McpServerFeatures;
+import io.modelcontextprotocol.server.McpStatelessServerFeatures;
+import io.modelcontextprotocol.server.McpStatelessSyncServer;
 import io.modelcontextprotocol.server.McpSyncServer;
+import io.modelcontextprotocol.spec.McpStatelessServerTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import io.modelcontextprotocol.spec.McpServerTransportProvider;
 
@@ -60,6 +68,83 @@ public final class McpServerFactory {
                     .build());
         }
 
+        List<McpServerFeatures.SyncResourceSpecification> resources = resources(model, tools);
+
+        return McpServer.sync(transport)
+                .serverInfo(new McpSchema.Implementation(info.name(), info.title(), versionOf(info)))
+                .instructions(instructions(model, tools))
+                .capabilities(McpSchema.ServerCapabilities.builder()
+                        .tools(false)
+                        .resources(false, false)
+                        .logging()
+                        .build())
+                .tools(toolSpecs)
+                .resources(resources)
+                .build();
+    }
+
+    /**
+     * A stateless server for the streamable HTTP transport (spec 5.4.1): the same tools and resources as
+     * {@link #create}, served per request with no MCP session. Write tools are listed and callable only for a
+     * caller that {@code mayWrite} accepts (5.4.3); every call is audited with the caller {@code context} gives.
+     */
+    public static McpStatelessSyncServer createStateless(ModelRuntime model, ToolService tools,
+            McpStatelessServerTransport transport, Predicate<McpTransportContext> mayWrite,
+            Function<McpTransportContext, CallContext> context) {
+        Descriptor.Server info = model.definition().descriptor().server();
+        Set<String> writeTools = writeToolNames(tools);
+
+        List<McpStatelessServerFeatures.SyncToolSpecification> toolSpecs = new ArrayList<>();
+        for (ToolService.Tool t : tools.tools()) {
+            McpSchema.Tool tool = McpSchema.Tool.builder()
+                    .name(t.name())
+                    .title(t.title())
+                    .description(t.description())
+                    .inputSchema(t.inputSchema())
+                    .annotations(annotations(t.kind()))
+                    .build();
+            boolean write = writeTools.contains(t.name());
+            toolSpecs.add(McpStatelessServerFeatures.SyncToolSpecification.builder()
+                    .tool(tool)
+                    .callHandler((ctx, request) -> {
+                        if (write && !mayWrite.test(ctx)) {
+                            // The HTTP layer refuses these with 403 first; this is the second line of defence.
+                            return McpSchema.CallToolResult.builder().isError(true)
+                                    .addTextContent("FORBIDDEN: your access token does not allow changes").build();
+                        }
+                        return call(tools, request, context.apply(ctx));
+                    })
+                    .build());
+        }
+
+        List<McpStatelessServerFeatures.SyncResourceSpecification> resources = new ArrayList<>();
+        for (McpServerFeatures.SyncResourceSpecification r : resources(model, tools)) {
+            resources.add(new McpStatelessServerFeatures.SyncResourceSpecification(r.resource(),
+                    (ctx, request) -> r.readHandler().apply(null, request)));
+        }
+
+        return McpServer.sync(transport)
+                .serverInfo(new McpSchema.Implementation(info.name(), info.title(), versionOf(info)))
+                .instructions(instructions(model, tools) + (writeTools.isEmpty() ? ""
+                        : "\nWrite tools are listed only for callers whose access allows changes."))
+                .capabilities(McpSchema.ServerCapabilities.builder()
+                        .tools(false)
+                        .resources(false, false)
+                        .build())
+                .addToolFilter((ctx, tool) -> !writeTools.contains(tool.name()) || mayWrite.test(ctx))
+                .tools(toolSpecs)
+                .resources(resources)
+                .build();
+    }
+
+    /** The names of the write tools a tool service exposes. */
+    public static Set<String> writeToolNames(ToolService tools) {
+        return Set.copyOf(tools.tools().stream().filter(t -> t.kind() != ToolService.Kind.READ)
+                .map(ToolService.Tool::name).toList());
+    }
+
+    /** The model overview, and one resource per entity, report and named query (spec 4.4). */
+    static List<McpServerFeatures.SyncResourceSpecification> resources(ModelRuntime model, ToolService tools) {
         List<McpServerFeatures.SyncResourceSpecification> resources = new ArrayList<>();
         resources.add(resource(MODEL_URI, "model", "Data model overview", "text/markdown",
                 "Entities, relationships and reports available on this server", () -> overview(model, tools)));
@@ -92,18 +177,7 @@ public final class McpServerFactory {
                             "inputSchema", q.inputSchema(model.definition().descriptor().limits().maxPageSize()),
                             "graph", q.definition().graph()))));
         }
-
-        return McpServer.sync(transport)
-                .serverInfo(new McpSchema.Implementation(info.name(), info.title(), versionOf(info)))
-                .instructions(instructions(model, tools))
-                .capabilities(McpSchema.ServerCapabilities.builder()
-                        .tools(false)
-                        .resources(false, false)
-                        .logging()
-                        .build())
-                .tools(toolSpecs)
-                .resources(resources)
-                .build();
+        return resources;
     }
 
     /** MCP tool hints (spec 4.2): read tools are read-only; updates and deletes are destructive. */
@@ -117,8 +191,12 @@ public final class McpServerFactory {
     }
 
     static McpSchema.CallToolResult call(ToolService tools, McpSchema.CallToolRequest request) {
+        return call(tools, request, CallContext.LOCAL);
+    }
+
+    static McpSchema.CallToolResult call(ToolService tools, McpSchema.CallToolRequest request, CallContext who) {
         try {
-            Map<String, Object> result = tools.call(request.name(), request.arguments());
+            Map<String, Object> result = tools.call(request.name(), request.arguments(), who);
             return McpSchema.CallToolResult.builder()
                     .addTextContent(Json.write(result))
                     .structuredContent(result)

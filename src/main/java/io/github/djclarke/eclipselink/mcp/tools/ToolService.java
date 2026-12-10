@@ -244,6 +244,24 @@ public final class ToolService {
                         + "no optimistic lock. Map a version (edit set-version) or lock it through a relationship "
                         + "(edit lock-through), or allow only create");
             }
+            requireUncached(model.entity(name));
+            Lock lock = locks.get(name);
+            if (lock != null && lock.holder() != null) {
+                requireUncached(lock.holder());
+            }
+        }
+    }
+
+    /**
+     * Writable entities, and the entities they are locked through, are never in the shared cache (spec 5.6):
+     * several server instances may write the same rows, and a shared cache in one would serve stale reads
+     * after another writes. The shared cache is off by default; this refuses a mapping that turns it on.
+     */
+    private static void requireUncached(ClassDescriptor entity) {
+        if (!entity.getCachePolicy().isIsolated()) {
+            throw new DefinitionException(entity.getAlias() + " can be written (tools.writes), so it must not be in "
+                    + "the shared cache: several server instances may write it. Remove its cache setting in the "
+                    + "mappings (cacheable, or <cache> with shared or protected isolation)");
         }
     }
 
@@ -270,6 +288,15 @@ public final class ToolService {
 
     /** Calls a tool by name, with audit logging. Throws {@link ToolException} for agent-facing errors. */
     public Map<String, Object> call(String name, Map<String, Object> args) {
+        return call(name, args, CallContext.LOCAL);
+    }
+
+    /**
+     * Calls a tool by name on behalf of a caller, who is named in the audit line. Throws {@link ToolException}
+     * for agent-facing errors.
+     */
+    public Map<String, Object> call(String name, Map<String, Object> args, CallContext context) {
+        CallContext who = context == null ? CallContext.LOCAL : context;
         Tool tool = tools.get(name);
         if (tool == null && writes.containsKey(name)) {
             throw new ToolException(ToolException.Code.INVALID_PARAMETER, "Write operation '" + name
@@ -298,8 +325,13 @@ public final class ToolService {
             throw new ToolException(ToolException.Code.DATABASE_ERROR, "The database reported an error");
         } finally {
             if (audit) {
-                AUDIT.info("tool={} outcome={} ms={} args={}", name, outcome,
-                        (System.nanoTime() - start) / 1_000_000, safeArgs);
+                if (who.caller() == null && who.clientId() == null) {
+                    AUDIT.info("tool={} outcome={} ms={} args={}", name, outcome,
+                            (System.nanoTime() - start) / 1_000_000, safeArgs);
+                } else {
+                    AUDIT.info("tool={} outcome={} ms={} caller={} client={} args={}", name, outcome,
+                            (System.nanoTime() - start) / 1_000_000, who.caller(), who.clientId(), safeArgs);
+                }
             }
         }
     }

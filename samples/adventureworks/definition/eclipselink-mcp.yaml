@@ -55,4 +55,19 @@ limits:
   maxPageSize: 500
 
 transport:
-  type: stdio
+  type: stdio                       # --transport http serves the settings below (http/README.md)
+  http:
+    # The MCP endpoint's URL as clients reach it: the OAuth resource, and the audience tokens must carry.
+    publicUrl: ${env:AW_PUBLIC_URL:-http://localhost:8080/mcp}
+    host: ${env:AW_HTTP_HOST:-}        # default 0.0.0.0 with auth, 127.0.0.1 without
+    port: ${env:AW_HTTP_PORT:-8080}
+    allowedOrigins:
+      - ${env:AW_ALLOWED_ORIGIN:-}      # browser origins allowed to call; default none
+    auth:
+      # Leave AW_OAUTH_ISSUER unset for a local test server without OAuth, on 127.0.0.1 only.
+      issuer: ${env:AW_OAUTH_ISSUER:-}
+      jwksUri: ${env:AW_OAUTH_JWKS_URI:-}        # default: from the issuer's discovery document
+      # Every caller with a valid token reads. Writes need adventureworks:write: by default an OAuth scope;
+      # the Keycloak demo grants it per user as a realm role (AW_OAUTH_WRITE_CLAIM=realm_access.roles).
+      writeScope: adventureworks:write
+      writeClaim: ${env:AW_OAUTH_WRITE_CLAIM:-scope}
