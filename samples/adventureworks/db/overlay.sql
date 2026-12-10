@@ -132,6 +132,30 @@ GRANT UPDATE ON person.emailaddress TO mcp_adventureworks;
 GRANT USAGE ON SEQUENCE sales.salesorderheader_salesorderid_seq, sales.salesorderdetail_salesorderdetailid_seq
     TO mcp_adventureworks;
 
+-- Change records (docs/server-definition.md 2.10): one row per write call, inserted by the server in the same
+-- transaction as the change. The table belongs to the database owner, not the server's account, which may
+-- insert and read rows but never update or delete them, so an agent cannot alter the trail.
+CREATE SCHEMA IF NOT EXISTS audit;
+CREATE TABLE IF NOT EXISTS audit.mcp_change (
+  id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  changed_at       TIMESTAMP WITH TIME ZONE NOT NULL,
+  request_id       VARCHAR(64),
+  caller           VARCHAR(255),
+  tenant           VARCHAR(255),
+  tool             VARCHAR(128) NOT NULL,
+  action           VARCHAR(16)  NOT NULL,
+  entity           VARCHAR(128) NOT NULL,
+  entity_key       VARCHAR(1000),
+  version_before   BIGINT,
+  version_after    BIGINT,
+  attributes       VARCHAR(4000),
+  attribute_values VARCHAR(4000),
+  definition       VARCHAR(80)
+);
+GRANT USAGE ON SCHEMA audit TO mcp_adventureworks, mcp_reader;
+GRANT SELECT, INSERT ON audit.mcp_change TO mcp_adventureworks;
+GRANT SELECT ON audit.mcp_change TO mcp_reader;
+
 COMMIT;
 
 ANALYZE;

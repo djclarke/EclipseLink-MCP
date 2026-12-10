@@ -57,6 +57,7 @@ public final class EditCommand {
         out.println("  unlink <Entity> <relationship>     to-one relationship -> foreign key attribute; drops its inverse");
         out.println("  remove-entity <Entity>             references to it become foreign key attributes");
         out.println("  describe <Entity>[.<attribute>] <text>   set mcp.description (\"\" removes it)");
+        out.println("  audit <Entity>.<attribute> values|confidential|none   whether audit logs may show its values");
         out.println("  set-version <Entity> <attribute>   make an integer attribute the optimistic lock version");
         out.println("  unset-version <Entity>             make the version a basic attribute again");
         out.println("  lock-through <Entity> <relationship>   lock writes through a to-one's version (\"\" removes it)");
@@ -123,6 +124,10 @@ public final class EditCommand {
                 case "describe" -> {
                     arity(name, a, 2);
                     editor.describe(a.get(0), a.get(1));
+                }
+                case "audit" -> {
+                    arity(name, a, 2);
+                    editor.audit(a.get(0), a.get(1));
                 }
                 case "set-version" -> {
                     arity(name, a, 2);

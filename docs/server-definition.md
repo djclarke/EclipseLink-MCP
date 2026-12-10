@@ -95,7 +95,11 @@ transport:
 
 logging:
   level: info
-  audit: true                       # one structured log line per tool call (SR-12)
+  audit: true                       # one structured JSON audit record per tool call (SR-12, 5.5)
+
+audit:                              # optional (2.10, 5.5)
+  changes: audit.mcp_change         # table for change records, in the same database; omit for none
+  caller: ${env:USER}               # identity recorded for calls that carry none (stdio); default: the OS user
 ```
 
 Rules:
@@ -333,7 +337,7 @@ Write operations need no change: EclipseLink sets the tenant column on insert, a
 
 ### 2.10 Change history and change records
 
-*Proposed (2026-12-04).* A writable entity (2.8) can keep evidence of every change agents make through the server, for audits and compliance reviews (requirements 4.12). There are two records, and the design-time skill recommends both for every writable entity:
+*Proposed (2026-12-04); change records built (2026-12-10), row history not yet.* A writable entity (2.8) can keep evidence of every change agents make through the server, for audits and compliance reviews (requirements 4.12). There are two records, and the design-time skill recommends both for every writable entity:
 
 | Record | What it holds | Written by | Set with |
 |---|---|---|---|
@@ -343,7 +347,10 @@ Write operations need no change: EclipseLink sets the tenant column on insert, a
 ```yaml
 audit:
   changes: audit.mcp_change          # table for change records; omit for none
+  caller: ${env:USER}                # who a stdio call is recorded as (HTTP uses the token's subject)
 ```
+
+The runtime checks at startup that the table and its columns exist and can be read; if not, startup fails and prints the `CREATE TABLE` and `GRANT` statements for the DBA (H2 and PostgreSQL syntax). The AdventureWorks sample creates `audit.mcp_change` in `db/overlay.sql`. A failed write, or a dry run (`call` without `--commit`), leaves no record, because the record is rolled back with the change.
 
 **Same database, same transaction** (*decided 2026-12-04*). Both records are written by the write call's own connection, in the same local transaction as the change, so a change is never committed without its record and a rolled-back change leaves none. They may live in another schema of the same database (`audit.salesorderheader_hist`), which needs no distributed transaction. A separate database joined with XA is not supported: a JTA transaction manager needs a recovery log on disk, which a stateless server does not have, and two-phase commit adds failure modes (in-doubt transactions holding locks) to every write. A deployment that must keep evidence outside the database copies change records out after commit (the table is an outbox: rows are only ever inserted, with an increasing `id` an exporter can resume from), or captures them from the database log with its own change data capture.
 
@@ -351,7 +358,7 @@ audit:
 
 Row history records only changes made through EclipseLink, that is, through this server. When other applications also write the table (2.8), the skill points this out: a complete history then needs the database's own mechanism (triggers or temporal tables), and the change records still cover every change agents made.
 
-**Change records** carry attribute names, not values: values are in the row history, where the database's grants protect them, and stay out of logs and of any copy made from the change table (FR-65). An auditor who needs the values joins a change record to its history row by entity, key and `version_after`, so seeing values stays a database permission. *Proposed:* attributes the user marks `audit: values` in the model (a status, a quantity) also have their old and new values in the record; an attribute marked `confidential` never can. The table's columns are fixed:
+**Change records** carry attribute names, not values: values are in the row history, where the database's grants protect them, and stay out of logs and of any copy made from the change table (FR-65). An auditor who needs the values joins a change record to its history row by entity, key and `version_after`, so seeing values stays a database permission. Attributes the user marks `values` with `edit audit` (a status, a quantity) also have their old and new values in the record; an attribute marked `confidential` never can (*decided 2026-12-10*). The mark is the mapping property `mcp.audit` (`values` or `confidential`), which also decides what audit lines may show (5.5). The table's columns are fixed:
 
 | Column | Type | Value |
 |---|---|---|
@@ -360,8 +367,8 @@ Row history records only changes made through EclipseLink, that is, through this
 | `request_id`, `caller`, `tenant` | varchar | From the call; `caller` is the token subject over HTTP, or the descriptor's configured identity on stdio |
 | `tool`, `action`, `entity`, `entity_key` | varchar | `ship_order`, `update`, `SalesOrderHeader`, the key as JSON |
 | `version_before`, `version_after` | bigint | The lock holder's versions; null for changed-attributes locking, where the changed attribute names and `changed_at` order the changes |
-| `attributes` | varchar | Attribute names changed, comma separated |
-| `attribute_values` | varchar | Only for `audit: values` attributes: JSON of old and new values; otherwise null |
+| `attributes` | varchar | Attribute names changed, sorted, comma separated. A create lists the attributes it set, including an items list (`lines`); a delete has none |
+| `attribute_values` | varchar | Only for attributes marked `values`: JSON such as `{"status":{"old":1,"new":5}}` (a create has only `new`); otherwise null |
 | `definition` | varchar | The definition's fingerprint |
 
 **Protecting the records.** History and change tables belong to a role other than the server's account. The account needs `INSERT` (and `SELECT` on history tables, for as-of reads), and never `UPDATE` or `DELETE`, so an agent's account cannot alter the trail. `--validate` and startup warn when the account holds `UPDATE`, `DELETE` or `TRUNCATE` on them (JDBC table privileges).
@@ -933,7 +940,11 @@ transport:
 ### 5.5 Health, logging and monitoring
 
 - `GET /health/live`: process is up. `GET /health/ready`: definition loaded and a pooled connection validates. (HTTP only; for stdio, `--validate` serves the same purpose.)
-- Logs: structured JSON lines to stderr (stdout is reserved for the stdio transport). Audit lines (SR-12) carry tool, arguments, generated query, row count, duration and outcome; for HTTP also the caller's token subject and client id (5.4.3).
+- Logs: structured JSON lines to stderr (stdout is reserved for the stdio transport).
+- **Audit records** (SR-12, *built 2026-12-10*): one JSON object per line on stderr for every tool call, including failed calls and calls to unknown tools, unless `logging.audit: false`. Fields: `time`, `event` (`tool_call`), `requestId` (from the transport, or assigned), `caller` (the token's subject over HTTP, `audit.caller` on stdio), `client` and `tenant` when known, `tool`, `kind` (`read`, `create`, `update`, `delete`), `outcome` (`ok` or the error code), `ms`, `rows` (items, report rows or entities returned, or 1 for a single item or a write), `arguments` (masked, below), `change` for a successful write (action, entity, key, versions before and after, attribute names, and `values` for attributes marked `values`), and `definition`, the definition's fingerprint.
+- **Masking.** Every argument value is masked as `"***"` unless the attribute it belongs to may be logged: one marked `values` with `edit audit`, a key attribute, or a to-one relationship (whose value is the related row's key), and none of them marked `confidential` (a confidential key masks the key too). Entity names, attribute paths, filter operators, `select`, `orderBy`, page sizes and lock versions are kept, so the record shows what was asked without the data used to ask it. Report and query parameters, and paging cursors (which carry the last row's values), are always masked. Generated SQL is not logged, because it would carry the same values.
+- **Definition fingerprint.** `sha256:` and the SHA-256 of every file in the definition directory (relative path and bytes, in path order), leaving out `drivers/`, hidden files and JARs. It is in every audit record and change record, so an auditor can tie a call to the exact model, tools and write operations served.
+- **Sink.** Audit records go to stderr, which a container platform or the MCP client's log collects; change records go to the database (2.10). Other sinks (a file, OpenTelemetry) are open (open question 12).
 - Metrics (*Proposed*, HTTP only): `/metrics` in Prometheus format with tool call counts, durations, errors, and pool usage; OpenTelemetry tracing as an option.
 
 ### 5.6 Scaling and availability
@@ -1068,6 +1079,7 @@ java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <
 | `unlink <Entity> <relationship>` | Replaces a to-one relationship with its foreign key column(s) as basic attributes (`product` → `productId`) and removes its inverse |
 | `remove-entity <Entity>` | Removes an entity. To-one references to it are unlinked, and to-many references are removed |
 | `describe <Entity>[.<attr>] <text>` | Sets or replaces `mcp.description`. Empty text removes it |
+| `audit <Entity>.<attr> values\|confidential\|none` | Sets `mcp.audit` (5.5, 2.10). `values`: audit lines may show the attribute's values, and change records keep its old and new values. `confidential`: never shown or recorded, even as a key. `none` removes the mark: values are masked, except keys |
 | `set-version <Entity> <attr>` | Makes an integer basic attribute the entity's optimistic lock version (4.9) |
 | `unset-version <Entity>` | Turns the version attribute back into a basic attribute. Refused while write operations or `lock-through` rely on it |
 | `lock-through <Entity> <relationship>` | Locks the entity through an owning to-one relationship whose target has a version (`lock-through OrderLine order`). An empty relationship (`""`) removes it |
@@ -1104,6 +1116,6 @@ The skill itself is in `skills/configure-server-from-schema/SKILL.md`.
 9. Tool name prefixing (e.g. `sales_db.query_entities`) when one client connects to several definitions. *Proposed: no prefix; clients already namespace by server.*
 10. ~~Writes.~~ *Decided (2026-11-23): read-only by default; named write operations in `writes/`, enabled per entity and action in `tools.writes` (an entity that allows update or delete must be optimistically locked; integer versions only for now, with changed-attributes locking proposed for tables without one) (2.7, 4.9). No generic write tools.*
 11. ~~HTTP and OAuth.~~ *Decided (2026-11-25): stateless streamable HTTP on Eclipse Jetty; OAuth 2.1 resource server with JWT validation by Nimbus JOSE+JWT and audience = `publicUrl`; one shared account, any authenticated caller reads; writes need a write scope (or configured claim) per caller; writable entities never shared-cached; Keycloak sample for a minimal OAuth setup (5.4, 5.6).*
-13. Change history and change records (2.10). *Decided (2026-12-04):* both are written in the same database and the same local transaction as the change, never through XA; a separate store is fed after commit from the change table. *Proposed:* row history through EclipseLink `HistoryPolicy` (`edit history`), change records in `audit.changes`, both recommended by the skill for every writable entity.
+13. Change history and change records (2.10). *Decided (2026-12-04):* both are written in the same database and the same local transaction as the change, never through XA; a separate store is fed after commit from the change table. *Proposed:* row history through EclipseLink `HistoryPolicy` (`edit history`). *Built (2026-12-10):* change records in `audit.changes`, holding attribute names, with old and new values only for attributes marked `values` and never for `confidential` ones; audit lines mask every argument value unless its attribute may be logged.
 14. Changed-attributes locking (4.9). *Proposed (2026-12-10, from Doug's direction):* for tables with no version and no parent, EclipseLink field locking with the values the agent read sent back as `expected`, preferred over `locking: none`.
 12. Entity kinds and multitenancy (2.8, 2.9). *Proposed (2026-11-25):* three kinds, `external` by default, only `reference` cached; multitenancy per entity with single table or table per tenant (no VPD), the tenant fixed per process for stdio or read from a token claim for HTTP; shared entities never refer to tenant entities and cannot be writable in a multitenant definition (*decided 2026-11-25*).

@@ -314,7 +314,9 @@ While the table is missing, `edit history` changes nothing and prints the `CREAT
 - Retention rules and erasure requests must cover the history tables, which hold the same personal data as the live table.
 - An entity locked through another (`OrderLine` through `Order`) should keep history too, so an order and its lines can be read as of the same time.
 
-If the user declines, respect it and note it in the definition's `README.md` under "Change history". `edit history` and `audit.changes` are specified but not built yet (roadmap E1, E2). If `edit` reports an unknown operation, record the user's answers in the `README.md` the same way, tell them the history starts once the runtime supports it, and carry on.
+- **Change records** need the descriptor's `audit.changes` (a table in the same database; startup prints the DDL while it is missing) and, for stdio, `audit.caller` (usually `${env:USER}`). Then ask which attributes' values may be logged and recorded, and which are confidential: "Audit records hide every value by default. Should the order status and quantity be shown, so an auditor can see what changed? Are any attributes, such as email or names, confidential, so they are never shown even by mistake?" Mark them with `edit audit Order.status values` and `edit audit Customer.email confidential`.
+
+If the user declines, respect it and note it in the definition's `README.md` under "Change history". `edit history` is specified but not built yet (roadmap E1); change records and `edit audit` are built. If `edit` reports an unknown operation, record the user's answers in the `README.md` the same way, tell them the history starts once the runtime supports it, and carry on.
 
 ## 9. Finish
 

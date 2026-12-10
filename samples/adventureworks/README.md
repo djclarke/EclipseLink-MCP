@@ -184,6 +184,30 @@ running the demo again needs a reset (step 7). (The database's check constraint 
 before the order date. The seeded orders are dated up to four days before the database was built, so shipping
 them now always passes.)
 
+**The audit trail.** Every call above wrote one JSON audit record to stderr, and every committed write also
+added a row to `audit.mcp_change`, in the same transaction. Records name the caller (`$USER` on stdio, the
+token's subject over HTTP), mask every value except keys and the attributes marked `values` in the model
+(order `status`, line `orderQty`), and never show the confidential ones (email addresses, people's names):
+
+```sh
+call --commit update_email_address \
+  '{"id":{"businessEntityId":1,"emailAddressId":1},"version":1,"emailAddress":"ken.sanchez@adventure-works.com"}'
+# stderr: {"event":"tool_call","caller":"doug","tool":"update_email_address","outcome":"ok","rows":1,
+#   "arguments":{"id":{"businessEntityId":1,"emailAddressId":1},"version":1,"emailAddress":"***"},
+#   "change":{"entity":"EmailAddress","versionBefore":1,"versionAfter":2,
+#             "attributes":["emailAddress","modifiedDate"],"table":"audit.mcp_change"},
+#   "definition":"sha256:63a9...", ...}
+
+PGPASSWORD=reader psql -h localhost -U mcp_reader -d adventureworks -c \
+  "SELECT caller, tool, entity, entity_key, version_before, version_after, attributes, attribute_values
+     FROM audit.mcp_change ORDER BY id"
+#  doug | update_sales_order   | SalesOrderHeader | 75124 | 1 | 2 | modifiedDate,shipDate,status | {"status":{"old":1,"new":5}}
+#  doug | update_email_address | EmailAddress     | {...} | 1 | 2 | emailAddress,modifiedDate     |
+```
+
+A conflicting or dry-run call leaves no change row. The server's account may insert into `audit.mcp_change`
+but not update or delete it (`db/overlay.sql`), so an agent cannot alter the trail.
+
 ### 6. Connect it to Claude
 
 **Claude Desktop:** add the server to `~/Library/Application Support/Claude/claude_desktop_config.json`
@@ -271,15 +295,17 @@ To change the model, change `shape.sh` and run it with the database up:
 `AdventureWorksSampleTest` loads the definition and checks its write operations in every build. With the
 database running, `AW_DB_URL=jdbc:postgresql://localhost:5432/adventureworks mvn test` also runs the reports
 and queries as a read-only caller, then places an order and reproduces the conflict above as a caller allowed
-to write. Those tests change data; reset afterwards.
+to write, and checks the change records it leaves in `audit.mcp_change`. Those tests change data; reset
+afterwards.
 
 ## Not yet in this sample
 
 - **Multitenancy:** a `tenant_id` on customers, orders and lines, one tenant per territory group (North
   America, Europe, Pacific), with the product catalogue shared. It comes with multitenancy in the runtime
   (roadmap K3).
-- **History:** AdventureWorks' own effective-dated tables (list price, cost, pay and department history)
-  are queryable now; an EclipseLink-maintained history of sales orders comes with history support.
+- **Row history:** AdventureWorks' own effective-dated tables (list price, cost, pay and department history)
+  are queryable now; an EclipseLink-maintained history of sales orders comes with history support (roadmap
+  E1). Change records are already kept (above).
 
 ## Sources and licences
 

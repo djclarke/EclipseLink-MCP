@@ -50,6 +50,14 @@ tools:
     SalesOrderDetail: [create]
     EmailAddress: [update]
 
+audit:
+  # One change record per write call, in the same transaction (see db/overlay.sql for the table and grants).
+  # Order status and line quantities are marked audit: values in the model, so their old and new values are
+  # recorded; email addresses and names are confidential and never logged. Over HTTP the caller is the token's
+  # subject; on stdio it is this identity.
+  changes: audit.mcp_change
+  caller: ${env:USER:-local}
+
 limits:
   defaultPageSize: 50
   maxPageSize: 500
