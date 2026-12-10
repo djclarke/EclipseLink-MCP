@@ -43,7 +43,9 @@ command -v java >/dev/null || { echo "Java 21 or later is needed (brew install o
 command -v mvn >/dev/null || { echo "Maven is needed (brew install maven)"; exit 1; }
 
 server_jar="$(ls "$repo"/target/eclipselink-mcp-server-*.jar 2>/dev/null | grep -v original- | head -n 1 || true)"
-if [ -z "$server_jar" ]; then
+# Rebuild when the server's sources changed since the JAR was built (after a git pull, say): an older server
+# may not understand this sample's current definition, and then exits before the agent can connect.
+if [ -z "$server_jar" ] || [ -n "$(find "$repo/src/main" "$repo/pom.xml" -newer "$server_jar" 2>/dev/null | head -n 1)" ]; then
   say "Building the EclipseLink MCP server"
   (cd "$repo" && mvn -q -DskipTests package)
   server_jar="$(ls "$repo"/target/eclipselink-mcp-server-*.jar | grep -v original- | head -n 1)"
