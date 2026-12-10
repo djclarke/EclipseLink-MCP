@@ -1,5 +1,12 @@
 # Retrieval agent with a local model
 
+
+
+Uploading retrieval-agent-walkthrough-7mb.mp4…
+
+
+
+
 An agent that answers questions about an order database in plain language, with everything running on your
 own machine: a local model in [Ollama](https://ollama.com), a small Java host application that runs the agent
 loop, and EclipseLink MCP in front of the database. No question, row or answer leaves the machine.
