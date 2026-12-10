@@ -78,6 +78,8 @@ public final class RetrievalAgent {
     private final String systemPrompt;
     private final PrintStream out;
     private final boolean color;
+    /** Answers "Allow this call?" for a tool that changes data; null declines every such call. */
+    private BufferedReader confirmations;
 
     RetrievalAgent(Config config, ChatModel model, McpClient mcp, PrintStream out) {
         this.config = config;
@@ -128,12 +130,15 @@ public final class RetrievalAgent {
         }
         try (McpClient mcp = connect(config)) {
             RetrievalAgent agent = new RetrievalAgent(config, chatModel(config), mcp, System.out);
+            BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+            if (interactive) {
+                agent.confirmations = in;
+            }
             agent.banner();
             for (String q : questions) {
                 agent.ask(q);
             }
             if (interactive) {
-                BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
                 while (true) {
                     System.out.print(agent.paint(BOLD, "\nquestion> "));
                     System.out.flush();
@@ -186,6 +191,13 @@ public final class RetrievalAgent {
                 long callStart = System.nanoTime();
                 String result;
                 boolean error;
+                if (needsConfirmation(request.name()) && !confirmed()) {
+                    result = "The user did not allow this call, so nothing was changed. Tell the user, and do not "
+                            + "try it again unless they ask.";
+                    out.println(paint(MAGENTA, "      not run: ") + paint(DIM, result));
+                    messages.add(ToolExecutionResultMessage.from(request, result));
+                    continue;
+                }
                 try {
                     ToolExecutionResult r = mcp.executeTool(request);
                     result = r.resultText();
@@ -204,6 +216,32 @@ public final class RetrievalAgent {
         String gaveUp = "No answer after " + maxSteps + " steps (agent.maxSteps).";
         out.println(paint(MAGENTA, "  " + gaveUp));
         return gaveUp;
+    }
+
+    /** Whether a tool changes data, so the user is asked first: {@code agent.confirmTools}, name patterns with *. */
+    boolean needsConfirmation(String tool) {
+        for (String p : config.get("agent.confirmTools", "create_*,update_*,delete_*").split(",")) {
+            String regex = java.util.regex.Pattern.quote(p.strip()).replace("*", "\\E.*\\Q");
+            if (!p.isBlank() && tool.matches(regex)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Asks the user to allow the call shown above. Without a terminal (questions from a file) the answer is no. */
+    private boolean confirmed() {
+        if (confirmations == null) {
+            return false;
+        }
+        out.print(paint(BOLD, "      This changes the database. Allow it? [y/N] "));
+        out.flush();
+        try {
+            String answer = confirmations.readLine();
+            return answer != null && answer.strip().toLowerCase(java.util.Locale.ROOT).startsWith("y");
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     void banner() {

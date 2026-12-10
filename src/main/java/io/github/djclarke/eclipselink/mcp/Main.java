@@ -134,6 +134,7 @@ public final class Main {
             }
             model = ModelRuntime.start(definition, driversDir, transportType);
             tools = new ToolService(model, false, writes);
+            tools.warnings().forEach(w -> System.err.println("WARNING: " + w));
         } catch (DefinitionException e) {
             System.err.println("Invalid server definition: " + e.getMessage());
             System.exit(1);
@@ -171,6 +172,9 @@ public final class Main {
                     ? "off (--writes none): " + String.join("; ", writable) : String.join("; ", writable)));
             out.println("  pool:     " + pool(model));
             out.println("  metrics:  " + metrics(definition));
+            var history = io.github.djclarke.eclipselink.mcp.audit.RowHistory.tables(model.entities().values());
+            out.println("  history:  " + (history.isEmpty() ? "none" : String.join(", ", history.entrySet().stream()
+                    .map(h -> h.getKey() + " -> " + h.getValue()).toList())));
             out.println("  tools:    " + String.join(", ", tools.tools().stream().map(ToolService.Tool::name).toList()));
             if (http != null) {
                 out.println("  http:     " + http.publicUrl() + " (bind " + http.host() + ":" + http.port() + ")");

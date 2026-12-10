@@ -43,6 +43,7 @@ import org.eclipse.persistence.jpa.JpaHelper;
 import org.eclipse.persistence.jpa.PersistenceProvider;
 import org.eclipse.persistence.sessions.server.Server;
 
+import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
@@ -150,6 +151,8 @@ public final class ModelRuntime implements AutoCloseable {
         // EclipseLink would log a stack trace to stderr. It is set to WARNING once the model is up.
         props.put(PersistenceUnitProperties.LOGGING_LEVEL, "OFF");
         props.put(PersistenceUnitProperties.LOGGING_EXCEPTIONS, "false");
+        // Row history (mcp.history) is not in ORM XML: its policies are set on the descriptors before login.
+        props.put(PersistenceUnitProperties.SESSION_CUSTOMIZER, RowHistory.customizer());
 
         Path root = definition.directory();
         String mappingFile = root.relativize(definition.mappingsFile()).toString().replace('\\', '/');

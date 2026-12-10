@@ -52,7 +52,7 @@ Other ways to run it:
 
 ```sh
 samples/retrieval-agent/demo.sh "How many orders did Salish Sea Marine place in August?"   # one question
-samples/retrieval-agent/demo.sh -i                                  # type questions; empty line to stop
+samples/retrieval-agent/demo.sh -i                                  # type questions (and add or rename customers); empty line to stop
 samples/retrieval-agent/demo.sh --set llm.model=llama3.1:8b --prompts samples/retrieval-agent/prompts.txt
 ```
 
@@ -281,9 +281,20 @@ java -jar $JAR call --definition definition update_customer \
   '{"id":3,"name":"Rideau Office Supply Ltd.","expected":{"name":"Rideau Office"}}'      # CONFLICT
 ```
 
-Who may write is up to each caller: the scripted demo passes `--writes none` (`mcp.args` in
-[agent.properties](agent.properties)), so its agent sees only the read tools; the Theia chat gets both write
-tools, and asks you before each call.
+Who may write is up to each caller. The scripted questions run with `--writes none` (`mcp.args` in
+[agent.properties](agent.properties)), so that agent sees only the read tools. `demo.sh -i` gives the agent both
+write tools, and it asks you before each call (`agent.confirmTools`):
+
+```text
+question> Rename Rideau Office Supply to Rideau Office Supply Ltd.
+  [1] model -> tool call (2.1s): query_customers {"nameLike":"%Rideau%"}
+  ...
+  [2] model -> tool call (1.8s): update_customer {"id":3,"name":"Rideau Office Supply Ltd.","expected":{"name":"Rideau Office Supply"}}
+      This changes the database. Allow it? [y/N]
+```
+
+The Theia chat gets both write tools too and also asks first. After pulling this change, run `theia/setup.sh`
+again and restart the `orders` server so Theia picks up the new tools and account.
 
 ## Using another model or endpoint
 

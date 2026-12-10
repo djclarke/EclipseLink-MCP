@@ -180,7 +180,18 @@ logged (the stricter of the two options).
 Why: one local transaction keeps the change and its record consistent without XA, and names-only records keep
 sensitive values out of the audit trail.
 
-Row history through `HistoryPolicy` is still proposed ([S13](open-questions.md#s13-row-history)).
+*Decided 2026-12-10; built.* Row history is kept by EclipseLink's `HistoryPolicy`, turned on per entity with the
+descriptor property `mcp.history` (`edit history`), which names the history table (any schema of the same database).
+The runtime applies the policy before login, since history is not expressible in ORM XML. Each history row holds
+the mapped columns plus `row_start` and `row_end`, written in the same transaction as the change; the times are the
+database's clock, read on the write's connection, so several stateless instances agree on the order of changes. An
+entity locked through another needs history on the lock holder too. Startup fails while a history table or column is
+missing and prints the DDL and grants for the DBA, including a first version of every existing row. The Chinook
+sample keeps history for every entity agents change. Two parts are proposed and await confirmation:
+[S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history).
+
+Why: `HistoryPolicy` is EclipseLink's own, so the same tables later serve as-of reads (`AsOfClause`) on the same
+connection, and values stay in the database under its grants, which keeps change records to attribute names.
 
 ## Project
 

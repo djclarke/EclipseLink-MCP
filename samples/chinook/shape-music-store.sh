@@ -78,3 +78,13 @@ edit describe Playlist "A named list of tracks"
 edit describe Playlist.tracks "The tracks on the playlist"
 edit describe PlaylistTrack "A track on a playlist"
 edit describe PlaylistTrack.addedAt "When the track was added (empty for the original playlists)"
+
+# Evidence for audits: what change records and audit lines may show, and every version of each row agents change,
+# kept in the audit schema (db/chinook-mcp-*.sql creates the tables). Confidential attributes stay out of both.
+edit audit Customer.phone confidential
+edit audit Customer.email confidential
+edit audit Track.unitPrice values
+for e in Artist:artist Album:album Track:track Customer:customer Invoice:invoice InvoiceLine:invoice_line \
+         Playlist:playlist PlaylistTrack:playlist_track; do
+  edit history "${e%%:*}" "audit.${e##*:}_hist"
+done
