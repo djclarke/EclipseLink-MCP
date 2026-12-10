@@ -753,8 +753,9 @@ public final class NamedWrite {
             }
         } else if (lock.changedAttributes()) {
             if (action == Action.UPDATE) {
-                sb.append(" Pass 'expected': for each attribute you set, the value you read before deciding to change "
-                        + "it (null if it was empty). The change is refused if someone has changed those attributes "
+                sb.append(" Pass 'expected': for each attribute you set, its current value as you read it before "
+                        + "deciding to change it, not the new value (null if it was empty). If you have not read it, "
+                        + "read it first. The change is refused if someone has changed those attributes "
                         + "since; changes to other attributes are not checked.");
             } else if (action == Action.DELETE) {
                 sb.append(" Pass 'expected': the value you read of every attribute (")
@@ -811,8 +812,7 @@ public final class NamedWrite {
                 required.add(k);
             }
         } else {
-            props.put("id", Map.of("description", "Key of the " + root.getAlias()
-                    + ": a value, or an object of key attributes"));
+            props.put("id", Mappings.keySchema(root, "Key of the " + root.getAlias()));
             required.add("id");
         }
         if (!expectedInputs.isEmpty()) {
@@ -827,7 +827,7 @@ public final class NamedWrite {
             Map<String, Object> s = new LinkedHashMap<>();
             s.put("type", "object");
             s.put("description", action == Action.UPDATE
-                    ? "For each attribute you set, the value you read before changing it (null if it was empty)"
+                    ? "For each attribute you set, its current value as you read it, not the new value (null if it was empty)"
                     : "The value you read of every attribute");
             s.put("properties", values);
             if (action == Action.DELETE) {

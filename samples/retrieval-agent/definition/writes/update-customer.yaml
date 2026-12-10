@@ -12,7 +12,7 @@
 
 name: update_customer
 title: Rename a customer
-description: "Change a customer's name. Read the customer first (find_entity or query_customers) and pass the name you read as expected.name, so the change is refused if someone renamed the customer in the meantime."
+description: "Change a customer's name. First read the customer (find_entity or query_customers). Then pass id (the number), name (the new name) and expected.name (the current name you read, not the new one), so the change is refused if someone renamed the customer in the meantime. Example: {\"id\": 3, \"name\": \"Rideau Office Supply Ltd.\", \"expected\": {\"name\": \"Rideau Office Supply\"}}"
 action: update
 root: Customer
 set:
