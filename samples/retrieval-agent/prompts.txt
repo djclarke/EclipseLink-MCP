@@ -1,0 +1,5 @@
+# The example questions demo.sh asks, one per line. Lines starting with # are skipped.
+Which customers had late orders last month?
+What were the top three product categories by revenue in Q3?
+Show me open orders for customers in the Ontario region.
+Which suppliers delivered late?

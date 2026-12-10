@@ -10,6 +10,7 @@ Docker image, the image carries the sample's notice.
 |---|---|---|---|
 | [adventureworks](adventureworks) | Microsoft's AdventureWorks OLTP data; Lorin Thwaits' AdventureWorks for Postgres port; the `postgres:17` base image | MIT; MIT; PostgreSQL License | [adventureworks/db/NOTICE.md](adventureworks/db/NOTICE.md), also in the image at `/usr/share/doc/adventureworks/NOTICE.md` |
 | [chinook](chinook) | Luis Rocha's Chinook database 1.4.5 | MIT | [chinook/db/NOTICE.md](chinook/db/NOTICE.md) |
+| [retrieval-agent](retrieval-agent) | The Qwen3 8B model, pulled through Ollama by `demo.sh`; LangChain4j and its dependencies, fetched by Maven into the agent's JAR | Apache-2.0; Apache-2.0 and others | [retrieval-agent/NOTICE.md](retrieval-agent/NOTICE.md) |
 | sales-db, sales-db-generated, order-desk | None: the H2 database is built from this repository's own script | | |
 
 Each sample's README also has a *Sources and licences* table, which lists what a sample only links to or
