@@ -13,7 +13,7 @@
     "mcp_orders_query_customers": "always_allow"
   },
   "ai-features.reasoning.defaults": [
-    { "scope": { "modelId": "ollama/@MODEL@" }, "reasoning": { "level": "off" } }
+    { "scope": { "modelId": "ollama/@MODEL@" }, "reasoning": { "level": "minimal" } }
   ],
   "ai-features.ollama.ollamaHost": "@OLLAMA_HOST@",
   "ai-features.ollama.ollamaModels": ["@MODEL@"],

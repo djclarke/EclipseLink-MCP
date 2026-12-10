@@ -238,7 +238,7 @@ EclipseLink MCP server, so nothing leaves the machine here either.
 
 Why the agent carries the server's instructions: the Theia IDE does not pass an MCP server's instructions to the
 model (as of 1.77), so `setup.sh` copies them from the descriptor into the agent's prompt. The definition stays
-the one place they are written. Qwen3's thinking is off in these settings (`ai-features.reasoning.defaults`, level `off`), which keeps the chat to the tool calls and the answer and makes it faster. To see the model reason, choose a reasoning level in the chat's model selector, or set the level to `auto`.
+the one place they are written. These settings set the reasoning level to `minimal` (`ai-features.reasoning.defaults`). For Ollama, Theia passes graded effort only to gpt-oss models: for Qwen3 any level but `off` turns thinking fully on. Set the level to `off`, or choose *Off* in the chat's model selector, to hide the thinking text and answer faster.
 
 Don't run `demo.sh` while Theia has the server running: it recreates the database under it. Stop the `orders`
 server first, or restart it afterwards.
