@@ -34,5 +34,11 @@ RUN initdb --username=postgres --auth-local=trust --auth-host=scram-sha-256 -D "
  && echo "listen_addresses = '*'" >> "$PGDATA/postgresql.conf"
 
 FROM postgres:17
+LABEL org.opencontainers.image.title="EclipseLink MCP AdventureWorks sample database" \
+      org.opencontainers.image.description="PostgreSQL 17 with Microsoft's AdventureWorks OLTP data, loaded by the AdventureWorks-for-Postgres port" \
+      org.opencontainers.image.source="https://github.com/djclarke/eclipselink-mcp/tree/main/samples/adventureworks" \
+      org.opencontainers.image.licenses="MIT AND (EPL-2.0 OR BSD-3-Clause)"
 ENV PGDATA=/var/lib/postgresql/adventureworks
+# The data is MIT-licensed; its notices travel with it (the base image's own notices are under /usr/share/doc).
+COPY NOTICE.md /usr/share/doc/adventureworks/NOTICE.md
 COPY --from=load --chown=postgres:postgres /var/lib/postgresql/adventureworks /var/lib/postgresql/adventureworks

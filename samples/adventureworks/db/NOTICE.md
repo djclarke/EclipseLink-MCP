@@ -1,7 +1,9 @@
 # Third-party notices: AdventureWorks sample database
 
 This folder contains no third-party files. `install.sh` downloads them when the database is built, and the
-image built from `Dockerfile` contains the data they produce. Both are under the MIT License:
+image built from `Dockerfile` contains the data they produce. Both are under the MIT License. The image carries
+this file at `/usr/share/doc/adventureworks/NOTICE.md`, and its base image, the official `postgres:17`, carries the
+notices for PostgreSQL (PostgreSQL License) and its Debian packages under `/usr/share/doc`.
 
 - **AdventureWorks OLTP data** (CSV files), from Microsoft's
   [sql-server-samples](https://github.com/microsoft/sql-server-samples) repository,
