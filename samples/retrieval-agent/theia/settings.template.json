@@ -14,6 +14,9 @@
     "mcp_orders_create_customer": "confirm",
     "mcp_orders_update_customer": "confirm"
   },
+  "ai-features.reasoning.defaults": [
+    { "scope": { "modelId": "ollama/@MODEL@" }, "reasoning": { "level": "minimal" } }
+  ],
   "ai-features.ollama.ollamaHost": "@OLLAMA_HOST@",
   "ai-features.ollama.ollamaModels": ["@MODEL@"],
   "ai-features.modelSettings.requestSettings": [
