@@ -1,6 +1,10 @@
 # EclipseLink MCP
 
 ![Status: incubator](https://img.shields.io/badge/status-incubator-orange)
+[![Documentation](https://img.shields.io/badge/docs-1.0--draft-blue)](https://djclarke.github.io/EclipseLink-MCP/)
+
+**Documentation: <https://djclarke.github.io/EclipseLink-MCP/>**. The user guide, published per version
+(source in [docs/](docs/README.md)).
 
 > **Incubator project.** EclipseLink MCP is an experimental, incubating effort, not a released or supported
 > product. The server definition format, tool names, JSON shapes and command line may change without notice,
