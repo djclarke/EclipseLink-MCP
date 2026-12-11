@@ -30,6 +30,7 @@ compatibility guarantees yet. Feedback and experiments are welcome.
 
 Current state, a POC: a working MCP server over stdio, read-only by default, with opt-in named write operations that use optimistic locking. See:
 
+- [docs/entity-kinds.md](docs/entity-kinds.md) for the user guide to entity kinds: what is cached, what is read live and what agents may change
 - [docs/requirements.md](docs/requirements.md) for goals, scope and functional/security requirements
 - [docs/server-definition.md](docs/server-definition.md) for the server definition: packaging, hosting and the full MCP surface (tools, resources, prompts)
 - [docs/decisions.md](docs/decisions.md) for design decisions made, with dates and reasons
@@ -111,7 +112,7 @@ It never scans a whole database unless asked (`--include '*'`). Tables come from
 
 ### Refine it, with or without the skill
 
-`edit` makes validated model changes (rename, remove, unlink, describe, and `set-kind`, which says who changes an entity's rows: `reference` data is cached, `external` data, the default, is read from the database on every call, and only `writable` entities can have write tools), and `call` prints the JSON a tool returns:
+`edit` makes validated model changes (rename, remove, unlink, describe, and `set-kind`, which says who changes an entity's rows: `reference` data is cached, `external` data, the default, is read from the database on every call, and only `writable` entities can have write tools; see [entity kinds](docs/entity-kinds.md)), and `call` prints the JSON a tool returns:
 
 ```sh
 java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar edit --definition /tmp/sales-gen rename-entity Orders Order

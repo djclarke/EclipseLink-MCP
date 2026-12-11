@@ -84,7 +84,7 @@ Do the model edits before writing reports and queries. A report that uses an att
 
 ## 5. Entity kinds and tenancy
 
-With the model simplified, go through the entities **one at a time** and settle two things with the user. Both decide what the server may cache (spec 2.8 and 2.9). Ask in the user's terms, not EclipseLink's.
+With the model simplified, go through the entities **one at a time** and settle two things with the user. Both decide what the server may cache (spec 2.8 and 2.9). Ask in the user's terms, not EclipseLink's. If the user wants to read more, point them to the user guide, `docs/entity-kinds.md`.
 
 `set-kind` is built. `multitenant` and the descriptor's `tenancy` are specified but not built yet (roadmap K3). If `edit` reports an unknown operation, record the user's answers in the definition's `README.md` under "Entity kinds and tenancy", tell the user they take effect once the runtime supports them, and carry on: until then every entity is shared.
 
