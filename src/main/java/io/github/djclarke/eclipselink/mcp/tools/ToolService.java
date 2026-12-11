@@ -56,6 +56,7 @@ import io.github.djclarke.eclipselink.mcp.definition.QueryDefinition;
 import io.github.djclarke.eclipselink.mcp.definition.ReportDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
+import io.github.djclarke.eclipselink.mcp.query.AsOf;
 import io.github.djclarke.eclipselink.mcp.query.AttributePath;
 import io.github.djclarke.eclipselink.mcp.query.Cursors;
 import io.github.djclarke.eclipselink.mcp.query.EntityHistory;
@@ -173,6 +174,11 @@ public final class ToolService {
                     "Attributes, types, key, relationships and the JSON Schema of one entity.",
                     schema(Map.of("entity", entityParam()), List.of("entity")), this::describeEntity));
         }
+        Map<String, String> history = RowHistory.tables(model.entities().values());
+        Map<String, Object> asOfParam = history.isEmpty() ? null : Map.of("type", "string", "format", "date-time",
+                "description", "Read the data as it was at this time (ISO-8601 with an offset, such as "
+                        + "2026-12-10T14:30:00Z), from row history. Only entities that keep history: "
+                        + String.join(", ", history.keySet()) + "; paths into other entities are refused");
         if (enabled.find_entity()) {
             add(new Tool("find_entity", "Find an entity by key",
                     "Fetch one entity by primary key. Optionally choose attributes with 'select' (paths such as "
@@ -185,7 +191,8 @@ public final class ToolService {
                                     "description", "Levels of to-one relationships to nest (default 1)"),
                             "refresh", Map.of("type", "boolean",
                                     "description", "Read the entity and the related entities it returns from the "
-                                            + "database, never from a cache. Use after a CONFLICT (default false)")),
+                                            + "database, never from a cache. Use after a CONFLICT (default false)"),
+                            "asOf", asOfParam),
                             List.of("entity", "id")),
                     this::findEntity));
         }
@@ -205,11 +212,11 @@ public final class ToolService {
                                     "required", List.of("by"))),
                             "pageSize", Map.of("type", "integer", "minimum", 1, "maximum", limits.maxPageSize()),
                             "cursor", Map.of("type", "string", "description", "nextCursor from a previous page"),
-                            "count", Map.of("type", "boolean", "description", "Also return the total match count")),
+                            "count", Map.of("type", "boolean", "description", "Also return the total match count"),
+                            "asOf", asOfParam),
                             List.of("entity")),
                     this::queryEntities));
         }
-        Map<String, String> history = RowHistory.tables(model.entities().values());
         if (enabled.find_entity() && !history.isEmpty()) {
             // Row history is part of reading a row: offered with find_entity, for entities that keep it (spec 2.10).
             add(new Tool("entity_history", "History of an entity",
@@ -618,29 +625,41 @@ public final class ToolService {
         }
         int depth = intArg(args, "depth", Math.min(1, limits.maxDepth()), 0, limits.maxDepth());
         EntityJson.Selection selection = EntityJson.Selection.parse(d, stringList(args.get("select"), "select"));
+        AsOf asOf = AsOf.parse(args.get("asOf"));
+        EntityJson.View view = asOf != null ? asOf : EntityJson.View.CURRENT;
+        if (asOf != null) {
+            asOf.requireHistory(d);
+            checkPaths(asOf, d, selection);
+        }
 
         ExpressionBuilder eb = new ExpressionBuilder();
         Expression where = Mappings.keyExpression(d, eb, id);
         ReadAllQuery q = new ReadAllQuery(d.getJavaClass(), eb);
         q.setSelectionCriteria(where);
         q.setIsReadOnly(true);
-        if (Boolean.TRUE.equals(args.get("refresh"))) {
+        // An as-of read always reads the database, on a session of its own, so 'refresh' has nothing to add.
+        if (asOf == null && Boolean.TRUE.equals(args.get("refresh"))) {
             // After a CONFLICT the agent must see the database's state: refresh the entity and, through the
             // cascade, the related entities the load graph brings in, whatever caching is configured.
             q.refreshIdentityMapResult();
             q.cascadeAllParts();
         }
-        LoadGraph.of(d, selection != null ? selection.paths() : LoadGraph.toOnePaths(d, depth))
-                .applyTo(q, eb, limits.maxPageSize());
+        LoadGraph graph = LoadGraph.of(d, selection != null ? selection.paths() : LoadGraph.toOnePaths(d, depth, view));
+        graph.applyTo(q, eb, limits.maxPageSize());
         EntityManager em = model.createEntityManager();
         try {
-            List<?> found = JpaHelper.createQuery(q, em).setMaxResults(1).getResultList();
+            List<?> found = read(em, q, asOf, d, graph, 0, 1);
             if (found.isEmpty()) {
-                throw new ToolException(ToolException.Code.NOT_FOUND, d.getAlias() + " " + id + " not found");
+                throw new ToolException(ToolException.Code.NOT_FOUND, d.getAlias() + " " + id
+                        + (asOf == null ? " not found" : " did not exist at " + asOf.text()));
             }
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("entity", d.getAlias());
-            out.put("item", json.render((DynamicEntity) found.get(0), d, selection, depth));
+            if (asOf != null) {
+                out.put("asOf", asOf.text());
+            }
+            out.put("item", json.render((DynamicEntity) found.get(0), d, selection, depth, view));
+            putNotKept(out, asOf, d, graph);
             return checkSize(out);
         } finally {
             em.close();
@@ -664,10 +683,19 @@ public final class ToolService {
         int pageSize = intArg(args, "pageSize", limits.defaultPageSize(), 1, limits.maxPageSize());
         int offset = Cursors.decode(args.get("cursor"));
         EntityJson.Selection selection = EntityJson.Selection.parse(d, stringList(args.get("select"), "select"));
+        AsOf asOf = AsOf.parse(args.get("asOf"));
+        EntityJson.View view = asOf != null ? asOf : EntityJson.View.CURRENT;
+        if (asOf != null) {
+            asOf.requireHistory(d);
+            checkPaths(asOf, d, selection);
+        }
 
         ExpressionBuilder eb = new ExpressionBuilder();
         List<AttributePath> used = new ArrayList<>();
         Expression where = Filters.toExpression(args.get("filter"), d, eb, Set.of(), null, used);
+        if (asOf != null) {
+            used.forEach(p -> asOf.checkPath(d, p));
+        }
 
         ReadAllQuery q = new ReadAllQuery(d.getJavaClass(), eb);
         if (where != null) {
@@ -691,6 +719,9 @@ public final class ToolService {
                     throw new ToolException(ToolException.Code.INVALID_PARAMETER,
                             "orderBy '" + by + "' must be a basic attribute, not through a to-many relationship");
                 }
+                if (asOf != null) {
+                    asOf.checkPath(d, p);
+                }
                 Expression e = p.toExpression(eb, Set.of());
                 q.addOrdering("desc".equalsIgnoreCase(String.valueOf(m.get("dir"))) ? e.descending() : e.ascending());
             }
@@ -699,26 +730,28 @@ public final class ToolService {
             q.addOrdering(eb.get(key).ascending()); // stable paging
         }
         q.setIsReadOnly(true);
-        if (selection != null) {
-            LoadGraph.of(d, selection.paths()).applyTo(q, eb, pageSize + 1);
-        }
+        LoadGraph graph = LoadGraph.of(d, selection != null ? selection.paths() : List.of());
+        graph.applyTo(q, eb, pageSize + 1);
 
         EntityManager em = model.createEntityManager();
         try {
-            List<?> found = JpaHelper.createQuery(q, em).setFirstResult(offset).setMaxResults(pageSize + 1)
-                    .getResultList();
+            List<?> found = read(em, q, asOf, d, graph, offset, pageSize + 1);
             List<Object> items = new ArrayList<>();
             for (int i = 0; i < Math.min(pageSize, found.size()); i++) {
-                items.add(json.render((DynamicEntity) found.get(i), d, selection, 0));
+                items.add(json.render((DynamicEntity) found.get(i), d, selection, 0, view));
             }
             Map<String, Object> out = new LinkedHashMap<>();
             out.put("entity", d.getAlias());
+            if (asOf != null) {
+                out.put("asOf", asOf.text());
+            }
             out.put("items", items);
+            putNotKept(out, asOf, d, graph);
             if (found.size() > pageSize) {
                 out.put("nextCursor", Cursors.encode(offset + pageSize));
             }
             if (Boolean.TRUE.equals(args.get("count"))) {
-                out.put("count", count(d, args.get("filter"), em));
+                out.put("count", count(d, args.get("filter"), em, asOf));
             }
             return checkSize(out);
         } finally {
@@ -726,7 +759,39 @@ public final class ToolService {
         }
     }
 
-    private Object count(ClassDescriptor d, Object filter, EntityManager em) {
+    /**
+     * Runs an entity read: through JPA for the current state, or on a historical session for an as-of read, with
+     * a fetch group that leaves out what history does not keep.
+     */
+    private static List<?> read(EntityManager em, ReadAllQuery q, AsOf asOf, ClassDescriptor d, LoadGraph graph,
+                                int offset, int max) {
+        if (asOf == null) {
+            return JpaHelper.createQuery(q, em).setFirstResult(offset).setMaxResults(max).getResultList();
+        }
+        q.setFetchGroup(asOf.fetchGroup(d, graph.relationships()));
+        q.setFirstResult(offset);
+        q.setMaxRows(offset + max);
+        return (List<?>) asOf.execute(em, q);
+    }
+
+    private static void checkPaths(AsOf asOf, ClassDescriptor d, EntityJson.Selection selection) {
+        if (selection != null) {
+            for (String p : selection.paths()) {
+                asOf.checkPath(d, AttributePath.resolve(d, p));
+            }
+        }
+    }
+
+    private static void putNotKept(Map<String, Object> out, AsOf asOf, ClassDescriptor d, LoadGraph graph) {
+        if (asOf != null) {
+            Map<String, List<String>> notKept = AsOf.notKept(d, graph.relationships());
+            if (!notKept.isEmpty()) {
+                out.put("notKept", notKept);
+            }
+        }
+    }
+
+    private Object count(ClassDescriptor d, Object filter, EntityManager em, AsOf asOf) {
         ExpressionBuilder cb = new ExpressionBuilder();
         List<AttributePath> used = new ArrayList<>();
         Expression where = Filters.toExpression(filter, d, cb, Set.of(), null, used);
@@ -737,7 +802,13 @@ public final class ToolService {
         if (where != null) {
             count.setSelectionCriteria(where);
         }
-        Object total = JpaHelper.createQuery(count, em).getSingleResult();
+        Object total;
+        if (asOf == null) {
+            total = JpaHelper.createQuery(count, em).getSingleResult();
+        } else {
+            count.setShouldReturnSingleValue(true);
+            total = asOf.execute(em, count);
+        }
         return total instanceof ReportQueryResult r ? r.getResults().get(0)
                 : total instanceof Object[] a ? a[0] : total;
     }
@@ -821,7 +892,9 @@ public final class ToolService {
     private static Map<String, Object> ordered(Object... keyValues) {
         Map<String, Object> m = new LinkedHashMap<>();
         for (int i = 0; i < keyValues.length; i += 2) {
-            m.put((String) keyValues[i], keyValues[i + 1]);
+            if (keyValues[i + 1] != null) { // an optional property this server does not offer
+                m.put((String) keyValues[i], keyValues[i + 1]);
+            }
         }
         return m;
     }

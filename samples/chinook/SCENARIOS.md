@@ -16,6 +16,7 @@ yours.
 | 4 | ["I was charged twice"](#4-customer-support-i-was-charged-twice) | Customer support | Read paths across invoices, lines, tracks and albums; data the agent must not change |
 | 5 | [Support team review](#5-sales-manager-support-team-review) | Sales manager | Reports across a self-referencing relationship |
 | 6 | [When did this price change?](#6-catalog-manager-when-did-this-price-change) | Catalog manager | Row history through `entity_history`: every version, with when it changed |
+| 7 | [What did the album look like then?](#7-catalog-manager-what-did-the-album-look-like-then) | Catalog manager | As-of reads: `find_entity` and `query_entities` with `asOf` |
 
 ## 1. Curate a road trip playlist
 
@@ -170,6 +171,30 @@ they were sold at."* The times are from our run; yours will be when you made the
 - **Confidential data stays out.** `entity_history` on a customer lists `email` and `phone` under `notKept`:
   history never stored them.
 
+## 7. Catalog manager: what did the album look like then?
+
+Set-up: scenario 6, so track 1 was repriced from 0.99 to 1.29.
+
+**Prompt.** *"Just before that price change, which tracks on that album cost more than a dollar, and what was the
+album called?"*
+
+| Step | Tool | Arguments | What comes back |
+|---|---|---|---|
+| 1 | `entity_history` | Track, `id` 1 | Version 2 began at 19:38:32 UTC |
+| 2 | `query_entities` | Track, `album.id` eq 1 and `unitPrice` gt "1.00", select `name`, `unitPrice`, `album.title`, `count`, `asOf` one second before | No tracks, count 0 |
+| 3 | `find_entity` | Track, `id` 1, `asOf` the same time | 0.99, version 1, with the album as it was then |
+
+**Outcome.** *"None: every track on 'For Those About To Rock We Salute You' was 0.99 until 19:38 UTC today. Track 1
+is the only one that has gone up since."*
+
+**What it shows.**
+
+- **The same tools, at another time.** `asOf` reads every entity in the answer as of one time, on an EclipseLink
+  historical session, so the album nested in step 3 is the album as it was then, not as it is now.
+- **No mixing of times.** Genre and MediaType keep no history, so they come back as their key, and a path through
+  them (`genre.name`) is refused rather than answered with today's data.
+- **Confidential data stays out here too.** A customer read as of a time lists `email` and `phone` under `notKept`.
+
 ## Run them yourself
 
 With the database set up and the server built (see the [README](README.md#run-it)), every step above is one
@@ -210,6 +235,10 @@ call report_sales_by_support_rep '{"fromDate":"2025-01-01T00:00:00","toDate":"20
 # 6. When did this price change?
 call --commit update_track '{"id":1,"version":1,"unitPrice":"1.29"}'
 call entity_history '{"entity":"Track","id":1}'
+
+# 7. What did the album look like then? (use a time just before version 2's rowStart)
+call query_entities '{"entity":"Track","filter":{"and":[{"path":"album.id","op":"eq","value":1},{"path":"unitPrice","op":"gt","value":"1.00"}]},"select":["name","unitPrice","album.title"],"count":true,"asOf":"2026-12-10T19:38:31Z"}'
+call find_entity '{"entity":"Track","id":1,"asOf":"2026-12-10T19:38:31Z"}'
 ```
 
 The committed calls change the database: run `db/setup-postgresql.sh` again to start from the published data.

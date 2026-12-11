@@ -358,7 +358,7 @@ The runtime checks at startup that the table and its columns exist and can be re
 
 `edit history` does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (`CREATE TABLE ... AS SELECT ... WHERE 1 = 0`, for H2 and PostgreSQL), add the two times and a key of the entity's key plus `row_start`, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (`OrderLine` through `Order`) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column.
 
-Attributes marked `confidential` (`edit audit`) are left out of row history: their history table has no column for them, so their values exist only in the live row (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Key attributes are always kept. Agents read it with `entity_history` (4.3). *Later:* as-of reads (an `asOf` argument on read tools, EclipseLink `AsOfClause`), which is why row history must be reachable on the same connection.
+Attributes marked `confidential` (`edit audit`) are left out of row history: their history table has no column for them, so their values exist only in the live row (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Key attributes are always kept. Agents read it with `entity_history` (4.3), and read the data as it was at a time with `asOf` on `find_entity` and `query_entities` (4.3, *built 2026-12-10*), which is why row history must be reachable on the same connection.
 
 Row history records only changes made through EclipseLink, that is, through this server. When other applications also write the table (2.8), the skill points this out: a complete history then needs the database's own mechanism (triggers or temporal tables), and the change records still cover every change agents made.
 
@@ -621,6 +621,14 @@ Input:
 `id` is a scalar, or an object for composite keys. `select` is optional (default: all attributes, relationships to `depth`).
 Output: `{ "entity": "Order", "item": { ... } }`, or error `NOT_FOUND`.
 
+**As-of reads** (*built 2026-12-10*). `"asOf": "2026-12-10T14:30:00Z"` on `find_entity` or `query_entities` reads the version of each row that was current at that time from row history (2.10): the version whose `row_start` is at or before the time and whose `row_end` is after it, or open. The time is ISO-8601 with an offset (`Z` or `-05:00`); one without an offset is refused as ambiguous. The parameter is offered only when at least one entity keeps history, and its description names those entities.
+
+- The read runs on an EclipseLink historical session (`AsOfClause`), so the related entities it loads (batch reads of `select` paths and depth) are read as of the same time. It never uses or fills the shared cache, so `refresh` has nothing to add and is ignored.
+- Every entity the read reaches must keep history, since one without it can only be read as it is now. The root, and every relationship on a `select`, `filter` or `orderBy` path, must lead to entities with history, or the call fails with `INVALID_PARAMETER`. Default output nests (`depth`) only into entities with history; other to-one relationships are shown as their key, read from the history row.
+- Attributes history does not keep (`confidential`) are left out of the read with a fetch group and listed by entity in `notKept`: `"notKept": { "Customer": ["email", "phone"] }`. Naming one in a path is `INVALID_PARAMETER`.
+- The output adds `"asOf"`. A row that did not exist at the time is `NOT_FOUND`, as is any row before its history began (the first version's `row_start` is when history was set up).
+- `count` on `query_entities` counts as of the same time. Named queries and reports read the current data only (*later:* `asOf` for named queries whose graph keeps history).
+
 #### `query_entities`
 
 Input:
@@ -656,7 +664,7 @@ Output: every version of the row, oldest first:
   "notKept": ["email", "phone"] }
 ```
 
-Items have `find_entity`'s depth-0 shape and type contract (4.2.1); `rowEnd` is null for the current version and set on the last one of a deleted row. `notKept` lists the confidential attributes history does not store. Who made each change is not returned: it is in the change records, for auditors. A row with no history is `NOT_FOUND`; an entity without history is `INVALID_PARAMETER`.
+Items have `find_entity`'s depth-0 shape and type contract (4.2.1); to read related entities as they were at one version's time, pass its `rowStart` as `asOf` to `find_entity`; `rowEnd` is null for the current version and set on the last one of a deleted row. `notKept` lists the confidential attributes history does not store. Who made each change is not returned: it is in the change records, for auditors. A row with no history is `NOT_FOUND`; an entity without history is `INVALID_PARAMETER`.
 
 #### `report_<name>` (one per named report)
 
