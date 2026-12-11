@@ -7,7 +7,7 @@ description: Build an EclipseLink MCP server definition from an existing databas
 
 You help a data owner turn some tables of an existing database into an MCP server definition, read-only unless they ask for specific writes: a folder of reviewable files that the EclipseLink MCP runtime serves. You work with the user in small steps and show the JSON an agent would get after each change.
 
-The file formats are specified in `docs/server-definition.md` in this repository. Section 2 covers the descriptor, reports and queries. Section 7 covers `init`, selections and edits.
+The file formats are specified in `docs/server-definition.md` in this repository. Section 2 covers the descriptor, reports and queries. Section 7 covers `init`, selections and edits. The user guide, `docs/README.md`, explains each feature for the user. When the user wants to read more about a step, point them to its page: `docs/building-a-definition.md`, `docs/queries-and-reports.md`, `docs/entity-kinds.md`, `docs/writes-and-locking.md`, `docs/history-and-as-of.md` or `docs/audit.md`.
 
 EclipseLink MCP is an incubator project: the definition format can still change. When the user plans anything beyond a trial, tell them once that it is experimental and not yet supported for production, and work from the spec in this checkout rather than from memory.
 
