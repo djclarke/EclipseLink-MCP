@@ -94,8 +94,8 @@
         <table name="salesorderdetail" schema="sales"/>
         <property name="mcp.description" value="Individual products associated with a specific sales order. See SalesOrderHeader."/>
         <property name="mcp.lock-through" value="salesOrder"/>
-<property name="mcp.kind" value="writable"/>
-<attributes>
+        <property name="mcp.kind" value="writable"/>
+        <attributes>
             <id attribute-type="Integer" name="salesOrderDetailId"><column name="salesorderdetailid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key. One incremental unique number per product sold."/>
             </id>
@@ -131,6 +131,7 @@
     <entity access="VIRTUAL" class="Customer">
         <table name="customer" schema="sales"/>
         <property name="mcp.description" value="Current customer information. Also see the Person and Store tables."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="customerId"><column name="customerid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key."/>
@@ -153,6 +154,7 @@
     <entity access="VIRTUAL" class="Store">
         <table name="store" schema="sales"/>
         <property name="mcp.description" value="Customers (resellers) of Adventure Works products."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/>
                 <property name="mcp.description" value="Primary key. Foreign key to Customer.BusinessEntityID."/>
@@ -173,6 +175,7 @@
     <entity access="VIRTUAL" class="SalesPerson">
         <table name="salesperson" schema="sales"/>
         <property name="mcp.description" value="Sales representative current information."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/>
                 <property name="mcp.description" value="Primary key for SalesPerson records. Foreign key to Employee.BusinessEntityID"/>
@@ -203,6 +206,7 @@
     <entity access="VIRTUAL" class="SalesPersonQuotaHistory">
         <table name="salespersonquotahistory" schema="sales"/>
         <property name="mcp.description" value="Sales performance tracking."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/>
                 <property name="mcp.description" value="Sales person identification number. Foreign key to SalesPerson.BusinessEntityID."/>
@@ -222,6 +226,7 @@
     <entity access="VIRTUAL" class="SalesTerritory">
         <table name="salesterritory" schema="sales"/>
         <property name="mcp.description" value="Sales territory lookup table."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="territoryId"><column name="territoryid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for SalesTerritory records."/>
@@ -254,6 +259,8 @@
     <entity access="VIRTUAL" class="SpecialOffer">
         <table name="specialoffer" schema="sales"/>
         <property name="mcp.description" value="Sale discounts lookup table."/>
+        <property name="mcp.kind" value="reference"/>
+        <property name="mcp.cache-ttl" value="1h"/>
         <attributes>
             <id attribute-type="Integer" name="specialOfferId"><column name="specialofferid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for SpecialOffer records."/>
@@ -288,6 +295,7 @@
     <entity access="VIRTUAL" class="Product">
         <table name="product" schema="production"/>
         <property name="mcp.description" value="Products sold or used in the manfacturing of sold products."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="productId"><column name="productid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for Product records."/>
@@ -365,6 +373,7 @@
     <entity access="VIRTUAL" class="ProductSubcategory">
         <table name="productsubcategory" schema="production"/>
         <property name="mcp.description" value="Product subcategories. See ProductCategory table."/>
+        <property name="mcp.kind" value="reference"/>
         <attributes>
             <id attribute-type="Integer" name="productSubcategoryId"><column name="productsubcategoryid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for ProductSubcategory records."/>
@@ -375,13 +384,13 @@
             <many-to-one fetch="LAZY" name="productCategory" target-entity="adventureworks.ProductCategory">
                 <join-column name="productcategoryid" referenced-column-name="productcategoryid"/>
             </many-to-one>
-            <one-to-many attribute-type="java.util.List" mapped-by="productSubcategory" name="products" target-entity="adventureworks.Product"/>
         </attributes>
     </entity>
 
     <entity access="VIRTUAL" class="ProductCategory">
         <table name="productcategory" schema="production"/>
         <property name="mcp.description" value="High-level product categorization."/>
+        <property name="mcp.kind" value="reference"/>
         <attributes>
             <id attribute-type="Integer" name="productCategoryId"><column name="productcategoryid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for ProductCategory records."/>
@@ -396,6 +405,7 @@
     <entity access="VIRTUAL" class="ProductListPriceHistory">
         <table name="productlistpricehistory" schema="production"/>
         <property name="mcp.description" value="Changes in the list price of a product over time."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="productId"><column name="productid"/>
                 <property name="mcp.description" value="Product identification number. Foreign key to Product.ProductID"/>
@@ -418,6 +428,7 @@
     <entity access="VIRTUAL" class="ShipMethod">
         <table name="shipmethod" schema="purchasing"/>
         <property name="mcp.description" value="Shipping company lookup table."/>
+        <property name="mcp.kind" value="reference"/>
         <attributes>
             <id attribute-type="Integer" name="shipMethodId"><column name="shipmethodid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for ShipMethod records."/>
@@ -437,6 +448,7 @@
     <entity access="VIRTUAL" class="Person">
         <table name="person" schema="person"/>
         <property name="mcp.description" value="Human beings involved with AdventureWorks: employees, customer contacts, and vendor contacts."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/>
                 <property name="mcp.description" value="Primary key for Person records."/>
@@ -478,6 +490,7 @@
     <entity access="VIRTUAL" class="BusinessEntity">
         <table name="businessentity" schema="person"/>
         <property name="mcp.description" value="A person, store or vendor; its addresses are shared by all three"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for all customers, vendors, and employees."/>
@@ -493,6 +506,7 @@
     <entity access="VIRTUAL" class="BusinessEntityAddress">
         <table name="businessentityaddress" schema="person"/>
         <property name="mcp.description" value="Cross-reference table mapping customers, vendors, and employees to their addresses."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/>
                 <property name="mcp.description" value="Primary key. Foreign key to BusinessEntity.BusinessEntityID."/>
@@ -518,6 +532,7 @@
     <entity access="VIRTUAL" class="Address">
         <table name="address" schema="person"/>
         <property name="mcp.description" value="Street address information for customers, employees, and vendors."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="addressId"><column name="addressid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for Address records."/>
@@ -543,6 +558,7 @@
     <entity access="VIRTUAL" class="AddressType">
         <table name="addresstype" schema="person"/>
         <property name="mcp.description" value="Types of addresses stored in the Address table."/>
+        <property name="mcp.kind" value="reference"/>
         <attributes>
             <id attribute-type="Integer" name="addressTypeId"><column name="addresstypeid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for AddressType records."/>
@@ -556,6 +572,7 @@
     <entity access="VIRTUAL" class="StateProvince">
         <table name="stateprovince" schema="person"/>
         <property name="mcp.description" value="State and province lookup table."/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="stateProvinceId"><column name="stateprovinceid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for StateProvince records."/>

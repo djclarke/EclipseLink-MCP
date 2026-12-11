@@ -96,7 +96,7 @@ With the model simplified, go through the entities **one at a time** and settle 
 | Other applications or back-end systems change it, but agents should not | `external`: read-only, read from the database every call | `edit set-kind Product external` (the default; set it anyway so the choice is recorded) |
 | Agents should change it through this server | `writable`: settled in step 8 | Leave it until step 8, which sets it |
 
-When unsure, choose `external`: it is always correct, and `reference` is only faster. A `reference` entity can refer only to other `reference` entities; if `set-kind` is refused, it names the relationship, which is usually a reverse one-to-many to remove (`remove-attribute Product orderLines`).
+When unsure, choose `external`: it is always correct, and `reference` is only faster. A `reference` entity can refer only to other `reference` entities; if `set-kind` is refused, it names the relationship, which is usually a reverse one-to-many to remove (`remove-attribute Product orderLines`). Entities that refer to each other become `reference` together: `set-kind ProductCategory,ProductSubcategory reference`.
 
 **b. Does each row belong to one tenant?** Ask only if the database serves several customers, companies or organizations ("tenants") in the same tables or schemas. If it does, ask for each entity whether its rows belong to a tenant or are shared by all of them, and then how the database keeps tenants apart:
 

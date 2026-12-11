@@ -63,7 +63,7 @@ public final class EditCommand {
         out.println("  unset-version <Entity>             make the version a basic attribute again");
         out.println("  lock-through <Entity> <relationship>   lock writes through a to-one's version (\"\" removes it)");
         out.println("  lock-changed <Entity> [none]       lock writes by the attributes they change (no version column)");
-        out.println("  set-kind <Entity> reference|external|writable [--ttl 30m|1h|1d]   who changes its rows, and caching");
+        out.println("  set-kind <Entity>[,<Entity>...] reference|external|writable [--ttl 30m|1h|1d]   who changes its rows, and caching");
         out.println("The definition is validated against the database after the change; on failure nothing changes.");
     }
 
@@ -156,7 +156,11 @@ public final class EditCommand {
                 }
                 case "set-kind" -> {
                     arity(name, a, 2);
-                    editor.setKind(a.get(0), a.get(1), ttl);
+                    // Several entities change together, so entities that refer to each other (a category and
+                    // its subcategories) can become reference in one validated edit.
+                    for (String entity : a.get(0).split(",")) {
+                        editor.setKind(entity.strip(), a.get(1), ttl);
+                    }
                 }
                 case "lock-changed" -> {
                     if (a.size() == 2 && a.get(1).equals("none")) {

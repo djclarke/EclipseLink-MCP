@@ -282,9 +282,20 @@ To use your own PostgreSQL instead of Docker, see [step 3b](#3b-the-database-on-
 `selection.yaml` picks 20 of the 68 tables. [`shape.sh`](shape.sh) runs `init` over it, then the `edit`
 commands that turn the generated model into the definition's: it removes row timestamps,
 card details and reverse lists nobody navigates, renames entities and attributes back to AdventureWorks'
-own names (PostgreSQL folds unquoted names to lower case), locks order lines through their order, and adds
-descriptions. Each edit is checked against the database as it is made. The table and column comments in the
-database become the descriptions agents see.
+own names (PostgreSQL folds unquoted names to lower case), locks order lines through their order, adds
+descriptions and audit marks, and sets each entity's kind. Each edit is checked against the database as it is
+made. The table and column comments in the database become the descriptions agents see.
+
+Entity kinds (spec 2.8) say who changes each table, and so what the server may cache:
+
+| Kind | Entities | Why |
+|---|---|---|
+| `reference`: read only, shared cache | ProductCategory, ProductSubcategory, ShipMethod, AddressType; SpecialOffer for an hour | The catalogue and lookup tables change only with a release. Marketing adds offers now and then |
+| `external`: read only, read every call | Product, ProductListPriceHistory, Customer, Store, SalesPerson, SalesPersonQuotaHistory, SalesTerritory, Person, BusinessEntity, BusinessEntityAddress, Address, StateProvince | Prices, people and stores change during the day, and a territory's sales totals change with every order (so its provinces cannot be cached either) |
+| `writable`: never cached | SalesOrderHeader, SalesOrderDetail, EmailAddress | What the write operations change |
+
+A cached entity may refer only to cached ones, so `shape.sh` drops a subcategory's list of products, and makes a
+category and its subcategories `reference` in one edit.
 
 To change the model, change `shape.sh` and run it with the database up:
 `samples/adventureworks/shape.sh samples/adventureworks/drivers`. It rewrites
