@@ -13,6 +13,7 @@
 package io.github.djclarke.eclipselink.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayOutputStream;
@@ -122,6 +123,10 @@ class EditCommandTest {
                 root: Customer
                 set: { name: { required: true } }
                 """);
+        // A generated entity is external (read only) until it is made writable, so even a dry run is refused.
+        assertEquals(1, call("rename_customer", "{\"id\": 1, \"version\": 1, \"name\": \"Acme\"}"));
+        assertTrue(out.contains("Customer is external") && out.contains("edit set-kind Customer writable"), out);
+        assertEquals(0, edit("set-kind", "Customer", "writable"), err);
         // Writes are not enabled, but a dry run can preview the operation. The generated definition connects as
         // the read-only account, so the database refuses the change and nothing is written either way.
         assertEquals(1, call("rename_customer", "{\"id\": 1, \"version\": 1, \"name\": \"Acme\"}"));
@@ -130,6 +135,31 @@ class EditCommandTest {
         assertTrue(out.contains("does not allow update on Customer"), out);
         assertEquals(1, call("rename_customer", "{\"id\": 1, \"version\": 7, \"name\": \"Acme\"}"));
         assertTrue(out.contains("CONFLICT") && out.contains("currentVersion"), out);
+    }
+
+    @Test
+    void setKindChecksTheRulesOfEachKind() throws Exception {
+        assertEquals("external", describe("Product").get("kind"), "the default");
+        String before = Files.readString(orm);
+        assertEquals(1, edit("set-kind", "Product", "reference"));
+        assertTrue(err.contains("Product is a reference entity") && err.contains("orderLines (OrderLine, external)")
+                && err.contains("edit remove-attribute Product"), err);
+        assertEquals(before, Files.readString(orm), "a refused edit changes nothing");
+
+        assertEquals(0, edit("remove-attribute", "Product", "orderLines"), err);
+        assertEquals(0, edit("set-kind", "Product", "reference", "--ttl", "1h"), err);
+        assertTrue(out.contains("Product is reference: read only, in the shared cache for 1h"), out);
+        assertEquals("reference", describe("Product").get("kind"));
+        assertTrue(Files.readString(orm).contains("<property name=\"mcp.cache-ttl\" value=\"1h\"/>"));
+        assertEquals(0, edit("set-kind", "Product", "external"), err);
+        assertFalse(Files.readString(orm).contains("mcp.cache-ttl"), "the time to live goes with the kind");
+
+        assertEquals(1, edit("set-kind", "Orders", "writable", "--ttl", "1h"));
+        assertTrue(err.contains("--ttl applies to reference entities only"), err);
+        assertEquals(1, edit("set-kind", "Orders", "reference", "--ttl", "soon"));
+        assertTrue(err.contains("30m, 1h, 1d"), err);
+        assertEquals(1, edit("set-kind", "Orders", "cached"));
+        assertTrue(err.contains("reference, external or writable"), err);
     }
 
     private Map<String, Object> describe(String entity) {

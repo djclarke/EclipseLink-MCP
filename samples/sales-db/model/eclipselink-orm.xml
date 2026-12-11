@@ -22,6 +22,7 @@
     <entity class="Customer" access="VIRTUAL">
         <table name="CUSTOMER"/>
         <property name="mcp.description" value="A customer account"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="NAME"/></basic>
@@ -55,6 +56,7 @@
     <entity class="Order" access="VIRTUAL">
         <table name="ORDERS"/>
         <property name="mcp.description" value="A customer order"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="orderDate" attribute-type="java.time.LocalDate"><column name="ORDER_DATE"/></basic>
@@ -87,6 +89,7 @@
         <property name="mcp.description" value="One product line on an order"/>
         <!-- ORDER_LINE has no version column: writes to a line check and increment its order's version. -->
         <property name="mcp.lock-through" value="order"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="quantity" attribute-type="Integer"><column name="QUANTITY"/></basic>

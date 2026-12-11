@@ -23,6 +23,7 @@ import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
 import io.github.djclarke.eclipselink.mcp.edit.EditCommand;
 import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
 import io.github.djclarke.eclipselink.mcp.http.McpHttpServer;
+import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 import io.modelcontextprotocol.json.McpJsonDefaults;
@@ -150,7 +151,13 @@ public final class Main {
                 out.println("  drivers:  " + String.join(", ", model.drivers().driverClasses())
                         + " (from " + model.drivers().directory() + ")");
             }
-            out.println("  entities: " + String.join(", ", model.entities().keySet()));
+            // Each entity with its kind (spec 2.8): "Product (reference, 1h)", "Order (writable)".
+            out.println("  entities: " + String.join(", ", model.entities().values().stream().map(e -> {
+                EntityKind kind = EntityKind.of(e, model.entities().values());
+                java.time.Duration ttl = EntityKind.ttl(e);
+                return e.getAlias() + " (" + kind.label() + (ttl == null ? "" : ", ttl " + ttl.toString()
+                        .substring(2).toLowerCase(java.util.Locale.ROOT)) + ")";
+            }).toList()));
             out.println("  reports:  " + String.join(", ",
                     tools.reports().stream().map(r -> r.definition().name()).toList()));
             out.println("  queries:  " + String.join(", ",

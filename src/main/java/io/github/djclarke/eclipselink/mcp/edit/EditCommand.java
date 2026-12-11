@@ -63,6 +63,7 @@ public final class EditCommand {
         out.println("  unset-version <Entity>             make the version a basic attribute again");
         out.println("  lock-through <Entity> <relationship>   lock writes through a to-one's version (\"\" removes it)");
         out.println("  lock-changed <Entity> [none]       lock writes by the attributes they change (no version column)");
+        out.println("  set-kind <Entity> reference|external|writable [--ttl 30m|1h|1d]   who changes its rows, and caching");
         out.println("The definition is validated against the database after the change; on failure nothing changes.");
     }
 
@@ -71,12 +72,14 @@ public final class EditCommand {
         Path definition = null;
         Path drivers = null;
         boolean withInverse = false;
+        String ttl = null;
         List<String> op = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--definition" -> definition = i + 1 < args.length ? Path.of(args[++i]) : null;
                 case "--drivers" -> drivers = i + 1 < args.length ? Path.of(args[++i]) : null;
                 case "--with-inverse" -> withInverse = true;
+                case "--ttl" -> ttl = i + 1 < args.length ? args[++i] : "";
                 case "--help", "-h" -> {
                     usage(out);
                     return 0;
@@ -150,6 +153,10 @@ public final class EditCommand {
                 case "lock-through" -> {
                     arity(name, a, 2);
                     editor.lockThrough(a.get(0), a.get(1));
+                }
+                case "set-kind" -> {
+                    arity(name, a, 2);
+                    editor.setKind(a.get(0), a.get(1), ttl);
                 }
                 case "lock-changed" -> {
                     if (a.size() == 2 && a.get(1).equals("none")) {

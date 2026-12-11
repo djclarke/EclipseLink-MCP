@@ -111,7 +111,7 @@ It never scans a whole database unless asked (`--include '*'`). Tables come from
 
 ### Refine it, with or without the skill
 
-`edit` makes validated model changes (rename, remove, unlink, describe), and `call` prints the JSON a tool returns:
+`edit` makes validated model changes (rename, remove, unlink, describe, and `set-kind`, which says who changes an entity's rows: `reference` data is cached, `external` data, the default, is read from the database on every call, and only `writable` entities can have write tools), and `call` prints the JSON a tool returns:
 
 ```sh
 java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar edit --definition /tmp/sales-gen rename-entity Orders Order
