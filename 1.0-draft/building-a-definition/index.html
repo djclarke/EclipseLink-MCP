@@ -1,0 +1,1553 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="An incubator factory for MCP servers built on EclipseLink. Independent, not an official Eclipse Foundation or EclipseLink project.">
+      
+      
+      
+        <link rel="canonical" href="https://djclarke.github.io/EclipseLink-MCP/1.0-draft/building-a-definition/">
+      
+      
+        <link rel="prev" href="../getting-started/">
+      
+      
+        <link rel="next" href="../reading-data/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Building a server definition - EclipseLink MCP</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#building-a-server-definition" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  <strong>Draft:</strong> built from the main branch, ahead of any release.
+  Incubator project: independent, not an official Eclipse Foundation or EclipseLink project. Formats and tool names
+  may change before a release.
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  This is not the latest release of these docs.
+  <a href="../.."><strong>Go to the latest.</strong></a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EclipseLink MCP" class="md-header__button md-logo" aria-label="EclipseLink MCP" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EclipseLink MCP
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Building a server definition
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/djclarke/EclipseLink-MCP" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    djclarke/EclipseLink-MCP
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EclipseLink MCP" class="md-nav__button md-logo" aria-label="EclipseLink MCP" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    EclipseLink MCP
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/djclarke/EclipseLink-MCP" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    djclarke/EclipseLink-MCP
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building a server definition
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building a server definition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#use-the-skill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use the skill
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generate-a-starter-definition-init" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generate a starter definition: init
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generate a starter definition: init">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choosing-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#refine-it-edit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Refine it: edit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#see-what-agents-get-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See what agents get: call
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-descriptor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The descriptor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using a server
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Using a server
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reading-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../queries-and-reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named queries and reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entity-kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entity kinds: reference, external and writable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../writes-and-locking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writes and optimistic locking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../history-and-as-of/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Row history and as-of reads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit log and change records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a server for others
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Running a server for others
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-http-oauth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote HTTP with OAuth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connections-and-monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connections, pool and monitoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../server-definition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP Server Definition: Packaging and MCP Surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../requirements/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EclipseLink MCP: Requirements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../open-questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap: tracked future work
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#use-the-skill" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Use the skill
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#generate-a-starter-definition-init" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Generate a starter definition: init
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Generate a starter definition: init">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#choosing-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing tables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-you-get" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What you get
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#refine-it-edit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Refine it: edit
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#see-what-agents-get-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See what agents get: call
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-descriptor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The descriptor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="building-a-server-definition">Building a server definition<a class="headerlink" href="#building-a-server-definition" title="Permanent link">&para;</a></h1>
+<p>A server definition is generated from your database, then shaped with you until agents get the data they need in
+a form they understand. This page covers the three commands that do that, <code>init</code>, <code>edit</code> and <code>call</code>, and the Claude
+skill that drives them with you. The precise rules are in <a href="../server-definition/#7-generating-a-starter-definition-init">server definition section 7</a>.</p>
+<p>The loop is:</p>
+<ol>
+<li><strong>Select</strong> the tables the server is for, and generate a starter definition with <code>init</code>.</li>
+<li><strong>Simplify</strong> the model with <code>edit</code>: rename, remove what agents don't need, add descriptions.</li>
+<li><strong>Classify</strong> each entity's <a href="../entity-kinds/">kind</a>: what may be cached, and what agents may change.</li>
+<li><strong>Add</strong> named queries and reports for the questions agents will answer (<a href="../queries-and-reports/">Named queries and reports</a>).</li>
+<li><strong>Optionally enable writes</strong> for specific scenarios (<a href="../writes-and-locking/">Writes and optimistic locking</a>), with row
+   history and change records (<a href="../history-and-as-of/">Row history</a>, <a href="../audit/">Audit</a>).</li>
+<li><strong>Check</strong> the JSON an agent would get with <code>call</code> after every step.</li>
+</ol>
+<p><code>samples/sales-db-generated</code> and <code>samples/sales-db</code> show both ends of this loop for the sample database.</p>
+<h2 id="use-the-skill">Use the skill<a class="headerlink" href="#use-the-skill" title="Permanent link">&para;</a></h2>
+<p>The Claude skill <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/skills/configure-server-from-schema/SKILL.md"><code>skills/configure-server-from-schema</code></a> walks you
+through the whole loop in conversation. It asks what the server is for, picks tables, runs <code>init</code>, proposes
+simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
+ask for. It shows you the agent's JSON after each change.</p>
+<p>To install it, copy the folder to <code>~/.claude/skills/</code> or to a project's <code>.claude/skills/</code>, then ask Claude to
+"configure an EclipseLink MCP server for my database".</p>
+<p>The skill follows a few rules you can rely on:</p>
+<ul>
+<li>It never asks for your password. You export it in your own shell, and the skill passes only the variable's name.</li>
+<li>It never edits the model XML as text. Every model change goes through <code>edit</code>, which is validated.</li>
+<li>It never selects a whole database unless you ask for every table.</li>
+<li>It is read-only by default, and it only previews write tools (a dry run). It never commits a change while designing.</li>
+</ul>
+<p>The commands below are what the skill runs, so you can also use them by hand.</p>
+<h2 id="generate-a-starter-definition-init">Generate a starter definition: <code>init</code><a class="headerlink" href="#generate-a-starter-definition-init" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">DB_PW</span><span class="o">=</span>...<span class="w">        </span><span class="c1"># the password, in your own shell</span>
+java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>init<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--url<span class="w"> </span><span class="s2">"jdbc:postgresql://localhost:5432/sales"</span><span class="w"> </span>--user<span class="w"> </span>mcp_reader<span class="w"> </span>--password-env<span class="w"> </span>DB_PW<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--drivers<span class="w"> </span>~/jdbc/postgresql<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--table<span class="w"> </span>orders<span class="w"> </span>--follow-fks<span class="w"> </span><span class="m">1</span><span class="w"> </span>--fk-direction<span class="w"> </span>both<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--name<span class="w"> </span>sales<span class="w"> </span>--out<span class="w"> </span>defs/sales
+</code></pre></div>
+<p><code>init</code> reads only the metadata of the tables you select, writes a definition, and then starts it against the same
+database. It reports success only for a definition that runs. The connection is opened read-only, and the password
+comes from the variable <code>--password-env</code> names, never from an argument.</p>
+<h3 id="choosing-tables">Choosing tables<a class="headerlink" href="#choosing-tables" title="Permanent link">&para;</a></h3>
+<p>Nothing is scanned unless you select it. You can select tables in these ways:</p>
+<table>
+<thead>
+<tr>
+<th>To select</th>
+<th>Flag</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Named tables</td>
+<td><code>--table</code></td>
+<td><code>--table ORDERS,CUSTOMER</code></td>
+</tr>
+<tr>
+<td>A family of tables</td>
+<td><code>--include</code> (glob, or regex with <code>re:</code>)</td>
+<td><code>--include 'SALES_*'</code>, <code>--include 're:^(ORD\|CUST).*'</code></td>
+</tr>
+<tr>
+<td>Not these</td>
+<td><code>--exclude</code></td>
+<td><code>--exclude '*_AUDIT' --exclude 'TMP_*'</code></td>
+</tr>
+<tr>
+<td>Their neighbours</td>
+<td><code>--follow-fks &lt;depth&gt;</code>, <code>--fk-direction outgoing\|both</code></td>
+<td><code>--follow-fks 1 --fk-direction both</code></td>
+</tr>
+<tr>
+<td>A schema</td>
+<td><code>--schema</code></td>
+<td><code>--schema sales</code> (default: the connection's schema)</td>
+</tr>
+<tr>
+<td>Views as well</td>
+<td><code>--type</code></td>
+<td><code>--type TABLE --type VIEW</code></td>
+</tr>
+<tr>
+<td>Every table</td>
+<td><code>--include '*'</code></td>
+<td>Only for small databases</td>
+</tr>
+</tbody>
+</table>
+<p><code>--max-tables</code> (default 200) fails rather than generating a huge model.</p>
+<p>For more than a couple of flags, put the selection in a <code>selection.yaml</code> and pass <code>--selection</code>. The format is in
+<a href="../server-definition/#72-choosing-tables">spec 7.2</a>. It can also name a key for a view or keyless table (<code>keys:</code>),
+which <code>init</code> otherwise skips with a warning, and a version column with a nonstandard name (<code>versions:</code>). The
+generated definition keeps a copy, so you can regenerate it later.</p>
+<h3 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>defs/sales/
+├── eclipselink-mcp.yaml     # connection as ${env:...} references, default tools and limits
+├── model/eclipselink-orm.xml
+├── selection.yaml           # the selection used
+└── README.md                # tables, relationships, environment variables and warnings
+</code></pre></div>
+<ul>
+<li>One entity per table. <code>ORDER_LINE</code> becomes <code>OrderLine</code>, and columns become <code>lowerCamel</code> attributes. Names are not
+  singularized, so <code>ORDERS</code> becomes <code>Orders</code> until you rename it.</li>
+<li>Foreign keys between selected tables become relationships in both directions: <code>OrderLine.order</code> and <code>Order.lines</code>.
+  A foreign key to an unselected table stays a plain attribute (<code>productId</code>).</li>
+<li>Integer columns named <code>VERSION</code>, <code>ROW_VERSION</code>, <code>OPT_LOCK</code>, <code>OPTLOCK</code>, <code>LOCK_VERSION</code> or <code>OBJ_VERSION</code> become
+  optimistic lock versions.</li>
+<li>Identity columns are marked as generated, so create tools don't ask for them.</li>
+<li>Table and column comments become descriptions that agents see.</li>
+<li>Columns of types the server can't represent (<code>uuid</code>, <code>xml</code> and similar) are skipped with a warning in the README.</li>
+</ul>
+<h2 id="refine-it-edit">Refine it: <code>edit</code><a class="headerlink" href="#refine-it-edit" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>rename-entity<span class="w"> </span>Orders<span class="w"> </span>Order
+</code></pre></div>
+<p>Every edit is <strong>validated and atomic</strong>. The change is written, then the whole definition is started against the
+database, queries, reports and write operations included. If anything fails, every file is restored and the error
+is printed, so a definition is never left broken. One consequence is that you can't rename or remove an attribute a
+report uses until you update the report, so simplify the model before writing reports.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rename-entity &lt;Entity&gt; &lt;New&gt;</code></td>
+<td>Renames an entity, and updates relationships and the <code>root:</code> of queries, reports and writes</td>
+</tr>
+<tr>
+<td><code>rename-attribute &lt;Entity&gt; &lt;attr&gt; &lt;new&gt;</code></td>
+<td>Renames an attribute</td>
+</tr>
+<tr>
+<td><code>remove-attribute &lt;Entity&gt; &lt;attr&gt;... [--with-inverse]</code></td>
+<td>Hides attributes from agents. Keys can't be removed</td>
+</tr>
+<tr>
+<td><code>unlink &lt;Entity&gt; &lt;relationship&gt;</code></td>
+<td>Turns a to-one relationship back into its key column (<code>product</code> becomes <code>productId</code>)</td>
+</tr>
+<tr>
+<td><code>remove-entity &lt;Entity&gt;</code></td>
+<td>Drops an entity. References to it become key attributes</td>
+</tr>
+<tr>
+<td><code>describe &lt;Entity&gt;[.&lt;attr&gt;] &lt;text&gt;</code></td>
+<td>Sets the description agents see. Empty text removes it</td>
+</tr>
+<tr>
+<td><code>set-kind &lt;Entity&gt;[,...] reference\|external\|writable [--ttl &lt;d&gt;]</code></td>
+<td>Sets the <a href="../entity-kinds/">entity kind</a></td>
+</tr>
+<tr>
+<td><code>set-version &lt;Entity&gt; &lt;attr&gt;</code> / <code>unset-version &lt;Entity&gt;</code></td>
+<td>Makes an integer attribute the optimistic lock version, or stops</td>
+</tr>
+<tr>
+<td><code>lock-through &lt;Entity&gt; &lt;relationship&gt;</code></td>
+<td>Locks a child through its parent's version, such as an order line through its order</td>
+</tr>
+<tr>
+<td><code>lock-changed &lt;Entity&gt; [none]</code></td>
+<td>Locks a table with no version by the values each write changes</td>
+</tr>
+<tr>
+<td><code>history &lt;Entity&gt; [&lt;schema.table&gt;\|none]</code></td>
+<td>Keeps <a href="../history-and-as-of/">row history</a> in a history table</td>
+</tr>
+<tr>
+<td><code>audit &lt;Entity&gt;.&lt;attr&gt; values\|confidential\|none</code></td>
+<td>What <a href="../audit/">audit lines and change records</a> may show</td>
+</tr>
+</tbody>
+</table>
+<p>The locking operations are explained in <a href="../writes-and-locking/#choosing-a-lock">Writes and optimistic locking</a>.</p>
+<p>Typical simplifications:</p>
+<ul>
+<li>Rename plural or cryptic names: <code>rename-entity Orders Order</code>, <code>rename-attribute Customer custNm name</code>.</li>
+<li>Drop reverse lists nobody navigates, such as a product's order lines: <code>remove-attribute Product orderLines</code>.
+  Keep a one-to-many only where agents go from parent to children, such as an order with its lines.</li>
+<li>Hide columns agents don't need: <code>remove-attribute Customer internalNotes</code>.</li>
+<li>Describe what names don't say: <code>describe Order.status "OPEN, SHIPPED or CANCELLED"</code>. Descriptions flow into tool
+  descriptions and JSON Schema, which is how agents learn what the data means.</li>
+</ul>
+<h2 id="see-what-agents-get-call">See what agents get: <code>call</code><a class="headerlink" href="#see-what-agents-get-call" title="Permanent link">&para;</a></h2>
+<p><code>call</code> runs one tool of a definition and prints the JSON result, with no MCP client:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>find_entity<span class="w"> </span><span class="s1">'{"entity":"Order","id":1001}'</span>
+java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>query_order_details<span class="w"> </span><span class="s1">'{"region":"EAST","pageSize":2}'</span>
+</code></pre></div>
+<p>For a write tool, <code>call</code> is a <strong>dry run</strong>. It runs the operation in a transaction, flushes it so the database checks
+constraints and versions, prints the result with <code>"dryRun": true</code>, and rolls back. That works before writes are
+enabled, so you can preview an operation first. <code>--commit</code> really applies it, and needs <code>tools.writes</code> to allow the
+operation.</p>
+<h2 id="the-descriptor">The descriptor<a class="headerlink" href="#the-descriptor" title="Permanent link">&para;</a></h2>
+<p><code>eclipselink-mcp.yaml</code> is the one file you edit by hand besides queries, reports and writes. <code>init</code> writes a
+working one. The settings you are most likely to change:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sales</span><span class="w">                       </span><span class="c1"># also the default write scope over HTTP (sales:write)</span>
+<span class="w">  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Sales database</span>
+<span class="w">  </span><span class="nt">instructions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span><span class="w">                   </span><span class="c1"># added to the instructions agents get</span>
+<span class="w">    </span><span class="no">Sales and order data for North America. Amounts are in USD.</span>
+<span class="nt">connection</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${env:SALES_DB_URL}</span>
+<span class="w">  </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${env:SALES_DB_USER}</span>
+<span class="w">  </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${env:SALES_DB_PASSWORD}</span>
+<span class="nt">limits</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">defaultPageSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span>
+<span class="w">  </span><span class="nt">maxPageSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">500</span>
+<span class="w">  </span><span class="nt">maxDepth</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span><span class="w">                       </span><span class="c1"># how deep find_entity nests related entities</span>
+<span class="w">  </span><span class="nt">queryTimeoutSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">30</span>
+</code></pre></div>
+<ul>
+<li>Passwords are references only, never literal values. See <a href="../connections-and-monitoring/#credentials">Credentials</a>.</li>
+<li>Relative paths resolve against the definition folder.</li>
+<li>Unknown keys fail validation, so a typo is caught at startup.</li>
+<li><code>tools</code>, <code>transport</code>, <code>logging</code>, <code>audit</code> and <code>monitoring</code> are covered on the pages for those features. The full
+  descriptor is in <a href="../server-definition/#21-deployment-descriptor-eclipselink-mcpyaml">spec 2.1</a>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../getting-started/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Getting started">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Getting started
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../reading-data/" class="md-footer__link md-footer__link--next" aria-label="Next: Reading data">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Reading data
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright (c) 2026 Doug Clarke. EPL-2.0 OR BSD-3-Clause.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": ["latest", "1.0-draft"], "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
