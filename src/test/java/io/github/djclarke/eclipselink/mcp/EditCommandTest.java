@@ -158,6 +158,8 @@ class EditCommandTest {
         assertTrue(err.contains("--ttl applies to reference entities only"), err);
         assertEquals(1, edit("set-kind", "Orders", "reference", "--ttl", "soon"));
         assertTrue(err.contains("30m, 1h, 1d"), err);
+        assertEquals(0, edit("set-kind", "Orders,OrderLine", "writable"), err);
+        assertEquals("writable", describe("OrderLine").get("kind"), "several entities in one edit");
         assertEquals(1, edit("set-kind", "Orders", "cached"));
         assertTrue(err.contains("reference, external or writable"), err);
     }

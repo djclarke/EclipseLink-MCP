@@ -27,6 +27,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+import org.eclipse.persistence.jpa.JpaHelper;
+
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException;
@@ -87,6 +89,36 @@ class AdventureWorksSampleTest {
 
                 List<?> open = (List<?>) tools.call("query_open_orders", Map.of()).get("items");
                 assertFalse(open.isEmpty(), "overlay.sql seeds open orders");
+            }
+        }
+
+        @Test
+        void catalogueAndLookupTablesAreCachedReferenceData() {
+            try (ModelRuntime model = start()) {
+                ToolService tools = new ToolService(model, false, false);
+                Map<String, String> kinds = new java.util.TreeMap<>();
+                for (String e : model.entities().keySet()) {
+                    kinds.put(e, (String) tools.call("describe_entity", Map.of("entity", e)).get("kind"));
+                }
+                assertEquals(Set.of("ProductCategory", "ProductSubcategory", "ShipMethod", "AddressType",
+                        "SpecialOffer"), kinds.entrySet().stream().filter(k -> k.getValue().equals("reference"))
+                        .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()), kinds.toString());
+                assertEquals(Set.of("SalesOrderHeader", "SalesOrderDetail", "EmailAddress"), kinds.entrySet()
+                        .stream().filter(k -> k.getValue().equals("writable")).map(Map.Entry::getKey)
+                        .collect(java.util.stream.Collectors.toSet()));
+                assertEquals("external", kinds.get("Product"), "prices change during the day");
+                assertEquals("external", kinds.get("SalesTerritory"), "its sales totals change with every order");
+
+                assertFalse(model.entity("ShipMethod").getCachePolicy().isIsolated());
+                assertTrue(model.entity("Product").getCachePolicy().isIsolated());
+                // A product's subcategory and category come from the shared cache after the first read.
+                Map<?, ?> product = (Map<?, ?>) tools.call("find_entity", Map.of("entity", "Product", "id", 707,
+                        "select", List.of("name", "productSubcategory.productCategory.name"))).get("item");
+                assertEquals("Accessories", ((Map<?, ?>) ((Map<?, ?>) product.get("productSubcategory"))
+                        .get("productCategory")).get("name"));
+                var cached = JpaHelper.getServerSession(model.entityManagerFactory()).getIdentityMapAccessor();
+                assertEquals(1, cached.getAllFromIdentityMap((org.eclipse.persistence.expressions.Expression) null,
+                        model.entity("ProductCategory").getJavaClass(), null, 0).size(), "one category read");
             }
         }
 
