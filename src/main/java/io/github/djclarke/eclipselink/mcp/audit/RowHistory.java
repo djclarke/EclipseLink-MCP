@@ -46,7 +46,6 @@ import org.eclipse.persistence.sessions.Session;
 import org.eclipse.persistence.sessions.SessionCustomizer;
 
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
-import io.github.djclarke.eclipselink.mcp.query.Mappings;
 import io.github.djclarke.eclipselink.mcp.write.Lock;
 
 /**
@@ -57,8 +56,9 @@ import io.github.djclarke.eclipselink.mcp.write.Lock;
  * <p>An entity has history when its ORM XML carries the property {@code mcp.history} (set with
  * {@code edit history}), whose value is the history table, optionally with its schema
  * ({@code audit.customer_hist}). History is not expressible in ORM XML, so {@link #customizer()} applies a policy to
- * each such descriptor before the session logs in. Each history row holds the entity's mapped columns, except
- * attributes marked {@code confidential}, plus {@value #START} (when the version became current) and {@value #END}
+ * each such descriptor before the session logs in. Each history row holds all the entity's mapped columns, including
+ * attributes marked {@code confidential} (whoever reads history applies the data protection policies), plus
+ * {@value #START} (when the version became current) and {@value #END}
  * (when it was replaced or deleted; null for the current version). Both times are the database's clock, read once
  * on the write's connection, so several server instances agree on the order of changes.
  *
@@ -169,7 +169,7 @@ public final class RowHistory {
 
     /**
      * The history table and grants for the DBA, in SQL that H2 and PostgreSQL both run: a copy of the mapped
-     * columns' shape (without confidential attributes), the two times, a key of the entity's key and
+     * columns' shape, the two times, a key of the entity's key and
      * {@value #START}, a first version of every existing row (so the first change keeps the values from before),
      * and the account's privileges. Only {@value #END} may be updated, which PostgreSQL can grant
      * per column; H2 grants {@code UPDATE} on the whole table.
@@ -205,43 +205,20 @@ public final class RowHistory {
         return sql.toString();
     }
 
-    /** The entity's mapped columns that history keeps, in mapping order: all but confidential attributes'. */
+    /** The entity's mapped columns, which history keeps, in mapping order. */
     public static List<String> columns(ClassDescriptor d) {
         Set<String> names = new LinkedHashSet<>();
-        Set<DatabaseField> excluded = excluded(d);
         for (DatabaseField f : d.getPrimaryKeyFields()) {
             names.add(f.getName());
         }
         for (DatabaseMapping m : d.getMappings()) {
             for (DatabaseField f : m.getFields()) {
-                if (!excluded.contains(f) && sameTable(d, f)) {
+                if (sameTable(d, f)) {
                     names.add(f.getName());
                 }
             }
         }
         return List.copyOf(names);
-    }
-
-    /** Attributes left out of history, sorted: those marked confidential, unless they are part of the key. */
-    public static List<String> excludedAttributes(ClassDescriptor d) {
-        List<String> names = new ArrayList<>();
-        for (DatabaseMapping m : d.getMappings()) {
-            if (AttributeAudit.of(m) == AttributeAudit.CONFIDENTIAL && !Mappings.isKey(d, m)) {
-                names.add(m.getAttributeName());
-            }
-        }
-        names.sort(null);
-        return names;
-    }
-
-    private static Set<DatabaseField> excluded(ClassDescriptor d) {
-        Set<DatabaseField> fields = new LinkedHashSet<>();
-        for (String a : excludedAttributes(d)) {
-            fields.addAll(d.getMappingForAttributeName(a).getFields());
-        }
-        // A key column shared with a confidential relationship stays: the history row needs it.
-        fields.removeAll(d.getPrimaryKeyFields());
-        return fields;
     }
 
     private static boolean sameTable(ClassDescriptor d, DatabaseField f) {
@@ -253,20 +230,11 @@ public final class RowHistory {
     }
 
     /**
-     * EclipseLink's history policy, except that a new version's row leaves out confidential attributes, so their
-     * values exist only in the live table, and the database's time is read portably. Closing a version
+     * EclipseLink's history policy, except that a new version's row is inserted with a plain data query and the
+     * database's time is read portably. Closing a version
      * ({@code logicalDelete}) is unchanged.
      */
     static final class Policy extends HistoryPolicy {
-
-        private Set<DatabaseField> excluded;
-
-        private Set<DatabaseField> excluded() {
-            if (excluded == null) {
-                excluded = RowHistory.excluded(getDescriptor());
-            }
-            return excluded;
-        }
 
         /**
          * The database's current time, as HistoryPolicy's database time but read and converted here: H2 returns
@@ -300,8 +268,8 @@ public final class RowHistory {
         }
 
         /**
-         * As HistoryPolicy's logical insert of a new version, with two differences: confidential attributes are left
-         * out, and the row is inserted with a plain data query. HistoryPolicy runs the history insert through the
+         * As HistoryPolicy's logical insert of a new version, except that the row is inserted with a plain data
+         * query. HistoryPolicy runs the history insert through the
          * write query's own mechanism, which then reads the entity's generated key again; on H2 that read fails
          * after an update ({@code CALL IDENTITY()}), and on PostgreSQL it would read whatever {@code lastval()} is.
          */
@@ -321,9 +289,6 @@ public final class RowHistory {
             } else {
                 row = modifyRow.clone();
                 row.add(getStart(0), getCurrentTime(session));
-            }
-            for (DatabaseField f : excluded()) {
-                row.remove(f);
             }
             SQLInsertStatement statement = new SQLInsertStatement();
             statement.setTable(table);

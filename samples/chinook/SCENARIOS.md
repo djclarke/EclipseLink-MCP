@@ -171,8 +171,8 @@ they were sold at."* The times are from our run; yours will be when you made the
 - **Who made the change stays with auditors.** The change record in `audit.mcp_change` names the caller and the
   tool; it joins to the history by key and version (see the README's Evidence section). The agent sees what changed
   and when, not who.
-- **Confidential data stays out.** `entity_history` on a customer lists `email` and `phone` under `notKept`:
-  history never stored them.
+- **History is complete.** `entity_history` on a customer includes `email` and `phone`, which the model marks
+  confidential: history keeps every attribute, and whoever reads it applies the data protection policies.
 
 ## 7. Catalog manager: what did the album look like then?
 
@@ -196,7 +196,6 @@ is the only one that has gone up since."*
   historical session, so the album nested in step 3 is the album as it was then, not as it is now.
 - **No mixing of times.** Genre and MediaType keep no history, so they come back as their key, and a path through
   them (`genre.name`) is refused rather than answered with today's data.
-- **Confidential data stays out here too.** A customer read as of a time lists `email` and `phone` under `notKept`.
 
 ## Run them yourself
 

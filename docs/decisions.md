@@ -187,11 +187,20 @@ the mapped columns plus `row_start` and `row_end`, written in the same transacti
 database's clock, read on the write's connection, so several stateless instances agree on the order of changes. An
 entity locked through another needs history on the lock holder too. Startup fails while a history table or column is
 missing and prints the DDL and grants for the DBA, including a first version of every existing row. The Chinook
-sample keeps history for every entity agents change. Two parts are proposed and await confirmation:
-[S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history).
+sample keeps history for every entity agents change. Closing a version by updating `row_end` is proposed and awaits
+confirmation: [S13a](open-questions.md#s13a-closing-versions-in-row-history).
 
 Why: `HistoryPolicy` is EclipseLink's own, so the same tables later serve as-of reads (`AsOfClause`) on the same
 connection, and values stay in the database under its grants, which keeps change records to attribute names.
+
+### S13b. Row history keeps every attribute
+
+*Decided 2026-12-11 (Doug).* Row history keeps every mapped attribute, including those marked `confidential`
+(`edit audit`). Whoever reads history (auditors, `entity_history`, `asOf` reads) applies the data protection policies
+that govern that data. `confidential` still keeps values out of logs and change records.
+
+Why: history is evidence of what a row was. Leaving attributes out made as-of reads incomplete and moved a data
+protection decision into the server that belongs to the readers of the history.
 
 ## Project
 

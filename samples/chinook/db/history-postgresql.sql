@@ -19,7 +19,8 @@
 -- by the server in the same transaction as the change:
 --   * row history: every version of each row of the tables agents change, kept by EclipseLink's HistoryPolicy.
 --     Each history table has the mapped columns (CREATE TABLE ... AS SELECT copies their types), row_start and
---     row_end. Customer phone and email are confidential in the model, so their history has no such columns.
+--     row_end. History keeps every mapped column, including Customer phone and email, which the model marks
+--     confidential: whoever reads history applies the data protection policies.
 --   * change records: one row per write call (who, when, which tool, versions, attribute names changed).
 -- The tables belong to the database owner, not to mcp_store, which may add rows and close history rows (set
 -- row_end), never change or remove them.
@@ -44,7 +45,7 @@ ALTER TABLE audit.track_hist ADD COLUMN row_end TIMESTAMP WITH TIME ZONE;
 ALTER TABLE audit.track_hist ALTER COLUMN track_id SET NOT NULL;
 ALTER TABLE audit.track_hist ADD PRIMARY KEY (track_id, row_start);
 CREATE TABLE audit.customer_hist AS SELECT customer_id, first_name, last_name, company, address, city, state, country,
-  postal_code, version, support_rep_id
+  postal_code, phone, email, version, support_rep_id
   FROM customer WHERE 1 = 0;
 ALTER TABLE audit.customer_hist ADD COLUMN row_start TIMESTAMP WITH TIME ZONE NOT NULL;
 ALTER TABLE audit.customer_hist ADD COLUMN row_end TIMESTAMP WITH TIME ZONE;
@@ -85,8 +86,8 @@ INSERT INTO audit.track_hist (track_id, name, composer, milliseconds, bytes, uni
   media_type_id, row_start) SELECT track_id, name, composer, milliseconds, bytes, unit_price, version, album_id,
   genre_id, media_type_id, CURRENT_TIMESTAMP FROM track;
 INSERT INTO audit.customer_hist (customer_id, first_name, last_name, company, address, city, state, country,
-  postal_code, version, support_rep_id, row_start) SELECT customer_id, first_name, last_name, company, address, city,
-  state, country, postal_code, version, support_rep_id, CURRENT_TIMESTAMP FROM customer;
+  postal_code, phone, email, version, support_rep_id, row_start) SELECT customer_id, first_name, last_name, company,
+  address, city, state, country, postal_code, phone, email, version, support_rep_id, CURRENT_TIMESTAMP FROM customer;
 INSERT INTO audit.invoice_hist (invoice_id, invoice_date, billing_address, billing_city, billing_state,
   billing_country, billing_postal_code, total, customer_id, row_start) SELECT invoice_id, invoice_date,
   billing_address, billing_city, billing_state, billing_country, billing_postal_code, total, customer_id,

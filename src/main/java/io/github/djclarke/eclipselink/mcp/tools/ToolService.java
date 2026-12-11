@@ -752,7 +752,7 @@ public final class ToolService {
         graph.applyTo(q, eb, limits.maxPageSize());
         EntityManager em = model.createEntityManager();
         try {
-            List<?> found = read(em, q, asOf, d, graph, 0, 1);
+            List<?> found = read(em, q, asOf, 0, 1);
             if (found.isEmpty()) {
                 throw new ToolException(ToolException.Code.NOT_FOUND, d.getAlias() + " " + id
                         + (asOf == null ? " not found" : " did not exist at " + asOf.text()));
@@ -763,7 +763,6 @@ public final class ToolService {
                 out.put("asOf", asOf.text());
             }
             out.put("item", json.render((DynamicEntity) found.get(0), d, selection, depth, view));
-            putNotKept(out, asOf, d, graph);
             return checkSize(out);
         } finally {
             em.close();
@@ -839,7 +838,7 @@ public final class ToolService {
 
         EntityManager em = model.createEntityManager();
         try {
-            List<?> found = read(em, q, asOf, d, graph, offset, pageSize + 1);
+            List<?> found = read(em, q, asOf, offset, pageSize + 1);
             List<Object> items = new ArrayList<>();
             for (int i = 0; i < Math.min(pageSize, found.size()); i++) {
                 items.add(json.render((DynamicEntity) found.get(i), d, selection, 0, view));
@@ -850,7 +849,6 @@ public final class ToolService {
                 out.put("asOf", asOf.text());
             }
             out.put("items", items);
-            putNotKept(out, asOf, d, graph);
             if (found.size() > pageSize) {
                 out.put("nextCursor", Cursors.encode(offset + pageSize));
             }
@@ -864,15 +862,12 @@ public final class ToolService {
     }
 
     /**
-     * Runs an entity read: through JPA for the current state, or on a historical session for an as-of read, with
-     * a fetch group that leaves out what history does not keep.
+     * Runs an entity read: through JPA for the current state, or on a historical session for an as-of read.
      */
-    private static List<?> read(EntityManager em, ReadAllQuery q, AsOf asOf, ClassDescriptor d, LoadGraph graph,
-                                int offset, int max) {
+    private static List<?> read(EntityManager em, ReadAllQuery q, AsOf asOf, int offset, int max) {
         if (asOf == null) {
             return JpaHelper.createQuery(q, em).setFirstResult(offset).setMaxResults(max).getResultList();
         }
-        q.setFetchGroup(asOf.fetchGroup(d, graph.relationships()));
         q.setFirstResult(offset);
         q.setMaxRows(offset + max);
         return (List<?>) asOf.execute(em, q);
@@ -882,15 +877,6 @@ public final class ToolService {
         if (selection != null) {
             for (String p : selection.paths()) {
                 asOf.checkPath(d, AttributePath.resolve(d, p));
-            }
-        }
-    }
-
-    private static void putNotKept(Map<String, Object> out, AsOf asOf, ClassDescriptor d, LoadGraph graph) {
-        if (asOf != null) {
-            Map<String, List<String>> notKept = AsOf.notKept(d, graph.relationships());
-            if (!notKept.isEmpty()) {
-                out.put("notKept", notKept);
             }
         }
     }
