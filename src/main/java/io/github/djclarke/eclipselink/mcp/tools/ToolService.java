@@ -55,6 +55,7 @@ import io.github.djclarke.eclipselink.mcp.write.NamedWrite;
 import io.github.djclarke.eclipselink.mcp.definition.QueryDefinition;
 import io.github.djclarke.eclipselink.mcp.definition.ReportDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
+import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.query.AsOf;
 import io.github.djclarke.eclipselink.mcp.query.AttributePath;
@@ -254,6 +255,7 @@ public final class ToolService {
                 redactors.put(def.toolName(), Redactor::parameters);
             }
         }
+        EntityKind.check(model.entities().values());
         checkWritableEntities(enabled.writes());
         // The dry-run service (the call command) can preview operations before their entity is enabled.
         for (NamedWrite w : exposedWrites()) {
@@ -349,6 +351,12 @@ public final class ToolService {
                         + List.of("create", "update", "delete") + ", e.g. " + name + ": [create, update]; found "
                         + e.getValue());
             }
+            EntityKind kind = EntityKind.of(model.entity(name), model.entities().values());
+            if (kind != EntityKind.WRITABLE) {
+                throw new DefinitionException("tools.writes allows " + e.getValue() + " on " + name + ", which is "
+                        + kind.label() + (EntityKind.explicit(model.entity(name)) == null ? " (the default)" : "")
+                        + ". Only writable entities can be written: edit set-kind " + name + " writable");
+            }
             boolean changesRows = e.getValue().contains("update") || e.getValue().contains("delete");
             List<NamedWrite> unlocked = writes.values().stream()
                     .filter(w -> w.root().getAlias().equals(name) && !w.definition().action().equals("create")
@@ -383,6 +391,14 @@ public final class ToolService {
     }
 
     private Map<String, Object> runWrite(NamedWrite write, Map<String, Object> args) {
+        // EclipseLink treats reference and external entities as read only and would silently write nothing,
+        // so even a dry run (the call command, before writes are enabled) needs a writable root.
+        EntityKind kind = EntityKind.of(write.root(), model.entities().values());
+        if (kind != EntityKind.WRITABLE) {
+            throw new ToolException(ToolException.Code.INVALID_PARAMETER, write.root().getAlias() + " is "
+                    + kind.label() + ", so " + write.definition().name() + " cannot change it. Make it writable "
+                    + "first: edit set-kind " + write.root().getAlias() + " writable");
+        }
         EntityManager em = model.createEntityManager();
         try {
             Call call = CURRENT.get();
@@ -557,6 +573,8 @@ public final class ToolService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("name", d.getAlias());
         putIfNotNull(out, "description", ModelRuntime.description(d));
+        // An agent can tell whether a re-read can change: reference rows are cached and change only by release.
+        out.put("kind", EntityKind.of(d, model.entities().values()).label());
         out.put("key", Mappings.keyAttributes(d));
         Lock lock = locks.get(d.getAlias());
         if (lock != null) {

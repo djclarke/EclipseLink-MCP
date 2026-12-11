@@ -37,6 +37,7 @@ import org.w3c.dom.NodeList;
 import io.github.djclarke.eclipselink.mcp.audit.AttributeAudit;
 import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
+import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 
 /**
  * Structural edits to a definition's ORM XML (docs/server-definition.md 7.5), so the design-time skill never
@@ -243,6 +244,30 @@ public final class ModelEditor {
             default -> throw new DefinitionException("audit mode must be values, confidential or none, not '"
                     + mode + "'");
         }
+    }
+
+    /**
+     * Sets the entity's kind (spec 2.8), and for a reference entity an optional cache time to live. The rules that
+     * need the whole model (a reference entity refers only to reference entities; {@code tools.writes} lists only
+     * writable ones) are checked when the edited definition is validated.
+     */
+    public void setKind(String entity, String kind, String ttl) {
+        entity(entity);
+        EntityKind k = EntityKind.parse(kind);
+        if (ttl != null) {
+            if (k != EntityKind.REFERENCE) {
+                throw new DefinitionException("--ttl applies to reference entities only: cached rows expire after it");
+            }
+            EntityKind.parseTtl(ttl);
+        }
+        setProperty(entity, EntityKind.PROPERTY, k.label());
+        setProperty(entity, EntityKind.TTL_PROPERTY, ttl);
+        changes.add(switch (k) {
+            case REFERENCE -> entity + " is reference: read only, in the shared cache"
+                    + (ttl == null ? " until the server restarts" : " for " + ttl);
+            case EXTERNAL -> entity + " is external: read only, read from the database on every call";
+            case WRITABLE -> entity + " is writable: write operations may change it; never cached";
+        });
     }
 
     /** Sets or (with a null value) removes a {@code <property>} of {@code Entity} or {@code Entity.attribute}. */

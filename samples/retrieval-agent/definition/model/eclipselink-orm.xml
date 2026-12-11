@@ -27,6 +27,7 @@
         <table name="CUSTOMER"/>
         <optimistic-locking type="CHANGED_COLUMNS"/>
         <property name="mcp.description" value="A business customer"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="NAME"/></basic>

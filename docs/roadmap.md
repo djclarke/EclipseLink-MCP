@@ -48,12 +48,12 @@ Phases in order; sizes are rough working days.
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
-| K1 | `mcp.kind` and `edit set-kind`; the runtime maps kinds to EclipseLink read-only and cache settings; `describe_entity` reports the kind | Next | Default `external` keeps today's behavior. |
-| K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | Next | |
+| K1 | `mcp.kind` and `edit set-kind`; the runtime maps kinds to EclipseLink read-only and cache settings; `describe_entity` reports the kind | **Built** (2026-12-10) | Default `external` keeps today's behavior. Every sample marks the entities it writes `writable`. |
+| K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules wait for K3. |
 | K3 | `edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules | After K1 | Samples: a tenant column added to the order desk, with PRODUCT shared; in AdventureWorks, `tenant_id` on customers, orders and lines per territory group (S1). Tests prove one tenant never sees, or writes, another's rows. |
 | K4 | `tenancy.claim` from the validated token | With H2 (OAuth) | Needs the OAuth resource server. |
 | K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | |
-| K6 | Skill step: classify each entity's kind and tenancy | With K1 | Written in this spec change; commands land with K1 and K3. |
+| K6 | Skill step: classify each entity's kind and tenancy | With K1 | Written; `set-kind` built, `multitenant` lands with K3. |
 
 ## Locking (spec: [server-definition 4.9](server-definition.md#49-optimistic-locking))
 

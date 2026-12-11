@@ -276,7 +276,7 @@ Rules checked at startup (6): the root exists; every `set`, `fixed` and `conditi
 
 ### 2.8 Entity kinds: reference, external and writable
 
-Every entity has a **kind**, which says who changes its rows and so how the runtime may cache it. The kind is a descriptor property in the ORM file (`mcp.kind`), set with `edit set-kind` (7.5), and the design-time skill asks for it per entity.
+*Built 2026-12-10.* Every entity has a **kind**, which says who changes its rows and so how the runtime may cache it. The kind is a descriptor property in the ORM file (`mcp.kind`, and `mcp.cache-ttl` for a reference entity's time to live), set with `edit set-kind` (7.5), and the design-time skill asks for it per entity. Kinds are not expressible in ORM XML, so the runtime applies the settings below to each descriptor before login (a session customizer, as for row history). `--validate` lists each entity with its kind, and `describe_entity` reports it.
 
 | Kind | Who changes the rows | MCP tools | Caching | EclipseLink settings the runtime applies |
 |---|---|---|---|---|
@@ -289,7 +289,7 @@ Each tool call has its own EntityManager, so an isolated entity is always read f
 Rules, checked by `edit` and at startup (6):
 
 - `external` is the default. An entity with no `mcp.kind` is read from the database every time, as every entity is today, so only an explicit choice turns caching on.
-- `tools.writes` may list only `writable` entities. An entity locked through another (`mcp.lock-through`) is `writable` when its lock holder is.
+- `tools.writes` may list only `writable` entities. An entity locked through another (`mcp.lock-through`) with no kind of its own is `writable` when its lock holder is; marking it anything else is refused. EclipseLink treats `reference` and `external` entities as read-only and would silently write nothing to them, so a write tool on one is refused even as a `call` dry run, with the `set-kind` command to run.
 - A `writable` entity need not be in `tools.writes`. It stays uncached, so a package whose writes are switched off at install (3.5.5) behaves the same, and so does a server that reads data another instance writes.
 - A `reference` entity's relationships may only target other `reference` entities. A cached object that points at uncached ones would either hold stale rows or pull them into the shared cache. Remove the reverse one-to-many (`remove-attribute Product orderLines`) or unlink the relationship first; `edit set-kind` says which.
 - A `reference` entity cannot be multitenant (2.9): the shared cache is shared by every caller.
@@ -1113,7 +1113,7 @@ java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <
 | `unset-version <Entity>` | Turns the version attribute back into a basic attribute. Refused while write operations or `lock-through` rely on it |
 | `lock-through <Entity> <relationship>` | Locks the entity through an owning to-one relationship whose target has a version (`lock-through OrderLine order`). An empty relationship (`""`) removes it |
 | `lock-changed <Entity> [none]` | Locks an entity that has no version and no lock-through by the values of the attributes each write changes (adds `<optimistic-locking type="CHANGED_COLUMNS"/>`, 4.9). Refused when the entity has a version or `lock-through`, or (when the definition is validated) a write operation on it changes an attribute that cannot be compared exactly. `none` removes it. `set-version` and `lock-through` are refused while it is set |
-| `set-kind <Entity> reference\|external\|writable [--ttl <duration>]` | Sets the entity's kind (2.8). `--ttl` (`30m`, `1h`, `1d`) applies to `reference` only. Refused for `reference` while the entity refers to a non-reference entity or is multitenant, and for anything but `writable` while `tools.writes` lists it |
+| `set-kind <Entity> reference\|external\|writable [--ttl <duration>]` | *Built.* Sets the entity's kind (2.8). `--ttl` (`30m`, `1h`, `1d`) applies to `reference` only. Refused for `reference` while the entity refers to a non-reference entity or is multitenant, and for anything but `writable` while `tools.writes` lists it |
 | `multitenant <Entity> single-table <COLUMN>[,<COLUMN>...]` | Makes the entity multitenant with tenant column(s) (2.9). The columns stop being attributes. Refused if a report, query or write uses them, or the entity is `reference` |
 | `multitenant <Entity> table-per-tenant schema\|prefix\|suffix` | Makes the entity multitenant with a table per tenant (2.9) |
 | `multitenant <Entity> none` | Makes the entity shared again. Refused while a shared entity would then refer to a tenant entity |
