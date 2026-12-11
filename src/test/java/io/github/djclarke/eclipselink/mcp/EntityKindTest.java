@@ -158,7 +158,51 @@ class EntityKindTest {
             ToolException refused = assertThrows(ToolException.class, () -> new ToolService(model, true)
                     .call("reprice_product", Map.of("id", 1, "version", 1, "price", "30.00")));
             assertEquals(ToolException.Code.INVALID_PARAMETER, refused.code());
-            assertTrue(refused.getMessage().contains("Product is reference"), refused.getMessage());
+            assertTrue(refused.getMessage().contains("Product (the entity it updates) is reference"),
+                    refused.getMessage());
+        }
+    }
+
+    /** Removes a line from the server file. */
+    private void dropFromServerFile(String line) throws IOException {
+        Path yaml = dir.resolve("eclipselink-mcp.yaml");
+        String text = Files.readString(yaml);
+        assertTrue(text.contains(line), line);
+        Files.writeString(yaml, text.replace(line, ""));
+    }
+
+    @Test
+    void rowsCreatedWithTheRootMustBeWritableToo() throws IOException {
+        // Order lines with no kind and no lock-through are external, so EclipseLink would report create_order's
+        // lines as created and never insert them.
+        property("OrderLine", "mcp.kind", null);
+        property("OrderLine", "mcp.lock-through", null);
+        dropFromServerFile("    OrderLine: [create]\n");
+        for (String w : new String[] {"add-order-line", "change-line-quantity", "remove-order-line"}) {
+            Files.delete(dir.resolve("writes/" + w + ".yaml"));
+        }
+        try (ModelRuntime model = start()) {
+            DefinitionException e = assertThrows(DefinitionException.class, () -> new ToolService(model));
+            assertTrue(e.getMessage().contains("create_order changes entities that are not writable")
+                    && e.getMessage().contains("OrderLine (the rows it creates as 'lines') is external (the default)")
+                    && e.getMessage().contains("edit set-kind OrderLine writable"), e.getMessage());
+
+            // The call command checks the same rule: a dry run would report lines it never inserted.
+            DefinitionException dry = assertThrows(DefinitionException.class, () -> new ToolService(model, true));
+            assertTrue(dry.getMessage().contains("OrderLine (the rows it creates as 'lines')"), dry.getMessage());
+        }
+    }
+
+    @Test
+    void theLockHolderOfAWrittenEntityMustBeWritable() throws IOException {
+        // A writable line locked through an external order: the order's version could not be incremented.
+        property("Order", "mcp.kind", "external");
+        dropFromServerFile("    Order: [create, update]\n");
+        try (ModelRuntime model = start()) {
+            DefinitionException e = assertThrows(DefinitionException.class, () -> new ToolService(model));
+            assertTrue(e.getMessage().contains("add_order_line changes entities that are not writable")
+                    && e.getMessage().contains("Order (the lock holder whose version it increments) is external")
+                    && e.getMessage().contains("edit set-kind Order writable"), e.getMessage());
         }
     }
 

@@ -257,6 +257,12 @@ public final class ToolService {
         }
         EntityKind.check(model.entities().values());
         checkWritableEntities(enabled.writes());
+        for (NamedWrite w : writes.values()) {
+            String notWritable = allowed(w) ? notWritable(w) : null;
+            if (notWritable != null) {
+                throw new DefinitionException(notWritable);
+            }
+        }
         // The dry-run service (the call command) can preview operations before their entity is enabled.
         for (NamedWrite w : exposedWrites()) {
             WriteDefinition def = w.definition();
@@ -390,14 +396,37 @@ public final class ToolService {
         }
     }
 
+    /**
+     * Why the operation cannot run, or null when every entity it changes is writable (spec 2.8): its root, the rows
+     * it creates with it ({@code items}) and the lock holder whose version it increments. EclipseLink skips
+     * changes to a read-only entity without an error, so an order's lines left {@code external} would be reported
+     * as created but never inserted.
+     */
+    private String notWritable(NamedWrite write) {
+        List<String> problems = new ArrayList<>();
+        List<String> fixes = new ArrayList<>();
+        write.changedEntities().forEach((entity, role) -> {
+            EntityKind kind = EntityKind.of(entity, model.entities().values());
+            if (kind != EntityKind.WRITABLE) {
+                problems.add(entity.getAlias() + " (" + role + ") is " + kind.label()
+                        + (EntityKind.explicit(entity) == null ? " (the default)" : ""));
+                fixes.add(entity.getAlias());
+            }
+        });
+        if (problems.isEmpty()) {
+            return null;
+        }
+        return write.definition().name() + " changes entities that are not writable, and EclipseLink would "
+                + "silently skip their changes: " + String.join("; ", problems) + ". Make them writable: edit "
+                + "set-kind " + String.join(",", fixes) + " writable";
+    }
+
     private Map<String, Object> runWrite(NamedWrite write, Map<String, Object> args) {
         // EclipseLink treats reference and external entities as read only and would silently write nothing,
-        // so even a dry run (the call command, before writes are enabled) needs a writable root.
-        EntityKind kind = EntityKind.of(write.root(), model.entities().values());
-        if (kind != EntityKind.WRITABLE) {
-            throw new ToolException(ToolException.Code.INVALID_PARAMETER, write.root().getAlias() + " is "
-                    + kind.label() + ", so " + write.definition().name() + " cannot change it. Make it writable "
-                    + "first: edit set-kind " + write.root().getAlias() + " writable");
+        // so even a dry run (the call command, before writes are enabled) needs every changed entity writable.
+        String notWritable = notWritable(write);
+        if (notWritable != null) {
+            throw new ToolException(ToolException.Code.INVALID_PARAMETER, notWritable);
         }
         EntityManager em = model.createEntityManager();
         try {

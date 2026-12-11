@@ -125,7 +125,7 @@ class EditCommandTest {
                 """);
         // A generated entity is external (read only) until it is made writable, so even a dry run is refused.
         assertEquals(1, call("rename_customer", "{\"id\": 1, \"version\": 1, \"name\": \"Acme\"}"));
-        assertTrue(out.contains("Customer is external") && out.contains("edit set-kind Customer writable"), out);
+        assertTrue(out.contains("Customer (the entity it updates) is external") && out.contains("edit set-kind Customer writable"), out);
         assertEquals(0, edit("set-kind", "Customer", "writable"), err);
         // Writes are not enabled, but a dry run can preview the operation. The generated definition connects as
         // the read-only account, so the database refuses the change and nothing is written either way.

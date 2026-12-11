@@ -564,6 +564,24 @@ public final class NamedWrite {
         return root;
     }
 
+    /**
+     * Every entity this operation inserts, updates or deletes rows of, each with what it is to the operation:
+     * the root, the rows created with it ({@code items}, an order's lines) and the lock holder whose version it
+     * increments and whose attributes it may recompute (an order, for a line). EclipseLink silently skips changes
+     * to a read-only entity, so each must be writable (spec 2.8).
+     */
+    public Map<ClassDescriptor, String> changedEntities() {
+        Map<ClassDescriptor, String> out = new LinkedHashMap<>();
+        out.put(root, "the entity it " + action.name().toLowerCase(java.util.Locale.ROOT) + "s");
+        for (ItemsPart i : items) {
+            out.putIfAbsent(i.part().descriptor(), "the rows it creates as '" + i.name() + "'");
+        }
+        if (lock != null && lock.through() != null) {
+            out.putIfAbsent(lock.holder(), "the lock holder whose version it increments");
+        }
+        return out;
+    }
+
     /** The entity's lock, or null with {@code locking: none}. */
     public Lock lock() {
         return lock;
