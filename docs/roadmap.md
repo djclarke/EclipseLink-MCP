@@ -73,7 +73,7 @@ Phases in order; sizes are rough working days.
 | A1 | Structured JSON audit record per call: caller, request id, rows, outcome, definition fingerprint | **Built** (2026-12-10) | stderr; spec 5.5. |
 | A2 | Argument masking: every value masked unless its attribute is marked `values` or is a key; `confidential` never shown | **Built** (2026-12-10) | Report and query parameters and cursors always masked. |
 | A3 | Write audit: versions before and after and changed attribute names in the audit record and the change table | **Built** (2026-12-10) | With E2. |
-| E5 | As-of reads: `asOf` on read tools through `AsOfClause` | Next | Needs history on every entity in the read. |
+| E5 | As-of reads: `asOf` on read tools through `AsOfClause` | **Built** (2026-12-10) | `find_entity` and `query_entities` on a historical session; paths into entities without history refused, confidential attributes left out (`notKept`). Named queries later. Chinook scenario 7. |
 | E7 | `entity_history` read tool: the versions of one row, with `row_start` and `row_end`, through the same type contract and audit masking | **Built** (2026-12-10) | Lets an agent answer "what was it before, and when did it change" without SQL. Chinook scenario 6. |
 | E6 | Skill: require locks, recommend history and change records for each writable entity | This change | Commands land with E1 and E2. |
 

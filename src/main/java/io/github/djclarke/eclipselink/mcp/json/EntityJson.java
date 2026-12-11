@@ -28,8 +28,10 @@ import org.eclipse.persistence.internal.helper.DatabaseField;
 import org.eclipse.persistence.internal.indirection.DatabaseValueHolder;
 import org.eclipse.persistence.internal.indirection.UnitOfWorkValueHolder;
 import org.eclipse.persistence.internal.sessions.AbstractRecord;
+import org.eclipse.persistence.internal.sessions.AbstractSession;
 import org.eclipse.persistence.mappings.DatabaseMapping;
 import org.eclipse.persistence.mappings.OneToOneMapping;
+import org.eclipse.persistence.queries.FetchGroupTracker;
 
 import io.github.djclarke.eclipselink.mcp.query.AttributePath;
 import io.github.djclarke.eclipselink.mcp.query.Mappings;
@@ -83,18 +85,45 @@ public final class EntityJson {
         }
     }
 
+    /**
+     * What a rendering may show: every attribute and relationship for a read of the current state, or less for an
+     * as-of read (attributes history keeps, nesting only into entities with history).
+     */
+    public interface View {
+        View CURRENT = new View() {
+        };
+
+        /** Whether the attribute is shown. */
+        default boolean shows(ClassDescriptor d, DatabaseMapping m) {
+            return true;
+        }
+
+        /** Whether a to-one target may be nested by depth; otherwise it is shown as its key. */
+        default boolean nests(ClassDescriptor target) {
+            return true;
+        }
+    }
+
     public Map<String, Object> render(DynamicEntity entity, ClassDescriptor descriptor, Selection selection,
                                       int depth) {
+        return render(entity, descriptor, selection, depth, View.CURRENT);
+    }
+
+    public Map<String, Object> render(DynamicEntity entity, ClassDescriptor descriptor, Selection selection,
+                                      int depth, View view) {
         Map<String, Object> json = new LinkedHashMap<>();
         if (selection == null) {
             for (DatabaseMapping m : Mappings.of(descriptor)) {
+                if (!view.shows(descriptor, m)) {
+                    continue;
+                }
                 if (m.isDirectToFieldMapping()) {
-                    json.put(m.getAttributeName(), value(entity.get(m.getAttributeName())));
+                    json.put(m.getAttributeName(), value(get(entity, m)));
                 } else if (!m.isCollectionMapping()) {
-                    if (depth > 0) {
-                        DynamicEntity target = entity.get(m.getAttributeName());
-                        json.put(m.getAttributeName(),
-                                target == null ? null : render(target, m.getReferenceDescriptor(), null, depth - 1));
+                    if (depth > 0 && view.nests(m.getReferenceDescriptor())) {
+                        DynamicEntity target = (DynamicEntity) get(entity, m);
+                        json.put(m.getAttributeName(), target == null ? null
+                                : render(target, m.getReferenceDescriptor(), null, depth - 1, view));
                     } else {
                         json.put(m.getAttributeName(), reference(entity, m));
                     }
@@ -104,37 +133,50 @@ public final class EntityJson {
         }
 
         for (String key : Mappings.keyAttributes(descriptor)) {
-            json.put(key, value(entity.get(key)));
+            json.put(key, value(get(entity, descriptor.getMappingForAttributeName(key))));
         }
         // The version travels with the key, so an agent can always send it back on a write (spec 4.9).
         String version = Mappings.versionAttribute(descriptor);
         if (version != null) {
-            json.put(version, value(entity.get(version)));
+            json.put(version, value(get(entity, descriptor.getMappingForAttributeName(version))));
         }
         for (Map.Entry<String, Selection> e : selection.children.entrySet()) {
             DatabaseMapping m = descriptor.getMappingForAttributeName(e.getKey());
             Selection child = e.getValue().children.isEmpty() ? null : e.getValue();
             if (m.isDirectToFieldMapping()) {
-                json.put(m.getAttributeName(), value(entity.get(m.getAttributeName())));
+                json.put(m.getAttributeName(), value(get(entity, m)));
             } else if (m.isCollectionMapping()) {
-                Collection<?> targets = entity.get(m.getAttributeName());
+                Collection<?> targets = (Collection<?>) get(entity, m);
                 List<Object> list = new ArrayList<>();
                 if (targets != null) {
                     for (Object t : targets) {
                         if (list.size() >= maxCollection) {
                             break;
                         }
-                        list.add(render((DynamicEntity) t, m.getReferenceDescriptor(), child, 0));
+                        list.add(render((DynamicEntity) t, m.getReferenceDescriptor(), child, 0, view));
                     }
                 }
                 json.put(m.getAttributeName(), list);
             } else {
-                DynamicEntity target = entity.get(m.getAttributeName());
+                DynamicEntity target = (DynamicEntity) get(entity, m);
                 json.put(m.getAttributeName(),
-                        target == null ? null : render(target, m.getReferenceDescriptor(), child, 0));
+                        target == null ? null : render(target, m.getReferenceDescriptor(), child, 0, view));
             }
         }
         return json;
+    }
+
+    /**
+     * An attribute's value. An entity read with a fetch group (an as-of read) is read through its mapping:
+     * EclipseLink 5.0's {@code DynamicEntityImpl.get} treats every attribute of such an entity as unfetched and
+     * reads the whole row again, which on a history table asks for columns it does not have. The rendering only
+     * reads attributes in the fetch group.
+     */
+    private static Object get(DynamicEntity entity, DatabaseMapping m) {
+        if (entity instanceof FetchGroupTracker t && t._persistence_getFetchGroup() != null) {
+            return m.getRealAttributeValueFromObject(entity, (AbstractSession) t._persistence_getSession());
+        }
+        return entity.get(m.getAttributeName());
     }
 
     /**
@@ -146,13 +188,13 @@ public final class EntityJson {
         if (fromRow != NOT_AVAILABLE) {
             return fromRow;
         }
-        DynamicEntity target = entity.get(m.getAttributeName());
+        DynamicEntity target = (DynamicEntity) get(entity, m);
         if (target == null) {
             return null;
         }
         Map<String, Object> ref = new LinkedHashMap<>();
         for (String key : Mappings.keyAttributes(m.getReferenceDescriptor())) {
-            ref.put(key, value(target.get(key)));
+            ref.put(key, value(get(target, m.getReferenceDescriptor().getMappingForAttributeName(key))));
         }
         return ref;
     }
