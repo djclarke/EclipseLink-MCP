@@ -24,7 +24,7 @@ server:
 
 connection:
   # PostgreSQL by default (samples/chinook/db/setup-postgresql.sh creates it). The tests point CHINOOK_DB_URL at
-  # an H2 copy instead. mcp_store may make only the changes the write operations below make.
+  # an H2 copy instead (h2/README.md). mcp_store may make only the changes the write operations below make.
   url: "${env:CHINOOK_DB_URL:-jdbc:postgresql://localhost:5432/chinook}"
   user: "${env:CHINOOK_DB_USER:-mcp_store}"
   password: "${env:CHINOOK_DB_PASSWORD}"

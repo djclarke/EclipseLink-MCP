@@ -2,7 +2,7 @@
 
 A complete, read-write EclipseLink MCP server over [Chinook](https://github.com/lerocha/chinook-database), the
 well-known sample database of a digital music store: artists, albums and tracks; customers, invoices and the
-employees who support them; playlists. It runs on PostgreSQL, and the tests run it on H2.
+employees who support them; playlists. It runs on PostgreSQL.
 
 This sample stands on its own: everything it uses is in this folder, plus the runtime JAR.
 
@@ -10,10 +10,12 @@ This sample stands on its own: everything it uses is in this folder, plus the ru
 |---|---|
 | [db/setup-postgresql.sh](db/setup-postgresql.sh) | Downloads Chinook, checks it, and creates the `chinook` database on PostgreSQL |
 | [db/chinook-mcp-postgresql.sql](db/chinook-mcp-postgresql.sql) | What a DBA adds so agents can write safely: lock versions, generated keys, two accounts |
-| [db/chinook-mcp-h2.sql](db/chinook-mcp-h2.sql) | The same changes for the H2 copy the tests build |
+| [db/history-postgresql.sql](db/history-postgresql.sql) | What a DBA adds to turn row history on, a separate step |
 | [chinook-generated](chinook-generated) | The raw `init` output for all 11 tables, untouched. A golden test keeps it current. |
 | [shape-music-store.sh](shape-music-store.sh) | The validated `edit` commands that turn that output into the music-store model |
 | [music-store](music-store) | The finished server: the shaped model, 6 named reports, 4 named queries and 14 write operations |
+| [enable-history.sh](enable-history.sh) | Turns row history on in a copy of the music store |
+| [h2](h2) | The H2 copy the automated tests use. You do not need it to run the sample. |
 
 ## The database
 
@@ -129,11 +131,9 @@ The 1.4.5 data: 275 artists, 347 albums, 3,503 tracks in 25 genres and 5 media t
 
 ## Set it up
 
-You need Java 21 and Maven 3.9.10 or later (on a Mac: `brew install openjdk@21 maven`), and either a PostgreSQL
-server or nothing at all (H2, below). Run every command from the repository root, in one terminal (bash or zsh).
-Once it is set up, go to [Run it](#run-it); [How it was made](#how-it-was-made) is background.
-
-### PostgreSQL
+You need Java 21, Maven 3.9.10 or later (on a Mac: `brew install openjdk@21 maven`) and a PostgreSQL server. Run
+every command from the repository root, in one terminal (bash or zsh). Once it is set up, go to [Run it](#run-it);
+[How it was made](#how-it-was-made) is background.
 
 **1. Build the server and fetch the PostgreSQL driver**, which the runtime does not bundle:
 
@@ -180,19 +180,6 @@ Run it again whenever you want the shipped data back. The AdventureWorks sample 
 Chinook itself is never committed to this repository. Only the EclipseLink MCP JAR is needed at run time, plus
 the PostgreSQL JDBC driver, which the runtime does not bundle; `--drivers` points at it.
 
-### H2, without a database server
-
-`mvn test` builds the same database as an H2 file at `target/test-db/chinook`, from the same download, so you can
-try the sample with no PostgreSQL server. H2 runs the PostgreSQL script in `MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE`,
-so names match PostgreSQL's (see `ChinookDatabase` in the tests for the two small changes it makes on the way in).
-
-```sh
-mvn test -Dtest=ChinookSampleTest
-export CHINOOK_DB_URL="jdbc:h2:file:$PWD/target/test-db/chinook;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE"
-```
-
-With `CHINOOK_DB_URL` set, leave out `--drivers` below: H2 is bundled.
-
 ## How it was made
 
 This is the flow the [configure-server-from-schema](../../skills/configure-server-from-schema/SKILL.md) skill
@@ -212,9 +199,7 @@ java -jar target/eclipselink-mcp-server-*.jar init \
   --drivers target/chinook/drivers --name chinook --include '*' --out samples/chinook/chinook-generated
 ```
 
-`ChinookSampleTest` runs the same command against H2 and fails on any difference from the committed folder, apart
-from the URL it records. With `CHINOOK_PG_URL=jdbc:postgresql://localhost:5432/chinook` and
-`CHINOOK_PG_DRIVERS=target/chinook/drivers` set, it also runs it against PostgreSQL and expects the folder exactly.
+A golden test keeps [chinook-generated](chinook-generated) in step with `init` ([h2/README.md](h2/README.md)).
 
 **3. Shape the model.** [shape-music-store.sh](shape-music-store.sh) is the list of `edit` commands: keys renamed to
 `id`; `Employee.employee` and `employees` renamed to `reportsTo` and `directReports`, `Invoice.invoiceLines` to
@@ -424,8 +409,7 @@ the same versions, without the caller, with `entity_history`, and can read any e
 
 `mcp_store` may only add to the trail: `SELECT` and `INSERT` on the audit tables, and `UPDATE` of `row_end` alone
 (a PostgreSQL column grant), which `HistoryPolicy` needs to close a version. A trigger refuses any update of a
-history row that is already closed. On H2, which has neither column grants nor PL/pgSQL, `mcp_store` can update whole
-history tables, and the server says so in a warning at startup.
+history row that is already closed.
 
 To go back to plain read-write, use `samples/chinook/music-store` again; the audit tables can stay, and
 `setup-postgresql.sh` without `--with-history` removes them with the rest of the database.
@@ -494,7 +478,7 @@ itself, not about reading or changing its data, so they have no counterpart here
 
 ## What the sample adds to Chinook
 
-[db/chinook-mcp-postgresql.sql](db/chinook-mcp-postgresql.sql) (and its H2 twin) changes upstream Chinook as a
+[db/chinook-mcp-postgresql.sql](db/chinook-mcp-postgresql.sql) changes upstream Chinook as a
 DBA would before letting agents write:
 
 - an integer `version` column, starting at 1, on `artist`, `album`, `track`, `customer` and `playlist`;
@@ -505,7 +489,7 @@ DBA would before letting agents write:
   (password `store`), which may also insert into, update or delete from exactly the tables the write operations
   change. The passwords are the sample's: use your own for anything but a local try-out.
 
-[db/history-postgresql.sql](db/history-postgresql.sql) (and its H2 twin) is the separate step that turns history
+[db/history-postgresql.sql](db/history-postgresql.sql) is the separate step that turns history
 on: an `audit` schema owned by the database owner, with a history table for each table agents change, a first
 version of every shipped row, the `mcp_change` table, and grants that let `mcp_store` add to the trail but not
 alter it ([Turn on history](#turn-on-history)).
@@ -518,7 +502,7 @@ alter it ([Turn on history](#turn-on-history)).
 | SQLite Tutorial | [sqlitetutorial.net](https://www.sqlitetutorial.net/), [sample database page and diagram](https://www.sqlitetutorial.net/sqlite-sample-database/) | Not stated | Linked for its lessons and diagram; nothing copied. The diagram above is drawn for this sample. |
 | mcp-chinookdb-server, by Andrew Gordon | [andrewwgordon/mcp-chinookdb-server](https://github.com/andrewwgordon/mcp-chinookdb-server) | Not stated | Read as an example: it downloads Chinook when needed and exposes a free-form SQL tool. No code used. |
 | PostgreSQL JDBC driver | [pgjdbc](https://jdbc.postgresql.org/) | [BSD-2-Clause](https://jdbc.postgresql.org/license/) | Downloaded by you (`mvn dependency:copy`); not bundled |
-| H2 Database | [h2database.com](https://www.h2database.com/) | [MPL 2.0 or EPL 1.0](https://www.h2database.com/html/license.html) | The runtime's bundled driver; runs the test copy |
+| H2 Database | [h2database.com](https://www.h2database.com/) | [MPL 2.0 or EPL 1.0](https://www.h2database.com/html/license.html) | The runtime's bundled driver; runs the tests' copy ([h2](h2)) |
 
 The sample's own files (scripts, definitions, tests) are under this repository's licence, EPL-2.0 OR BSD-3-Clause,
 and carry its header, apart from `chinook-generated`, which is `init` output.

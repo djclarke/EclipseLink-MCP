@@ -51,7 +51,7 @@ import io.github.djclarke.eclipselink.mcp.edit.ModelEditor;
  * <p>H2 runs the PostgreSQL script in {@code MODE=PostgreSQL} with {@code DATABASE_TO_LOWER=TRUE}, so table and
  * column names are the same lower-case names as on PostgreSQL and {@code init} generates the same definition. Two
  * changes are made on the way in: the {@code CREATE DATABASE} and {@code \c} lines are dropped, and the dates,
- * written {@code '2021/1/1'}, become ISO {@code '2021-01-01'}. Then {@code chinook-mcp-h2.sql} adds the lock
+ * written {@code '2021/1/1'}, become ISO {@code '2021-01-01'}. Then {@code h2/chinook-mcp-h2.sql} adds the lock
  * versions, generated keys and accounts that {@code chinook-mcp-postgresql.sql} adds on PostgreSQL.
  */
 public final class ChinookDatabase {
@@ -61,8 +61,8 @@ public final class ChinookDatabase {
             + "/ChinookDatabase/DataSources/Chinook_PostgreSql.sql";
     public static final String SHA256 = "e3fde5c1a5b51a2a91429a702c9ca6e69ba56e6c7f5e112724d70c3d03db695e";
     public static final Path SCRIPT = Path.of("target/chinook/Chinook_PostgreSql.sql");
-    public static final Path OVERLAY = Path.of("samples/chinook/db/chinook-mcp-h2.sql");
-    public static final Path HISTORY_OVERLAY = Path.of("samples/chinook/db/history-h2.sql");
+    public static final Path OVERLAY = Path.of("samples/chinook/h2/chinook-mcp-h2.sql");
+    public static final Path HISTORY_OVERLAY = Path.of("samples/chinook/h2/history-h2.sql");
 
     public static final Path GENERATED_DEFINITION = Path.of("samples/chinook/chinook-generated");
     public static final Path MUSIC_STORE_DEFINITION = Path.of("samples/chinook/music-store");

@@ -12,8 +12,8 @@
 
 -- Turns on the evidence the server keeps of every change agents make (docs/server-definition.md 2.10), for the
 -- music-store sample with history (enable-history.sh). Run it as a superuser, connected to the chinook database,
--- after chinook-mcp-postgresql.sql (setup-postgresql.sh --with-history does both). history-h2.sql makes the same
--- changes on H2. The base sample runs without it: nothing here is needed for reads and writes.
+-- after chinook-mcp-postgresql.sql (setup-postgresql.sh --with-history does both). ../h2/history-h2.sql makes the
+-- same changes on H2. The base sample runs without it: nothing here is needed for reads and writes.
 
 -- Evidence of every change agents make (docs/server-definition.md 2.10), in an audit schema of this database, written
 -- by the server in the same transaction as the change:

@@ -12,7 +12,7 @@
 
 -- Prepares a Chinook 1.4.5 database (https://github.com/lerocha/chinook-database, MIT) on PostgreSQL for the
 -- EclipseLink MCP samples. Run it as a superuser after the upstream Chinook_PostgreSql.sql, connected to the
--- chinook database (setup-postgresql.sh does both). chinook-mcp-h2.sql makes the same changes on H2.
+-- chinook database (setup-postgresql.sh does both). ../h2/chinook-mcp-h2.sql makes the same changes on H2.
 --
 -- Upstream Chinook has no optimistic lock versions and no generated keys, so it can only be read safely. The
 -- changes below are what a DBA would make to let agents write it:
