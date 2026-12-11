@@ -1,11 +1,18 @@
 # Third-party notices: Chinook sample database
 
-This folder contains no third-party files. `setup-postgresql.sh` (and, for the tests, `ChinookDatabase`)
-downloads them when the database is built, into `target/chinook/`, which is never committed:
+The Chinook database itself is not committed to this repository. `setup-postgresql.sh` (and, for the tests,
+`ChinookDatabase`) downloads it when the database is built, into `target/chinook/`, which is never committed:
 
 - **Chinook database 1.4.5** (`Chinook_PostgreSql.sql`), by Luis Rocha,
   [lerocha/chinook-database](https://github.com/lerocha/chinook-database), tag `v1.4.5`, checked by SHA-256.
   MIT License.
+
+The sample does commit material derived from Chinook, and that material is covered by the notice below:
+
+- table and column names, in the generated definition (`chinook-generated`), the music-store model, and the SQL
+  scripts in `db/` and `h2/` that add lock versions, keys, accounts and history tables to them;
+- artist, album, track, customer and employee names and other values quoted from the data in the README,
+  `SCENARIOS.md`, the named reports and queries, and the tests.
 
 Per the upstream README, the artists, albums and tracks come from a real iTunes library, and the customers and
 employees are fictitious.
