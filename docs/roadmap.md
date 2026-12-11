@@ -82,7 +82,7 @@ Phases in order; sizes are rough working days.
 | # | Item | Milestone | Notes |
 |---|---|---|---|
 | S1 | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K3 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. |
-| S2 | AdventureWorks entity kinds: catalogue and lookup tables `reference`, products `external`, orders `writable` | With K1 | `shape.sh` adds `edit set-kind`. |
+| S2 | AdventureWorks entity kinds: catalogue and lookup tables `reference`, products `external`, orders `writable` | **Built** (2026-12-10) | `shape.sh` sets every entity's kind; SpecialOffer with a 1h TTL. SalesTerritory stays `external` (running sales totals). `set-kind` takes several entities for mutually referring ones. |
 | S3 | AdventureWorks history: an EclipseLink-maintained history of sales orders and lines in an `audit` schema, plus change records, for as-of reads and the compliance walkthrough | With E1 and E2 | Its own effective-dated tables are queryable today. |
 | S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
 | S5 | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |

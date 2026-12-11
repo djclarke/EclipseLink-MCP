@@ -16,8 +16,8 @@
 #
 #   samples/adventureworks/shape.sh <drivers-dir>
 #
-# The edits only rename, remove, lock and describe; every one is checked against the database as it is
-# made.
+# The edits rename, remove, lock, describe and set each entity's kind; every one is checked against the
+# database as it is made.
 set -euo pipefail
 
 DRIVERS=${1:?usage: shape.sh <dir with the PostgreSQL JDBC driver>}
@@ -51,6 +51,8 @@ edit remove-attribute Address salesorderheadersByBilltoaddress salesorderheaders
 edit remove-attribute Shipmethod salesorderheaders
 edit remove-attribute Specialoffer salesorderdetails
 edit remove-attribute Product salesorderdetails
+# A subcategory's products: subcategories are cached reference data (section 4), products are not.
+edit remove-attribute Productsubcategory products
 edit remove-attribute Salesterritory salesorderheaders customers stateprovinces
 edit remove-attribute Salesperson salesorderheaders
 edit remove-attribute Person customers
@@ -209,6 +211,26 @@ edit describe Customer.salesOrders "The customer's orders"
 edit describe BusinessEntity "A person, store or vendor; its addresses are shared by all three"
 edit describe BusinessEntity.addresses "Addresses of this person or store, with their type (billing, shipping, ...)"
 edit describe EmailAddress.version "Optimistic lock version"
+# Audit marks (spec 5.5): an order's status and a line's quantity are safe to show in audit lines and change
+# records, with their old and new values; a person's name and email address are never shown or recorded.
+edit audit SalesOrderHeader.status values
+edit audit SalesOrderDetail.orderQty values
+for a in Person.firstName Person.middleName Person.lastName EmailAddress.emailAddress; do
+    edit audit "$a" confidential
+done
+
+# ---- 4. Entity kinds: who changes the rows (spec 2.8) --------------------------------------------------------
+# Catalogue and lookup tables change only with a release: read only, in the shared cache. Special offers
+# are added by marketing now and then, so they expire after an hour.
+# A category and its subcategories refer to each other, so they become reference in one edit.
+edit set-kind ProductCategory,ProductSubcategory,ShipMethod,AddressType reference
+edit set-kind SpecialOffer reference --ttl 1h
+# Products, people, stores and territories change during the day (prices, running sales totals): external,
+# read from the database on every call. That is the default; set it so the choice is recorded.
+edit set-kind Product,ProductListPriceHistory,Customer,Store,SalesPerson,SalesPersonQuotaHistory,SalesTerritory,\
+Person,BusinessEntity,BusinessEntityAddress,Address,StateProvince external
+# What the write operations change. A line is locked through its order, so it would follow the order anyway.
+edit set-kind SalesOrderHeader,SalesOrderDetail,EmailAddress writable
 
 # The committed model carries the repository's license header after the XML declaration.
 HEADER='<!--
