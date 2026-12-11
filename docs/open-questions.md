@@ -80,15 +80,3 @@ prefix; clients already namespace by server.
 single table or table per tenant (no VPD); the tenant fixed per process for stdio or read from a token claim for HTTP;
 shared entities never refer to tenant entities ([server-definition 2.8, 2.9](server-definition.md)). That shared
 entities are read-only in a multitenant definition is decided ([S12](decisions.md#s12-part-shared-entities-in-a-multitenant-definition)).
-
-### S13a. Closing versions in row history
-
-Row history itself is decided and built ([S13](decisions.md#s13-change-history-and-change-records)), and so is keeping
-confidential attributes in it ([S13b](decisions.md#s13b-row-history-keeps-every-attribute)). One choice made while
-building it, *proposed (2026-12-10)*:
-
-- **The server's account may update `row_end`.** `HistoryPolicy` closes a version by setting `row_end` on its open
-  row, so "insert, never update" (FR-67) becomes "insert, and update `row_end` alone": a column grant on PostgreSQL,
-  plus a trigger in the Chinook sample that refuses to change a closed row. H2 has no column grants, so the startup
-  warning fires there. The alternative, an insert-only history, would not be `HistoryPolicy` and would lose as-of
-  reads.

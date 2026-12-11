@@ -187,11 +187,22 @@ the mapped columns plus `row_start` and `row_end`, written in the same transacti
 database's clock, read on the write's connection, so several stateless instances agree on the order of changes. An
 entity locked through another needs history on the lock holder too. Startup fails while a history table or column is
 missing and prints the DDL and grants for the DBA, including a first version of every existing row. The Chinook
-sample keeps history for every entity agents change. Closing a version by updating `row_end` is proposed and awaits
-confirmation: [S13a](open-questions.md#s13a-closing-versions-in-row-history).
+sample keeps history for every entity agents change. How versions are closed is
+[S13a](#s13a-closing-versions-in-row-history).
 
 Why: `HistoryPolicy` is EclipseLink's own, so the same tables later serve as-of reads (`AsOfClause`) on the same
 connection, and values stay in the database under its grants, which keeps change records to attribute names.
+
+### S13a. Closing versions in row history
+
+*Decided 2026-12-11 (Doug).* `HistoryPolicy` closes a version by setting `row_end` on its open row, so the server's
+account may insert into history tables and update `row_end` alone: a column grant (`GRANT UPDATE (row_end)`) on
+PostgreSQL, plus a trigger, as in the Chinook sample, that refuses to change a row whose `row_end` is already set.
+FR-67's "insert, never update" reads "insert, and update `row_end` alone". H2 has no column grants, so the startup
+warning fires there.
+
+Why: an insert-only history would not be `HistoryPolicy` and would lose as-of reads; the column grant and trigger
+keep closed versions unchangeable.
 
 ### S13b. Row history keeps every attribute
 
