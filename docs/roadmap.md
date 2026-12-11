@@ -42,7 +42,7 @@ Phases in order; sizes are rough working days.
 | H3 | Writable entities never shared-cached; two-instance `CONFLICT` test | 1 | **Done** (2026-12-10). Startup check in `ToolService`; today every entity is uncached (shared cache mode `NONE`). |
 | H4 | `package --as image` (P5) and a Compose sample with Keycloak realm import and PostgreSQL | 3 to 4 | **Compose sample done** (2026-12-10) as `samples/adventureworks/http`, with a Dockerfile that builds the server from the checkout and `demo.sh`. `package --as image` still to do. |
 | H5 | Claude custom connector end to end; setup pages for Entra ID, Okta, Auth0, Keycloak | about 2 | Longer if a provider needs workarounds. |
-| H6 | Later: opaque tokens (introspection), metrics, per-caller row filters and multitenancy (security model) | | |
+| H6 | Later: opaque tokens (introspection), metrics (M2), per-caller row filters and multitenancy (security model) | | |
 
 ## Entity kinds and multitenancy (spec: [server-definition 2.8](server-definition.md#28-entity-kinds-reference-external-and-writable) and [2.9](server-definition.md#29-multitenancy))
 
@@ -88,6 +88,19 @@ Phases in order; sizes are rough working days.
 | S5 | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
 | S6 | AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write` | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
 | S7 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/eclipselink-mcp/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Still to do: record traces from real runs in the README; optionally the same over HTTP. |
+
+## Connection pool and monitoring (spec: [server-definition 5.5.1, 5.6](server-definition.md#56-scaling-and-availability))
+
+For HTTP deployments, where one pool and one database account serve every caller.
+
+| # | Item | Milestone | Notes |
+|---|---|---|---|
+| M1 | `connection.pool` `min`, `max`, `waitSeconds` with defaults per transport; admission of at most `max` calls; `BUSY` error; pool numbers in `/health/ready`, `--validate` and the startup line; `waitMs` in audit records | **Done** (2026-12-10) | `ConnectionPoolTest`. Also fixed the pool sizes, which were never applied before (EclipseLink ran 32 connections). |
+| M2 | OpenTelemetry metrics: tool call duration and errors per tool, pool gauges, wait time, `BUSY` count; Prometheus endpoint on its own port, or OTLP over HTTP | **Done** (2026-12-10) | [S15](decisions.md#s15-performance-monitoring). `MetricsTest`, including a fake OTLP collector. Off by default. |
+| M3 | EclipseLink `SessionProfiler` adapter: database time per entity and query kind, slow queries logged and counted without SQL | **Done** (2026-12-10) | `QueryProfiler`. |
+| M4 | External `DataSource` (HikariCP or JNDI) for idle timeout, max lifetime and test on borrow | Later | Admission stays in front of it. |
+| M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file | Next | Record results in the sample's README. |
+| M6 | OTLP traces per tool call, with the audit `requestId` | Later | |
 
 ## Other later milestones
 

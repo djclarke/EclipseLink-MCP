@@ -27,7 +27,8 @@ public record Descriptor(
         Limits limits,
         Transport transport,
         Logging logging,
-        Audit audit) {
+        Audit audit,
+        Monitoring monitoring) {
 
     public static final String API_VERSION = "eclipselink-mcp/v1";
 
@@ -37,11 +38,17 @@ public record Descriptor(
         transport = transport == null ? new Transport(null) : transport;
         logging = logging == null ? new Logging(null, null) : logging;
         audit = audit == null ? new Audit(null, null) : audit;
+        monitoring = monitoring == null ? new Monitoring(null, null, null, null) : monitoring;
+    }
+
+    public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
+                      Limits limits, Transport transport, Logging logging, Audit audit) {
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, audit, null);
     }
 
     public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
                       Limits limits, Transport transport, Logging logging) {
-        this(apiVersion, server, connection, model, tools, limits, transport, logging, null);
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, null, null);
     }
 
     public record Server(String name, String title, String version, String instructions) {
@@ -64,10 +71,38 @@ public record Descriptor(
         }
     }
 
-    public record Pool(Integer min, Integer max) {
-        public Pool {
-            min = min == null ? 1 : min;
-            max = max == null ? 8 : max;
+    /**
+     * EclipseLink's internal connection pool (docs 2.1, 5.6). Unset values default by transport: stdio serves one
+     * client, HTTP serves every caller of the deployment through one database account. Use {@link #resolve} for
+     * the values in force.
+     *
+     * @param min         connections opened at startup and kept open; default 1 (stdio), 2 (HTTP)
+     * @param max         most connections open at once, which is also how many tool calls reach the database at
+     *                    once; default 4 (stdio), 10 (HTTP)
+     * @param waitSeconds how long a tool call waits for a free connection before it fails with {@code BUSY};
+     *                    0 fails at once; default 30 (stdio), 10 (HTTP)
+     */
+    public record Pool(Integer min, Integer max, Integer waitSeconds) {
+
+        public static final int STDIO_MIN = 1;
+        public static final int STDIO_MAX = 4;
+        public static final int STDIO_WAIT_SECONDS = 30;
+        public static final int HTTP_MIN = 2;
+        public static final int HTTP_MAX = 10;
+        public static final int HTTP_WAIT_SECONDS = 10;
+
+        public Pool(Integer min, Integer max) {
+            this(min, max, null);
+        }
+
+        /** The settings in force for a transport ({@code stdio} or {@code http}): every value set. */
+        public Pool resolve(String transport) {
+            boolean http = "http".equals(transport);
+            int mx = max != null ? max : http ? HTTP_MAX : STDIO_MAX;
+            // A default min never exceeds a configured max.
+            int mn = min != null ? min : Math.min(mx, http ? HTTP_MIN : STDIO_MIN);
+            int wait = waitSeconds != null ? waitSeconds : http ? HTTP_WAIT_SECONDS : STDIO_WAIT_SECONDS;
+            return new Pool(mn, mx, wait);
         }
     }
 
@@ -202,6 +237,24 @@ public record Descriptor(
     public record Audit(String changes, String caller) {
         public Audit {
             caller = caller == null || caller.isBlank() ? System.getProperty("user.name", "local") : caller;
+        }
+    }
+
+    /**
+     * Metrics through OpenTelemetry (docs 5.5.1). Off unless {@code metrics} is set.
+     *
+     * @param metrics         none (default), prometheus (scrape endpoint on its own port) or otlp (push to a
+     *                        collector; endpoint and headers from the standard OTEL_EXPORTER_OTLP_* variables)
+     * @param prometheusHost  interface for the Prometheus endpoint; default 127.0.0.1 (set 0.0.0.0 in a container)
+     * @param prometheusPort  port for the Prometheus endpoint, never the MCP port; default 9464
+     * @param slowQueryMillis a database query slower than this is logged and counted as slow; default 1000
+     */
+    public record Monitoring(String metrics, String prometheusHost, Integer prometheusPort, Integer slowQueryMillis) {
+        public Monitoring {
+            metrics = metrics == null || metrics.isBlank() ? "none" : metrics;
+            prometheusHost = prometheusHost == null || prometheusHost.isBlank() ? "127.0.0.1" : prometheusHost;
+            prometheusPort = prometheusPort == null ? 9464 : prometheusPort;
+            slowQueryMillis = slowQueryMillis == null ? 1000 : slowQueryMillis;
         }
     }
 }

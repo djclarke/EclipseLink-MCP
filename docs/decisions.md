@@ -90,6 +90,28 @@ How caching works with per-caller row filters is part of the security model, whi
 *Decided 2026-11-23.* EclipseLink's internal pool for milestone 1, with a config switch to an external `DataSource`
 (e.g. HikariCP) for the HTTP/multi-user milestone (see NFR-6).
 
+*Extended 2026-12-10* (Doug asked for pool settings for shared HTTP deployments): pool sizes and the wait for a free
+connection are set in `connection.pool` (`min`, `max`, `waitSeconds`), with defaults by transport (stdio 1/4/30s, HTTP
+2/10/10s). The runtime admits at most `max` tool calls to the database at once and answers `BUSY` when none comes
+free in time, because EclipseLink's internal pool waits without limit. The external `DataSource` stays later work
+(roadmap M4). Until this change the configured `min` and `max` were not applied (the property names lacked the
+`eclipselink.connection-pool.` prefix), so every deployment ran EclipseLink's default pool of 32 connections
+([server-definition 5.6](server-definition.md)).
+
+Why: an HTTP deployment shares one pool across all callers, and an agent needs a clear, prompt error it can act on,
+not a call that hangs. The database's connection limit, not the number of clients, sizes the pool.
+
+### S15. Performance monitoring
+
+*Decided 2026-12-10 (Doug chose OpenTelemetry); built 2026-12-10.* Metrics through the OpenTelemetry Java API and SDK,
+off by default: a Prometheus endpoint on its own port, or OTLP over HTTP to a collector. Tool call duration and errors
+per tool, pool use, wait time and `BUSY` refusals, and database time per entity from an EclipseLink `SessionProfiler`,
+with slow queries logged without SQL ([server-definition 5.5.1](server-definition.md)).
+
+Why: MicroProfile 7.0 replaced MicroProfile Metrics with MicroProfile Telemetry, which is OpenTelemetry, and
+MicroProfile needs a CDI runtime this server does not have; OpenTelemetry is the Eclipse-aligned route that works on
+plain Jetty. Micrometer was the alternative.
+
 ### Q13a. Multi-caller database identity
 
 *Decided for now, 2026-11-23.* One shared database account; any authenticated user can read whatever that account can

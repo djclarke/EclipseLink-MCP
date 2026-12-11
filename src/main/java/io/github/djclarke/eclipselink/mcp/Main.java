@@ -133,7 +133,7 @@ public final class Main {
             if (transportType.equals("http")) {
                 http = McpHttpServer.Settings.of(definition.descriptor(), port);
             }
-            model = ModelRuntime.start(definition, driversDir);
+            model = ModelRuntime.start(definition, driversDir, transportType);
             tools = new ToolService(model, false, writes);
             tools.warnings().forEach(w -> System.err.println("WARNING: " + w));
         } catch (DefinitionException e) {
@@ -177,6 +177,8 @@ public final class Main {
             });
             out.println("  writable: " + (writable.isEmpty() ? "none (read-only)" : !writes
                     ? "off (--writes none): " + String.join("; ", writable) : String.join("; ", writable)));
+            out.println("  pool:     " + pool(model));
+            out.println("  metrics:  " + metrics(definition));
             var history = io.github.djclarke.eclipselink.mcp.audit.RowHistory.tables(model.entities().values());
             out.println("  history:  " + (history.isEmpty() ? "none" : String.join(", ", history.entrySet().stream()
                     .map(h -> h.getKey() + " -> " + h.getValue()).toList())));
@@ -210,6 +212,9 @@ public final class Main {
                     + " with " + tools.tools().size() + " tools; "
                     + (http.auth() ? "OAuth issuer " + http.validator().issuer() + ", writes need "
                     + http.writeScope() : "no OAuth (loopback only)"));
+            System.err.println("Connection pool: " + pool(model) + "; the database sees up to instances x "
+                    + model.connections().settings().max() + " connections");
+            System.err.println("Metrics: " + metrics(definition));
             if (!http.auth()) {
                 System.err.println("WARNING: no transport.http.auth: any local process can call this server");
             }
@@ -257,4 +262,21 @@ public final class Main {
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool):");
         out.println("  ... init --help | edit --help | call --definition <dir> <tool> '<json>'");
     }
+
+    /** Where metrics go, for startup output (docs 5.5.1). */
+    private static String metrics(ServerDefinition definition) {
+        var m = definition.descriptor().monitoring();
+        return switch (m.metrics()) {
+            case "prometheus" -> "Prometheus at http://" + m.prometheusHost() + ":" + m.prometheusPort() + "/metrics";
+            case "otlp" -> "OTLP (OTEL_EXPORTER_OTLP_* settings)";
+            default -> "off";
+        };
+    }
+
+    /** The connection pool settings in force, for startup output. */
+    private static String pool(ModelRuntime model) {
+        var p = model.connections().settings();
+        return "min " + p.min() + ", max " + p.max() + ", wait " + p.waitSeconds() + "s for a free connection";
+    }
+
 }

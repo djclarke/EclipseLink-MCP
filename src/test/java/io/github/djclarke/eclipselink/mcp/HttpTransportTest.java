@@ -266,6 +266,11 @@ class HttpTransportTest {
             assertEquals(200, r.statusCode(), path);
             assertEquals("UP", Json.read(r.body()).get("status"));
         }
+        HttpResponse<String> ready = http.send(HttpRequest.newBuilder(uri("/health/ready")).build(),
+                HttpResponse.BodyHandlers.ofString());
+        Map<?, ?> pool = (Map<?, ?>) Json.read(ready.body()).get("pool");
+        assertEquals(0, ((Number) pool.get("inUse")).intValue(), "the readiness check gives its connection back");
+        assertTrue(((Number) pool.get("max")).intValue() >= 1);
     }
 
     @Test

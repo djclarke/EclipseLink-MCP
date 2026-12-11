@@ -48,6 +48,8 @@ import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
+import io.github.djclarke.eclipselink.mcp.monitoring.Telemetry;
+import io.opentelemetry.sdk.metrics.export.MetricReader;
 
 /**
  * Builds and owns the EclipseLink persistence unit for one server definition: dynamic (VIRTUAL) entities from
@@ -66,9 +68,14 @@ public final class ModelRuntime implements AutoCloseable {
     private final URLClassLoader resourceLoader;
     private final EntityManagerFactory emf;
     private final Map<String, ClassDescriptor> entities;
+    private final ConnectionGate connections;
+    private final Telemetry telemetry;
 
     private ModelRuntime(ServerDefinition definition, JdbcDrivers drivers, URLClassLoader resourceLoader,
-                         EntityManagerFactory emf, Map<String, ClassDescriptor> entities) {
+                         EntityManagerFactory emf, Map<String, ClassDescriptor> entities,
+                         ConnectionGate connections, Telemetry telemetry) {
+        this.connections = connections;
+        this.telemetry = telemetry;
         this.definition = definition;
         this.drivers = drivers;
         this.resourceLoader = resourceLoader;
@@ -84,16 +91,34 @@ public final class ModelRuntime implements AutoCloseable {
      * @param driversOverride JDBC drivers directory from the command line, or null (docs 3.3)
      */
     public static ModelRuntime start(ServerDefinition definition, Path driversOverride) {
+        return start(definition, driversOverride, definition.descriptor().transport().type());
+    }
+
+    /**
+     * @param driversOverride JDBC drivers directory from the command line, or null (docs 3.3)
+     * @param transport       the transport in force, {@code stdio} or {@code http}: picks the pool defaults (2.1)
+     */
+    public static ModelRuntime start(ServerDefinition definition, Path driversOverride, String transport) {
+        return start(definition, driversOverride, transport, null);
+    }
+
+    /**
+     * @param metrics reads the metrics instead of what {@code monitoring} asks for (tests, embedding); or null
+     */
+    public static ModelRuntime start(ServerDefinition definition, Path driversOverride, String transport,
+                                     MetricReader metrics) {
         JdbcDrivers drivers = JdbcDrivers.load(JdbcDrivers.directoryFor(definition, driversOverride));
         try {
-            return startWith(definition, drivers);
+            return startWith(definition, drivers, definition.descriptor().connection().pool().resolve(transport),
+                    metrics);
         } catch (RuntimeException e) {
             drivers.close();
             throw e;
         }
     }
 
-    private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers) {
+    private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers, Descriptor.Pool pool,
+                                          MetricReader metrics) {
         Descriptor d = definition.descriptor();
         URLClassLoader resourceLoader = new URLClassLoader(
                 new URL[] {toUrl(definition.directory())}, ModelRuntime.class.getClassLoader());
@@ -104,9 +129,12 @@ public final class ModelRuntime implements AutoCloseable {
         props.put(PersistenceUnitProperties.JDBC_URL, d.connection().url());
         props.put(PersistenceUnitProperties.JDBC_USER, nullToEmpty(d.connection().user()));
         props.put(PersistenceUnitProperties.JDBC_PASSWORD, nullToEmpty(d.connection().password()));
-        props.put(PersistenceUnitProperties.CONNECTION_POOL_MIN, String.valueOf(d.connection().pool().min()));
-        props.put(PersistenceUnitProperties.CONNECTION_POOL_INITIAL, String.valueOf(d.connection().pool().min()));
-        props.put(PersistenceUnitProperties.CONNECTION_POOL_MAX, String.valueOf(d.connection().pool().max()));
+        // One shared read/write pool. ConnectionGate admits at most max calls, so none waits inside it.
+        // CONNECTION_POOL_MIN and friends are only suffixes: the property is eclipselink.connection-pool.min.
+        String prefix = PersistenceUnitProperties.CONNECTION_POOL;
+        props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_MIN, String.valueOf(pool.min()));
+        props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_INITIAL, String.valueOf(pool.min()));
+        props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_MAX, String.valueOf(pool.max()));
         props.put(PersistenceUnitProperties.WEAVING, "false");
         if (d.connection().url().startsWith("jdbc:h2:")) {
             // EclipseLink 5.0's H2Platform reads identity values with CALL IDENTITY(), which H2 2.x removed.
@@ -162,7 +190,22 @@ public final class ModelRuntime implements AutoCloseable {
             closeQuietly(resourceLoader);
             throw new DefinitionException(mappingFile + " defines no entities");
         }
-        return new ModelRuntime(definition, drivers, resourceLoader, emf, Collections.unmodifiableMap(entities));
+        ConnectionGate gate = new ConnectionGate(pool);
+        Telemetry telemetry;
+        try {
+            telemetry = metrics != null
+                    ? Telemetry.withReader(metrics, d.server().name(), gate, d.monitoring().slowQueryMillis())
+                    : Telemetry.start(d.monitoring(), d.server().name(), gate);
+        } catch (RuntimeException e) {
+            emf.close();
+            closeQuietly(resourceLoader);
+            throw e;
+        }
+        if (telemetry.profiler() != null) {
+            session.setProfiler(telemetry.profiler()); // client sessions created from now on inherit it
+        }
+        return new ModelRuntime(definition, drivers, resourceLoader, emf, Collections.unmodifiableMap(entities),
+                gate, telemetry);
     }
 
     public ServerDefinition definition() {
@@ -183,6 +226,16 @@ public final class ModelRuntime implements AutoCloseable {
         return entities.get(name);
     }
 
+    /** Admission to the connection pool, and its usage (docs 5.5, 5.6). */
+    public ConnectionGate connections() {
+        return connections;
+    }
+
+    /** Metrics for this definition; {@link Telemetry#NONE} when monitoring is off (docs 5.5.1). */
+    public Telemetry telemetry() {
+        return telemetry;
+    }
+
     public EntityManager createEntityManager() {
         return emf.createEntityManager();
     }
@@ -201,6 +254,7 @@ public final class ModelRuntime implements AutoCloseable {
         if (emf.isOpen()) {
             emf.close();
         }
+        telemetry.close();
         closeQuietly(resourceLoader);
         drivers.close();
     }

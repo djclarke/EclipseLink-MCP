@@ -55,6 +55,7 @@ import io.github.djclarke.eclipselink.mcp.write.NamedWrite;
 import io.github.djclarke.eclipselink.mcp.definition.QueryDefinition;
 import io.github.djclarke.eclipselink.mcp.definition.ReportDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
+import io.github.djclarke.eclipselink.mcp.model.ConnectionGate;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.query.AsOf;
@@ -80,6 +81,7 @@ public final class ToolService {
     private static final class Call {
         final CallContext context;
         Change change;
+        long waitedMillis;
 
         Call(CallContext context) {
             this.context = context;
@@ -145,6 +147,12 @@ public final class ToolService {
         this.fingerprint = Fingerprint.of(model.definition().directory());
         this.configuredCaller = d.audit().caller();
         this.changeTable = ChangeTable.of(d.audit().changes());
+        if (model.telemetry().profiler() != null) {
+            model.telemetry().profiler().requestIds(() -> {
+                Call current = CURRENT.get();
+                return current == null ? null : current.context.requestId();
+            });
+        }
 
         for (ReportDefinition r : model.definition().reports()) {
             reports.put(r.toolName(), NamedReport.compile(r, model));
@@ -452,6 +460,7 @@ public final class ToolService {
         long start = System.nanoTime();
         String outcome = "ok";
         Map<String, Object> result = null;
+        ConnectionGate.Permit permit = null;
         try {
             Tool tool = tools.get(name);
             if (tool == null && writes.containsKey(name)) {
@@ -461,6 +470,9 @@ public final class ToolService {
             }
             if (tool == null) {
                 throw new ToolException(ToolException.Code.INVALID_PARAMETER, "Unknown tool '" + name + "'");
+            }
+            if (outer == null && usesDatabase(name)) {
+                permit = admit(call);
             }
             result = tool.handler().apply(safeArgs);
             return result;
@@ -477,21 +489,63 @@ public final class ToolService {
             // Never pass SQL, connection details or driver messages back to the agent.
             throw new ToolException(ToolException.Code.DATABASE_ERROR, "The database reported an error");
         } finally {
+            if (permit != null) {
+                permit.close();
+            }
             if (outer == null) {
                 CURRENT.remove();
             } else {
                 CURRENT.set(outer);
             }
+            if (outer == null) {
+                Tool t = tools.get(name);
+                model.telemetry().toolCall(name, t == null ? null : t.kind().name().toLowerCase(java.util.Locale.ROOT),
+                        outcome, System.nanoTime() - start);
+            }
             if (audit) {
                 auditLog.write(record(name, safeArgs, c, outcome, (System.nanoTime() - start) / 1_000_000, result,
-                        call.change));
+                        call.change, call.waitedMillis));
             }
         }
     }
 
+    /** Tools that only describe the model, from memory, need no database connection. */
+    private static boolean usesDatabase(String tool) {
+        return !tool.equals("list_entities") && !tool.equals("describe_entity");
+    }
+
+    /**
+     * Waits for one of the pool's connections (spec 5.6), so the call never queues inside EclipseLink's pool,
+     * which waits without limit. Refuses the call with {@code BUSY} when none comes free in time.
+     */
+    private ConnectionGate.Permit admit(Call call) {
+        ConnectionGate gate = model.connections();
+        ConnectionGate.Permit permit;
+        try {
+            permit = gate.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            permit = null;
+        }
+        Descriptor.Pool pool = gate.settings();
+        if (permit == null) {
+            model.telemetry().connectionTimeout();
+            call.waitedMillis = pool.waitSeconds() * 1000L;
+            Map<String, Object> details = new LinkedHashMap<>();
+            details.put("retryAfterSeconds", Math.max(1, pool.waitSeconds() / 2));
+            details.put("poolMax", pool.max());
+            throw new ToolException(ToolException.Code.BUSY, "The server is busy: all " + pool.max()
+                    + " database connections stayed in use for " + pool.waitSeconds() + "s. Nothing was read or "
+                    + "changed. Wait a few seconds and retry the same call once; if it is still busy, tell the user", details);
+        }
+        call.waitedMillis = permit.waitedMillis();
+        model.telemetry().connectionWait(permit.waitedMillis());
+        return permit;
+    }
+
     /** One audit record (spec 5.5): who, what, how it ended, and how much data it returned or changed. */
     private Map<String, Object> record(String name, Map<String, Object> args, CallContext c, String outcome, long ms,
-                                       Map<String, Object> result, Change change) {
+                                       Map<String, Object> result, Change change, long waitedMillis) {
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("time", OffsetDateTime.now().toString());
         r.put("event", "tool_call");
@@ -504,6 +558,9 @@ public final class ToolService {
         r.put("kind", tool == null ? null : tool.kind().name().toLowerCase(java.util.Locale.ROOT));
         r.put("outcome", outcome);
         r.put("ms", ms);
+        if (waitedMillis > 0) {
+            r.put("waitMs", waitedMillis); // time spent waiting for a database connection, part of ms
+        }
         putIfNotNull(r, "rows", rows(result));
         Function<Map<String, Object>, Map<String, Object>> redactor = tool == null ? null
                 : redactors.getOrDefault(name, a -> Redactor.generic(a, model.entities()));

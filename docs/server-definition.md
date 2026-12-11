@@ -53,9 +53,10 @@ connection:
   user: ${env:SALES_DB_USER}
   password: ${env:SALES_DB_PASSWORD}
   # drivers: drivers                 # JDBC driver JARs directory (default: drivers/ if present, see 3.3)
-  pool:                             # EclipseLink internal pool (NFR-6)
-    min: 1
-    max: 8
+  pool:                             # EclipseLink internal pool (NFR-6, 5.6); defaults depend on the transport
+    min: 1                          # opened at startup and kept; default 1 (stdio), 2 (http)
+    max: 4                          # most connections, and most tool calls at the database at once; 4 / 10
+    waitSeconds: 30                 # wait for a free connection, then fail with BUSY; 0 fails at once; 30 / 10
   # dataSource: java:comp/env/jdbc/sales   # alternative: external DataSource (later, e.g. a container-managed pool)
 
 model:
@@ -553,7 +554,7 @@ order-desk-0.1.0-macos-aarch64.mcpb     # a zip
 - Read tools carry annotations `readOnlyHint: true`, `idempotentHint: true`, `destructiveHint: false`, `openWorldHint: false`. Write tools (2.7) carry `readOnlyHint: false`, `idempotentHint: false`, `openWorldHint: false`, and `destructiveHint: true` for update and delete (`false` for create), so clients can ask the user first.
 - Every tool declares an `inputSchema` and an `outputSchema`, and returns `structuredContent` matching it plus a short text summary in `content` (FR-12).
 - Paging: input `pageSize` (default and max from `limits`) and `cursor` (opaque, from a previous result). Output `nextCursor` is present only when more rows exist.
-- Errors are tool results with `isError: true` and `structuredContent: { "error": { "code": ..., "message": ..., "details": ... } }`. Codes: `UNKNOWN_ENTITY`, `UNKNOWN_ATTRIBUTE`, `INVALID_FILTER`, `INVALID_PARAMETER`, `NOT_FOUND`, `LIMIT_EXCEEDED`, `TIMEOUT`, `DATABASE_ERROR` (message sanitized; no SQL or credentials). Write tools add `CONFLICT`, `PRECONDITION_FAILED`, `ALREADY_EXISTS`, `CONSTRAINT_VIOLATION` and `PERMISSION_DENIED` (4.9).
+- Errors are tool results with `isError: true` and `structuredContent: { "error": { "code": ..., "message": ..., "details": ... } }`. Codes: `UNKNOWN_ENTITY`, `UNKNOWN_ATTRIBUTE`, `INVALID_FILTER`, `INVALID_PARAMETER`, `NOT_FOUND`, `LIMIT_EXCEEDED`, `TIMEOUT`, `DATABASE_ERROR` (message sanitized; no SQL or credentials). Write tools add `CONFLICT`, `PRECONDITION_FAILED`, `ALREADY_EXISTS`, `CONSTRAINT_VIOLATION` and `PERMISSION_DENIED` (4.9). Any tool that reads the database can return `BUSY` when every pooled connection stayed in use for `pool.waitSeconds` (5.6); nothing was read or changed, and `details` carries `retryAfterSeconds` and `poolMax`.
 - Entity JSON is produced by MOXy from the model's bindings, so tool output and `describe_entity` schemas always agree.
 - Numbers, dates and times follow one fixed contract (4.2.1).
 
@@ -968,19 +969,46 @@ transport:
 
 ### 5.5 Health, logging and monitoring
 
-- `GET /health/live`: process is up. `GET /health/ready`: definition loaded and a pooled connection validates. (HTTP only; for stdio, `--validate` serves the same purpose.)
+- `GET /health/live`: process is up. `GET /health/ready`: definition loaded and a pooled connection validates; the body also carries `pool` (`max`, `inUse`, `waiting`). The readiness check takes its connection through the same admission as tool calls (5.6). When every connection is busy with tool calls it still answers `200` with `"busy": true`, because the calls show the database answers, and dropping a saturated instance from the load balancer would push its load onto the others. (HTTP only; for stdio, `--validate` serves the same purpose.)
 - Logs: structured JSON lines to stderr (stdout is reserved for the stdio transport).
-- **Audit records** (SR-12, *built 2026-12-10*): one JSON object per line on stderr for every tool call, including failed calls and calls to unknown tools, unless `logging.audit: false`. Fields: `time`, `event` (`tool_call`), `requestId` (from the transport, or assigned), `caller` (the token's subject over HTTP, `audit.caller` on stdio), `client` and `tenant` when known, `tool`, `kind` (`read`, `create`, `update`, `delete`), `outcome` (`ok` or the error code), `ms`, `rows` (items, report rows or entities returned, or 1 for a single item or a write), `arguments` (masked, below), `change` for a successful write (action, entity, key, versions before and after, attribute names, and `values` for attributes marked `values`), and `definition`, the definition's fingerprint.
+- **Audit records** (SR-12, *built 2026-12-10*): one JSON object per line on stderr for every tool call, including failed calls and calls to unknown tools, unless `logging.audit: false`. Fields: `time`, `event` (`tool_call`), `requestId` (from the transport, or assigned), `caller` (the token's subject over HTTP, `audit.caller` on stdio), `client` and `tenant` when known, `tool`, `kind` (`read`, `create`, `update`, `delete`), `outcome` (`ok` or the error code), `ms`, `waitMs` (time spent waiting for a database connection, part of `ms`, only when there was a wait), `rows` (items, report rows or entities returned, or 1 for a single item or a write), `arguments` (masked, below), `change` for a successful write (action, entity, key, versions before and after, attribute names, and `values` for attributes marked `values`), and `definition`, the definition's fingerprint.
 - **Masking.** Every argument value is masked as `"***"` unless the attribute it belongs to may be logged: one marked `values` with `edit audit`, a key attribute, or a to-one relationship (whose value is the related row's key), and none of them marked `confidential` (a confidential key masks the key too). Entity names, attribute paths, filter operators, `select`, `orderBy`, page sizes and lock versions are kept, so the record shows what was asked without the data used to ask it. Report and query parameters, and paging cursors (which carry the last row's values), are always masked. Generated SQL is not logged, because it would carry the same values.
 - **Definition fingerprint.** `sha256:` and the SHA-256 of every file in the definition directory (relative path and bytes, in path order), leaving out `drivers/`, hidden files and JARs. It is in every audit record and change record, so an auditor can tie a call to the exact model, tools and write operations served.
 - **Sink.** Audit records go to stderr, which a container platform or the MCP client's log collects; change records go to the database (2.10). Other sinks (a file, OpenTelemetry) are open ([open question 12](open-questions.md#q12-audit-sink)).
-- Metrics (*Proposed*, HTTP only): `/metrics` in Prometheus format with tool call counts, durations, errors, and pool usage; OpenTelemetry tracing as an option.
+- Metrics: OpenTelemetry, off by default (5.5.1). Tracing is later work.
+
+#### 5.5.1 Performance monitoring (*built 2026-12-10*)
+
+An HTTP deployment serves every caller through one pool, so operators need to see latency, errors and pool pressure per tool. Metrics go through **OpenTelemetry** ([S15](decisions.md#s15-performance-monitoring)) and are off by default:
+
+- **Why OpenTelemetry.** Eclipse MicroProfile 7.0 replaced MicroProfile Metrics with MicroProfile Telemetry 2.0, which is OpenTelemetry's API. MicroProfile itself needs a CDI runtime this server does not have (plain Jetty, no container), so the server uses the OpenTelemetry Java API and SDK directly. Names follow OpenTelemetry's semantic conventions for MCP servers and for database client connection pools (both still in development upstream, so names may move with them).
+- **Tool calls.** Histogram `mcp.server.operation.duration` (seconds), with `mcp.method.name` (`tools/call`), `gen_ai.operation.name` (`execute_tool`), `gen_ai.tool.name`, `eclipselink.mcp.tool.kind` (`read`, `create`, `update`, `delete`) and, for a failed call, `error.type` (the error code, such as `BUSY` or `CONFLICT`). Call counts and error rates come from the histogram. The duration includes any wait for a connection.
+- **Connection pool** (from the pool admission, 5.6), with `db.client.connection.pool.name` (the server name): `db.client.connection.count` (`db.client.connection.state` = `used`), `db.client.connection.max`, `db.client.connection.pending_requests` (calls waiting), histogram `db.client.connection.wait_time`, and counter `db.client.connection.timeouts` (calls refused with `BUSY`).
+- **Database time.** An EclipseLink `SessionProfiler` (`QueryProfiler`) times every query the session runs: histogram `eclipselink.query.duration` with `eclipselink.entity` and `eclipselink.query.kind` (`read`, `report`, `write`). The numbers are EclipseLink's own, so a query answered from the cache counts as such; a query that loads related rows includes the time of the queries it runs. A query slower than `slowQueryMillis` also counts in `eclipselink.query.slow` and logs one line on stderr: `{"event":"slow_query","entity":...,"kind":...,"ms":...,"requestId":...}`, where `requestId` matches the call's audit record.
+- **Never data.** No metric or log line carries argument values, row values or SQL; attributes are tool, entity and kind names and error codes only.
+- **Prometheus** (`metrics: prometheus`): a scrape endpoint at `http://<prometheusHost>:<prometheusPort>/metrics`, on its own port, never the MCP port, so it is not exposed with `/mcp`. It binds to `127.0.0.1` unless `prometheusHost` says otherwise (`0.0.0.0` in a container, with the port kept off the public load balancer). Works for stdio too.
+- **OTLP** (`metrics: otlp`): pushed to a collector over HTTP (`http/protobuf`), sent with the JDK's HTTP client. Endpoint, headers, interval and resource attributes come from the standard `OTEL_EXPORTER_OTLP_*`, `OTEL_METRIC_EXPORT_INTERVAL` and `OTEL_RESOURCE_ATTRIBUTES` variables; `service.name` defaults to `server.name`. gRPC is not supported (it would bring in a gRPC or OkHttp stack); startup fails with a clear message if it is asked for.
+- **Later:** traces per tool call carrying the audit `requestId` (roadmap M6).
+
+```yaml
+monitoring:                         # optional; off by default
+  metrics: prometheus               # none (default) | prometheus | otlp
+  prometheusHost: 127.0.0.1         # default 127.0.0.1; 0.0.0.0 in a container
+  prometheusPort: 9464              # default 9464; must differ from transport.http.port
+  slowQueryMillis: 1000             # default 1000; 0 logs every query
+```
+
+`--validate` and the startup line say where metrics go.
 
 ### 5.6 Scaling and availability
 
 - The server is stateless apart from the connection pool and EclipseLink cache, so HTTP instances scale horizontally behind a load balancer with no sticky sessions (5.4.1). Paging cursors are self-contained (encoded query position), so any instance can serve the next page.
 - **Writable entities are never in the shared cache** (*decided 2026-11-25*; entity kinds in 2.8 make this a per-entity setting). Several instances, or several stdio copies on one desktop (3.4), may write the same rows, and a shared cache in one would serve stale reads after another writes. So every entity whose writes are enabled in `tools.writes`, and every entity locked through one of them (`mcp.lock-through`, such as `OrderLine`), is read from the database on every call. The shared cache is off by default already (`eclipselink.cache.shared.default=false`). Caching is turned on per entity by marking it `reference` (2.8); `external` entities, changed by other systems, stay uncached like writable ones. The runtime keeps writable entities isolated regardless, and startup fails if the definition asks to cache one. Optimistic locking (4.9) still catches concurrent writes to the same row; this rule removes the stale reads before them.
-- The database is the limit: total connections = instances x `pool.max`. Size the pool to the database's capacity, not the client count.
+- The database is the limit: total connections = instances x `pool.max`. Size the pool to the database's capacity, not the client count. For example, PostgreSQL's default `max_connections` of 100, less a few for administrators, serves about nine instances at the HTTP default of 10.
+- **Pool admission** (*built 2026-12-10*). EclipseLink's internal pool waits without limit when every connection is in use, so a burst of calls would hang rather than fail. The runtime therefore admits at most `pool.max` tool calls to the database at once, first come first served, and a call that finds no free connection within `pool.waitSeconds` fails with `BUSY` before anything runs. The agent is told to wait a few seconds, retry once, and then tell the user, which keeps an overloaded server from being hammered by retries. Each call uses one connection at a time (one EntityManager per call; a write holds its connection until it commits), so one admission per call keeps the pool from running dry. `list_entities` and `describe_entity` read the model from memory and need no connection. The startup line on HTTP prints the pool settings and the instances x `max` reminder; `--validate` prints them too.
+- **Pool defaults.** stdio serves one client, so `min 1, max 4, waitSeconds 30`: a few parallel calls from one agent, and patience rather than errors. HTTP serves everyone, so `min 2, max 10, waitSeconds 10`: a warm pair of connections, a bounded share of the database per instance, and a quick `BUSY` the client can act on instead of a call that outlives its own timeout. Calls that wait count against nothing else: the query timeout (`limits.queryTimeoutSeconds`) starts once the call has its connection.
+- **Dead connections.** EclipseLink checks a connection's health when a statement fails with a communication error, discards dead connections, and retries a read up to three times on a fresh one (`DatabaseLogin` defaults), so a database restart or a firewall dropping idle connections costs a retry, not an outage. A write that fails this way is not retried; the agent gets `DATABASE_ERROR`, and optimistic locking (4.9) makes a retry safe.
+- **External pool** (later, roadmap M4). A `connection.dataSource` (such as HikariCP, or a container's JNDI pool) for deployments that need pool features the internal pool lacks, such as idle timeouts, maximum connection lifetime or test on borrow. Admission stays in front of it, sized from the external pool's maximum.
 - The definition is read at startup; deploying a new definition version means a rolling restart.
 - stdio deployments are one process per client session and need no scaling.
 
