@@ -30,7 +30,7 @@ compatibility guarantees yet. Feedback and experiments are welcome.
 
 Current state, a POC: a working MCP server over stdio, read-only by default, with opt-in named write operations that use optimistic locking. See:
 
-- [docs/entity-kinds.md](docs/entity-kinds.md) for the user guide to entity kinds: what is cached, what is read live and what agents may change
+- the **[user guide](docs/README.md)** for how to build, run and use a server: getting started, building a definition, reading data, named queries and reports, [entity kinds](docs/entity-kinds.md), writes and optimistic locking, row history and as-of reads, audit, remote HTTP with OAuth, and connections and monitoring. It is also published, per version, at <https://djclarke.github.io/EclipseLink-MCP/>
 - [docs/requirements.md](docs/requirements.md) for goals, scope and functional/security requirements
 - [docs/server-definition.md](docs/server-definition.md) for the server definition: packaging, hosting and the full MCP surface (tools, resources, prompts)
 - [docs/decisions.md](docs/decisions.md) for design decisions made, with dates and reasons

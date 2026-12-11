@@ -1,0 +1,171 @@
+# Building a server definition
+
+A server definition is generated from your database, then shaped with you until agents get the data they need in
+a form they understand. This page covers the three commands that do that, `init`, `edit` and `call`, and the Claude
+skill that drives them with you. The precise rules are in [server definition section 7](server-definition.md#7-generating-a-starter-definition-init).
+
+The loop is:
+
+1. **Select** the tables the server is for, and generate a starter definition with `init`.
+2. **Simplify** the model with `edit`: rename, remove what agents don't need, add descriptions.
+3. **Classify** each entity's [kind](entity-kinds.md): what may be cached, and what agents may change.
+4. **Add** named queries and reports for the questions agents will answer ([Named queries and reports](queries-and-reports.md)).
+5. **Optionally enable writes** for specific scenarios ([Writes and optimistic locking](writes-and-locking.md)), with row
+   history and change records ([Row history](history-and-as-of.md), [Audit](audit.md)).
+6. **Check** the JSON an agent would get with `call` after every step.
+
+`samples/sales-db-generated` and `samples/sales-db` show both ends of this loop for the sample database.
+
+## Use the skill
+
+The Claude skill [`skills/configure-server-from-schema`](../skills/configure-server-from-schema/SKILL.md) walks you
+through the whole loop in conversation. It asks what the server is for, picks tables, runs `init`, proposes
+simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
+ask for. It shows you the agent's JSON after each change.
+
+To install it, copy the folder to `~/.claude/skills/` or to a project's `.claude/skills/`, then ask Claude to
+"configure an EclipseLink MCP server for my database".
+
+The skill follows a few rules you can rely on:
+
+- It never asks for your password. You export it in your own shell, and the skill passes only the variable's name.
+- It never edits the model XML as text. Every model change goes through `edit`, which is validated.
+- It never selects a whole database unless you ask for every table.
+- It is read-only by default, and it only previews write tools (a dry run). It never commits a change while designing.
+
+The commands below are what the skill runs, so you can also use them by hand.
+
+## Generate a starter definition: `init`
+
+```sh
+export DB_PW=...        # the password, in your own shell
+java -jar eclipselink-mcp-server.jar init \
+  --url "jdbc:postgresql://localhost:5432/sales" --user mcp_reader --password-env DB_PW \
+  --drivers ~/jdbc/postgresql \
+  --table orders --follow-fks 1 --fk-direction both \
+  --name sales --out defs/sales
+```
+
+`init` reads only the metadata of the tables you select, writes a definition, and then starts it against the same
+database. It reports success only for a definition that runs. The connection is opened read-only, and the password
+comes from the variable `--password-env` names, never from an argument.
+
+### Choosing tables
+
+Nothing is scanned unless you select it. You can select tables in these ways:
+
+| To select | Flag | Example |
+|---|---|---|
+| Named tables | `--table` | `--table ORDERS,CUSTOMER` |
+| A family of tables | `--include` (glob, or regex with `re:`) | `--include 'SALES_*'`, `--include 're:^(ORD\|CUST).*'` |
+| Not these | `--exclude` | `--exclude '*_AUDIT' --exclude 'TMP_*'` |
+| Their neighbours | `--follow-fks <depth>`, `--fk-direction outgoing\|both` | `--follow-fks 1 --fk-direction both` |
+| A schema | `--schema` | `--schema sales` (default: the connection's schema) |
+| Views as well | `--type` | `--type TABLE --type VIEW` |
+| Every table | `--include '*'` | Only for small databases |
+
+`--max-tables` (default 200) fails rather than generating a huge model.
+
+For more than a couple of flags, put the selection in a `selection.yaml` and pass `--selection`. The format is in
+[spec 7.2](server-definition.md#72-choosing-tables). It can also name a key for a view or keyless table (`keys:`),
+which `init` otherwise skips with a warning, and a version column with a nonstandard name (`versions:`). The
+generated definition keeps a copy, so you can regenerate it later.
+
+### What you get
+
+```
+defs/sales/
+├── eclipselink-mcp.yaml     # connection as ${env:...} references, default tools and limits
+├── model/eclipselink-orm.xml
+├── selection.yaml           # the selection used
+└── README.md                # tables, relationships, environment variables and warnings
+```
+
+- One entity per table. `ORDER_LINE` becomes `OrderLine`, and columns become `lowerCamel` attributes. Names are not
+  singularized, so `ORDERS` becomes `Orders` until you rename it.
+- Foreign keys between selected tables become relationships in both directions: `OrderLine.order` and `Order.lines`.
+  A foreign key to an unselected table stays a plain attribute (`productId`).
+- Integer columns named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` become
+  optimistic lock versions.
+- Identity columns are marked as generated, so create tools don't ask for them.
+- Table and column comments become descriptions that agents see.
+- Columns of types the server can't represent (`uuid`, `xml` and similar) are skipped with a warning in the README.
+
+## Refine it: `edit`
+
+```sh
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales rename-entity Orders Order
+```
+
+Every edit is **validated and atomic**. The change is written, then the whole definition is started against the
+database, queries, reports and write operations included. If anything fails, every file is restored and the error
+is printed, so a definition is never left broken. One consequence is that you can't rename or remove an attribute a
+report uses until you update the report, so simplify the model before writing reports.
+
+| Operation | What it does |
+|---|---|
+| `rename-entity <Entity> <New>` | Renames an entity, and updates relationships and the `root:` of queries, reports and writes |
+| `rename-attribute <Entity> <attr> <new>` | Renames an attribute |
+| `remove-attribute <Entity> <attr>... [--with-inverse]` | Hides attributes from agents. Keys can't be removed |
+| `unlink <Entity> <relationship>` | Turns a to-one relationship back into its key column (`product` becomes `productId`) |
+| `remove-entity <Entity>` | Drops an entity. References to it become key attributes |
+| `describe <Entity>[.<attr>] <text>` | Sets the description agents see. Empty text removes it |
+| `set-kind <Entity>[,...] reference\|external\|writable [--ttl <d>]` | Sets the [entity kind](entity-kinds.md) |
+| `set-version <Entity> <attr>` / `unset-version <Entity>` | Makes an integer attribute the optimistic lock version, or stops |
+| `lock-through <Entity> <relationship>` | Locks a child through its parent's version, such as an order line through its order |
+| `lock-changed <Entity> [none]` | Locks a table with no version by the values each write changes |
+| `history <Entity> [<schema.table>\|none]` | Keeps [row history](history-and-as-of.md) in a history table |
+| `audit <Entity>.<attr> values\|confidential\|none` | What [audit lines and change records](audit.md) may show |
+
+The locking operations are explained in [Writes and optimistic locking](writes-and-locking.md#choosing-a-lock).
+
+Typical simplifications:
+
+- Rename plural or cryptic names: `rename-entity Orders Order`, `rename-attribute Customer custNm name`.
+- Drop reverse lists nobody navigates, such as a product's order lines: `remove-attribute Product orderLines`.
+  Keep a one-to-many only where agents go from parent to children, such as an order with its lines.
+- Hide columns agents don't need: `remove-attribute Customer internalNotes`.
+- Describe what names don't say: `describe Order.status "OPEN, SHIPPED or CANCELLED"`. Descriptions flow into tool
+  descriptions and JSON Schema, which is how agents learn what the data means.
+
+## See what agents get: `call`
+
+`call` runs one tool of a definition and prints the JSON result, with no MCP client:
+
+```sh
+java -jar eclipselink-mcp-server.jar call --definition defs/sales find_entity '{"entity":"Order","id":1001}'
+java -jar eclipselink-mcp-server.jar call --definition defs/sales query_order_details '{"region":"EAST","pageSize":2}'
+```
+
+For a write tool, `call` is a **dry run**. It runs the operation in a transaction, flushes it so the database checks
+constraints and versions, prints the result with `"dryRun": true`, and rolls back. That works before writes are
+enabled, so you can preview an operation first. `--commit` really applies it, and needs `tools.writes` to allow the
+operation.
+
+## The descriptor
+
+`eclipselink-mcp.yaml` is the one file you edit by hand besides queries, reports and writes. `init` writes a
+working one. The settings you are most likely to change:
+
+```yaml
+server:
+  name: sales                       # also the default write scope over HTTP (sales:write)
+  title: Sales database
+  instructions: |                   # added to the instructions agents get
+    Sales and order data for North America. Amounts are in USD.
+connection:
+  url: ${env:SALES_DB_URL}
+  user: ${env:SALES_DB_USER}
+  password: ${env:SALES_DB_PASSWORD}
+limits:
+  defaultPageSize: 50
+  maxPageSize: 500
+  maxDepth: 2                       # how deep find_entity nests related entities
+  queryTimeoutSeconds: 30
+```
+
+- Passwords are references only, never literal values. See [Credentials](connections-and-monitoring.md#credentials).
+- Relative paths resolve against the definition folder.
+- Unknown keys fail validation, so a typo is caught at startup.
+- `tools`, `transport`, `logging`, `audit` and `monitoring` are covered on the pages for those features. The full
+  descriptor is in [spec 2.1](server-definition.md#21-deployment-descriptor-eclipselink-mcpyaml).

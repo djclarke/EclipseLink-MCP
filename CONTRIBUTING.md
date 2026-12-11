@@ -41,6 +41,75 @@ The root `NOTICE.md` covers what the project distributes. A sample that download
 keeps its notices in its own `NOTICE.md` (or `db/NOTICE.md`), listed in [`samples/NOTICE.md`](samples/NOTICE.md),
 and a Dockerfile that builds that material into an image copies the notice into it. `SampleNoticeTest` checks both.
 
+## Documentation
+
+### Where docs live
+
+- **`docs/` in this repository is the source of truth** for everything tied to the code: the user guide
+  ([`docs/README.md`](docs/README.md) and the pages it lists) and the implementer's specs (`server-definition.md`,
+  `requirements.md`, `decisions.md`, `open-questions.md`, `roadmap.md`). Docs are versioned with the code, so the
+  skill, error messages and other docs can link to stable paths.
+- **The GitHub wiki** holds only short overviews and material not tied to a release, such as the compliance and
+  EclipseLink 6 feature pages.
+- **Sample READMEs** stay with their samples. The guide links to them for worked examples.
+
+### What a pull request must do
+
+- A PR that adds or changes a user-visible feature updates the user guide page that covers it, in the same PR. A
+  new feature with no page gets one, added to `docs/README.md` and to `nav` in `mkdocs.yml`.
+- The guide documents only what is built. Anything specified but not built goes under the page's "Not built yet",
+  or stays in `server-definition.md`, `open-questions.md` and the roadmap.
+- Keep the incubator wording ("independent, not an official Eclipse Foundation or EclipseLink project") where a page
+  introduces the project.
+- Markdown links within `docs/` are relative (`writes-and-locking.md#choosing-a-lock`). Links to other files in the
+  repository are relative too (`../samples/chinook/README.md`), and the site turns them into GitHub links at the
+  published version.
+- Check the site builds before you push. Pull requests that touch the docs run the same check, which fails on a
+  broken link or anchor:
+
+  ```sh
+  python3 -m venv target/docs-venv && . target/docs-venv/bin/activate
+  pip install -r etc/docs/requirements.txt
+  mkdocs build --strict        # or: mkdocs serve, for a preview at http://127.0.0.1:8000
+  ```
+
+### The published site
+
+The docs are published to GitHub Pages at <https://djclarke.github.io/EclipseLink-MCP/> by
+[`.github/workflows/docs.yml`](.github/workflows/docs.yml), with MkDocs Material and `mike`. Each version is its own
+folder on the `gh-pages` branch, with a version picker on every page.
+
+| Version | Published when | Shows |
+|---|---|---|
+| `1.0-draft` | Every push to `main` | The live docs, with a draft banner |
+| `1.0-alpha`, `1.0`, ... | A tag `v1.0-alpha`, `v1.0`, ... is pushed | A frozen copy of the docs at that tag. The newest also gets the `latest` alias |
+
+The site opens on `latest` once a release exists, and on the draft until then. Nothing on `gh-pages` is edited by
+hand.
+
+### Publishing a version (committers)
+
+Publishing is automatic. A committer only tags the release:
+
+1. Make sure `main` has the docs for the release, and that the last docs run on `main` passed.
+2. Tag the release commit and push the tag:
+
+   ```sh
+   git tag -a v1.0-alpha -m "EclipseLink MCP 1.0-alpha"
+   git push origin v1.0-alpha
+   ```
+
+   The docs workflow publishes `1.0-alpha` and moves `latest` to it. Check the run under **Actions → docs**.
+3. After a final release (not an alpha or other pre-release), start the next draft: set `DRAFT_VERSION` in
+   `.github/workflows/docs.yml` to the next version (`1.1-draft` after `1.0`) in a PR. The old draft stays
+   published until removed with `mike delete --push 1.0-draft`.
+
+To republish a version, for example after fixing its docs on a maintenance branch, rerun the workflow for that tag,
+or run `mike deploy --push <version>` from a checkout of it with `DOCS_REF=<tag>` set.
+
+**One-time setup.** After the first workflow run on `main` creates the `gh-pages` branch, a repository admin sets
+**Settings → Pages → Build and deployment** to *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`.
+
 ## AI-authored pull requests
 
 Every pull request authored, wholly or partly, by an AI agent must say so:

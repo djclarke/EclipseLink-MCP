@@ -31,7 +31,7 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | P6 | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
 | P7 | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
 
-## HTTP and OAuth (spec: [server-definition 5.4](server-definition.md#54-http-endpoint-and-oauth-later-milestone))
+## HTTP and OAuth (spec: [server-definition 5.4](server-definition.md#54-http-endpoint-and-oauth))
 
 Phases in order; sizes are rough working days.
 
