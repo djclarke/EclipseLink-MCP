@@ -173,7 +173,9 @@ Run it again whenever you want the shipped data back. The AdventureWorks sample 
    into `target/chinook/` once, and stops unless its SHA-256 is
    `e3fde5c1a5b51a2a91429a702c9ca6e69ba56e6c7f5e112724d70c3d03db695e`;
 2. runs it, which drops and recreates the `chinook` database;
-3. runs `chinook-mcp-postgresql.sql`.
+3. runs `chinook-mcp-postgresql.sql`;
+4. with `--with-history` only, runs `history-postgresql.sql` too, for a database that starts with history on. Leave
+   it out to follow [Turn on history](#turn-on-history) step by step.
 
 Chinook itself is never committed to this repository. Only the EclipseLink MCP JAR is needed at run time, plus
 the PostgreSQL JDBC driver, which the runtime does not bundle; `--drivers` points at it.
@@ -218,8 +220,9 @@ from the URL it records. With `CHINOOK_PG_URL=jdbc:postgresql://localhost:5432/c
 `id`; `Employee.employee` and `employees` renamed to `reportsTo` and `directReports`, `Invoice.invoiceLines` to
 `lines`, `Playlist.playlistTracks` to `tracks`; reverse one-to-manys nobody navigates removed (a genre's 1,297
 tracks); employees' birth dates and everyone's fax numbers removed; `PlaylistTrack` locked through its playlist;
-descriptions added; and the audit set up: customers' phone and email marked `confidential`, track prices marked
-`values`, and row history kept for every entity agents change ([Evidence](#evidence-row-history-and-change-records)). Each edit is validated against the database and undone if it breaks anything. The model in
+descriptions added; and what audit lines may show: customers' phone and email marked `confidential`, track prices
+marked `values`. Row history is a later, separate step ([Turn on history](#turn-on-history)). Each edit is validated
+against the database and undone if it breaks anything. The model in
 [music-store/model](music-store/model) is the script's output, with the licence header added.
 
 ```sh
@@ -277,11 +280,10 @@ The descriptor defaults to `jdbc:postgresql://localhost:5432/chinook` as `mcp_st
 ### Read
 
 The four built-in tools work on every entity: `list_entities`, `describe_entity`, `find_entity` and
-`query_entities` (filters, select paths, sorting, paging). `entity_history` returns every version of one row of an
-entity that keeps row history ([Evidence](#evidence-row-history-and-change-records)), and `asOf` on `find_entity`
-and `query_entities` reads those entities as they were at a time (Employee, Genre and MediaType keep none, so paths
-into them are refused as of a time). The named tools answer common
-questions in one call:
+`query_entities` (filters, select paths, sorting, paging). With history turned on
+([Turn on history](#turn-on-history)), `entity_history` returns every version of one row, and `asOf` on
+`find_entity` and `query_entities` reads entities as they were at a time (Employee, Genre and MediaType keep no
+history, so paths into them are refused as of a time). The named tools answer common questions in one call:
 
 | Tool | Answers |
 |---|---|
@@ -338,17 +340,66 @@ C remove_playlist_track '{"id":{"playlistId":18,"trackId":597},"playlistVersion"
 C delete_playlist '{"id":18,"version":1}'                          # CONSTRAINT_VIOLATION: it has a track
 ```
 
-### Evidence: row history and change records
+### Turn on history
+
+The sample runs as a plain read-write server first: the base setup has no audit tables and `music-store` keeps no
+history, so every write is just the write. Turning history on is two steps, one for the DBA and one for the
+definition, and changes what the server does on every write. This is the walkthrough to show it.
+
+**1. The definition asks for history.** [enable-history.sh](enable-history.sh) copies `music-store` to
+`target/chinook/music-store-history` and runs `edit history <Entity> audit.<table>_hist` for every entity agents
+change. Each edit is checked against the database, so before the DBA has done anything the first one stops, changes
+nothing and prints exactly what the DBA must run:
+
+```sh
+export CHINOOK_DB_PASSWORD=store
+DRIVERS=target/chinook/drivers sh samples/chinook/enable-history.sh
+# Edit not applied: Artist keeps row history in audit.artist_hist, which is missing, ... Ask the DBA to run:
+# CREATE SCHEMA IF NOT EXISTS audit;
+# CREATE TABLE audit.artist_hist AS SELECT artist_id, name, version FROM artist WHERE 1 = 0;
+# ... a first version of every existing row, and the grants for mcp_store
+```
+
+**2. The DBA creates the audit schema.** [db/history-postgresql.sql](db/history-postgresql.sql) is those
+statements for all eight tables, plus the change table, a trigger and the grants. It runs in well under a second:
+
+```sh
+PGHOST=localhost psql -d chinook -f samples/chinook/db/history-postgresql.sql
+```
+
+**3. Run the script again.** Every edit now goes through, the descriptor gets an `audit` block for change records,
+and the script ends with `--validate`, whose new `history:` line lists the eight tables. Point Claude, or `call`, at
+`target/chinook/music-store-history` instead of `samples/chinook/music-store`.
+
+#### What changes
+
+| | Without history (`music-store`) | With history (`music-store-history`) |
+|---|---|---|
+| Database | Chinook plus versions, keys and accounts | Also an `audit` schema: a `<table>_hist` table for each of the 8 tables agents change, and `mcp_change` |
+| Storage | 2.3 MB of tables | Plus 2.0 MB: one first version of each of the 15,569 shipped rows, then one row per change |
+| Definition | No `mcp.history` | `mcp.history` on 8 entities (ORM XML properties) and `audit.changes` in the descriptor |
+| Tools | 28 | 29: `entity_history` added, and `find_entity` and `query_entities` gain `asOf` |
+| `update_track` | 1 `UPDATE` | 1 `UPDATE`, then `SELECT NOW()`, `UPDATE track_hist` (close the old version), `INSERT track_hist` (the new one) and `INSERT mcp_change`: 5 statements, one transaction |
+| `create_customer` | 1 `INSERT` | Plus `SELECT NOW()`, `INSERT customer_hist` and `INSERT mcp_change` |
+| `add_playlist_track` | `UPDATE playlist` (its version) and `INSERT playlist_track` | Plus a new playlist version in `playlist_hist`, the entry in `playlist_track_hist` and the change record |
+| Time per `update_track` | 2.9 ms median, 4.7 ms p95 | 3.8 ms median, 6.4 ms p95 |
+| Startup | Checks the database | Also checks every history table and column, and warns if `mcp_store` could alter the trail |
+| What `mcp_store` needs | `INSERT`, `UPDATE`, `DELETE` on the sample's tables | Also `SELECT` and `INSERT` on the audit tables and `UPDATE` of `row_end` alone |
+
+The times are 500 updates of one track through the server's tools, in one JVM, against PostgreSQL 16 on the same
+machine, after a warm-up; yours will differ, but the extra round trips are the cost. Reads do not change unless they
+ask for `asOf`. A failed or refused write still leaves nothing: the history rows and change record are rolled back
+with it.
+
+#### What you get
 
 Every change agents make leaves two records in the `audit` schema, written on the write's own connection in the same
-transaction as the change, so a change is never committed without them and a refused or rolled-back one leaves
-none:
+transaction as the change, so a change is never committed without them:
 
-- **Row history.** Every entity agents change keeps every version of each row in `audit.<table>_hist`
-  (`audit.track_hist`, `audit.customer_hist`, ...): the mapped columns, `row_start` (when the version became current)
-  and `row_end` (when it was replaced or deleted; empty for the current one). EclipseLink's `HistoryPolicy` writes
-  them; the model turns it on with `mcp.history` (`edit history Track audit.track_hist`). The setup gives each
-  shipped row a first version, so the first change to it keeps the values from before.
+- **Row history.** Every version of each row in `audit.<table>_hist`: the mapped columns, `row_start` (when the
+  version became current) and `row_end` (when it was replaced or deleted; empty for the current one). EclipseLink's
+  `HistoryPolicy` writes them. The times come from the database's clock, so several server instances agree on the
+  order of changes.
 - **Change records.** One row per write call in `audit.mcp_change`: when, who, which tool, the entity and key, the
   versions before and after, and the names of the attributes changed.
 
@@ -368,13 +419,16 @@ ORDER BY h.row_start;
 ```
 
 The two rows show the version-1 price, 0.99, closed at the moment version 2, at 1.29, became current. Agents see
-the same versions, without the caller, with `C entity_history '{"entity":"Track","id":1}'`. The history
-times come from the database's clock, so several server instances agree on the order of changes.
+the same versions, without the caller, with `entity_history`, and can read any entity as it was at a time with
+`asOf` ([scenarios 6 and 7](SCENARIOS.md#6-catalog-manager-when-did-this-price-change)).
 
 `mcp_store` may only add to the trail: `SELECT` and `INSERT` on the audit tables, and `UPDATE` of `row_end` alone
 (a PostgreSQL column grant), which `HistoryPolicy` needs to close a version. A trigger refuses any update of a
 history row that is already closed. On H2, which has neither column grants nor PL/pgSQL, `mcp_store` can update whole
 history tables, and the server says so in a warning at startup.
+
+To go back to plain read-write, use `samples/chinook/music-store` again; the audit tables can stay, and
+`setup-postgresql.sh` without `--with-history` removes them with the rest of the database.
 
 ### Entity kinds and tenancy
 
@@ -391,10 +445,11 @@ Chinook is one store, so nothing is multitenant.
 
 ## Agentic scenarios
 
-[SCENARIOS.md](SCENARIOS.md) walks through five tasks an agent would do for the store, each with the user's
+[SCENARIOS.md](SCENARIOS.md) walks through seven tasks an agent would do for the store, each with the user's
 prompt, the tools called in order, the result and what it shows: curating a playlist from the best-selling
 artists, two editors changing the same playlist (`CONFLICT`, refresh, decide with the user), a customer buying
-the rest of an album, a customer charged twice, and a sales manager's review of the support team.
+the rest of an album, a customer charged twice, and a sales manager's review of the support team run on the base
+server. With history turned on, two more ask when a price changed and what an album looked like before it.
 
 ## The SQLite tutorial, lesson by lesson
 
@@ -446,13 +501,14 @@ DBA would before letting agents write:
 - `playlist_track.added_at`, so adding a track to a playlist records when (empty for the shipped playlists);
 - database-generated keys on `artist`, `album`, `track`, `customer`, `invoice`, `invoice_line` and `playlist`,
   starting after the shipped data;
-- an `audit` schema with a history table for each table agents change and the `mcp_change` table, owned by the
-  database owner, with a first version of every shipped row
-  ([Evidence](#evidence-row-history-and-change-records));
 - two accounts: `mcp_reader` (password `reader`), which may only read and which `init` uses, and `mcp_store`
   (password `store`), which may also insert into, update or delete from exactly the tables the write operations
-  change, and may add to the audit tables but not alter them. The passwords are the sample's: use your own for
-  anything but a local try-out.
+  change. The passwords are the sample's: use your own for anything but a local try-out.
+
+[db/history-postgresql.sql](db/history-postgresql.sql) (and its H2 twin) is the separate step that turns history
+on: an `audit` schema owned by the database owner, with a history table for each table agents change, a first
+version of every shipped row, the `mcp_change` table, and grants that let `mcp_store` add to the trail but not
+alter it ([Turn on history](#turn-on-history)).
 
 ## Sources and licences
 

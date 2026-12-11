@@ -55,16 +55,6 @@ tools:
     Playlist: [create, update, delete]
     PlaylistTrack: [create, delete]
 
-audit:
-  # Evidence of every change, in the audit schema and the same transaction as the change (db/chinook-mcp-*.sql
-  # creates the tables and grants). Each write call adds one change record here: who, when, which tool, versions,
-  # and the names of the attributes changed. The values are in the row history the model keeps for every entity
-  # agents change (mcp.history, audit.<table>_hist): every version of each row with row_start and row_end. Track
-  # prices are marked audit: values, so price changes are also in the change record; customer phone and email
-  # are confidential, so they are in neither. On stdio the caller is this identity.
-  changes: audit.mcp_change
-  caller: ${env:USER:-local}
-
 limits:
   defaultPageSize: 50
   maxPageSize: 500

@@ -15,10 +15,12 @@
 #   1. downloads Chinook 1.4.5 (MIT, https://github.com/lerocha/chinook-database) once, into target/chinook/,
 #      and checks its SHA-256;
 #   2. runs it, which drops and recreates the chinook database;
-#   3. runs chinook-mcp-postgresql.sql: lock versions, generated keys, and the mcp_reader and mcp_store accounts.
+#   3. runs chinook-mcp-postgresql.sql: lock versions, generated keys, and the mcp_reader and mcp_store accounts;
+#   4. with --with-history only, runs history-postgresql.sql: the audit schema for row history and change records.
+#      Leave it out to start with plain reads and writes; run that file later to turn history on.
 #
 # Run from the repository root as a PostgreSQL superuser. psql's usual variables pick the server:
-#   PGHOST=localhost PGUSER=postgres sh samples/chinook/db/setup-postgresql.sh
+#   PGHOST=localhost PGUSER=postgres sh samples/chinook/db/setup-postgresql.sh [--with-history]
 set -eu
 
 VERSION=v1.4.5
@@ -46,4 +48,8 @@ fi
 
 psql -v ON_ERROR_STOP=1 -q -d postgres -f "$SCRIPT"
 psql -v ON_ERROR_STOP=1 -q -d chinook -f "$HERE/chinook-mcp-postgresql.sql"
+if [ "${1:-}" = "--with-history" ]; then
+  psql -v ON_ERROR_STOP=1 -q -d chinook -f "$HERE/history-postgresql.sql"
+  echo "history is on: the audit schema holds row history and change records (use music-store with history)"
+fi
 echo "chinook is ready: mcp_reader (password reader) reads it, mcp_store (password store) writes for music-store"
