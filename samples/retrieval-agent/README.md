@@ -52,7 +52,7 @@ Other ways to run it:
 
 ```sh
 samples/retrieval-agent/demo.sh "How many orders did Salish Sea Marine place in August?"   # one question
-samples/retrieval-agent/demo.sh -i                                  # type questions (and add or rename customers); empty line to stop
+samples/retrieval-agent/demo.sh -i                                  # a chat: follow-ups, and adding or renaming customers; empty line to stop
 samples/retrieval-agent/demo.sh --set llm.model=llama3.1:8b --prompts samples/retrieval-agent/prompts.txt
 ```
 
@@ -292,6 +292,11 @@ question> Rename Rideau Office Supply to Rideau Office Supply Ltd.
   [2] model -> tool call (1.8s): update_customer {"id":3,"name":"Rideau Office Supply Ltd.","expected":{"name":"Rideau Office Supply"}}
       This changes the database. Allow it? [y/N]
 ```
+
+In `-i` the agent also keeps the conversation (`agent.keepHistory`), so "rename DCD Enterprises" after "list
+customers" uses the id the list returned instead of a guess. Had it guessed, the lock would have caught it:
+`expected.name` would not match the row, and the agent would get a `CONFLICT` instead of renaming the wrong
+customer.
 
 The Theia chat gets both write tools too and also asks first. After pulling this change, run `theia/setup.sh`
 again and restart the `orders` server so Theia picks up the new tools and account.
