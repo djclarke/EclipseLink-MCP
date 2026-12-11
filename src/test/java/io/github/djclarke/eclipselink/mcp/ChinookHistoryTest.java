@@ -13,6 +13,7 @@
 package io.github.djclarke.eclipselink.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -136,7 +137,7 @@ class ChinookHistoryTest {
     }
 
     @Test
-    void confidentialAttributesAreInNeitherHistoryNorChangeRecords() {
+    void confidentialAttributesAreInHistoryButNotInChangeRecords() {
         withStore((tools, env) -> {
             Map<?, ?> created = (Map<?, ?>) tools.call("create_customer", Map.of("firstName", "Ada",
                     "lastName", "Lovelace", "email", "ada@example.com", "phone", "+44 20 0000 0000",
@@ -150,11 +151,11 @@ class ChinookHistoryTest {
                             + " ORDER BY version"));
             assertEquals("London", ChinookDatabase.query(env, "SELECT city FROM audit.customer_hist "
                     + "WHERE customer_id = " + id + " AND row_end IS NULL"));
-            // The history table has no column for them, so their values exist only in the live row.
-            assertThrows(IllegalStateException.class, () -> ChinookDatabase.query(env,
-                    "SELECT email FROM audit.customer_hist"));
-            assertThrows(IllegalStateException.class, () -> ChinookDatabase.query(env,
-                    "SELECT phone FROM audit.customer_hist"));
+            // History keeps every column; whoever reads it applies the data protection policies.
+            assertEquals(List.of(List.of(1, "ada@example.com", "+44 20 0000 0000"),
+                    List.of(2, "ada@example.org", "+44 20 0000 0000")), ChinookDatabase.rows(env,
+                    "SELECT version, email, phone FROM audit.customer_hist WHERE customer_id = " + id
+                            + " ORDER BY version"));
             List<List<Object>> change = ChinookDatabase.rows(env, "SELECT attributes, attribute_values "
                     + "FROM audit.mcp_change WHERE tool = 'update_customer'");
             assertEquals("city,email", change.get(0).get(0), "names only");
@@ -264,13 +265,13 @@ class ChinookHistoryTest {
     }
 
     @Test
-    void entityHistorySaysWhatItDoesNotKeep() {
+    void entityHistoryShowsEveryAttribute() {
         withStore((tools, env) -> {
             Map<String, Object> history = tools.call("entity_history", Map.of("entity", "Customer", "id", 1));
-            assertEquals(List.of("email", "phone"), history.get("notKept"));
+            assertFalse(history.containsKey("notKept"));
             Map<?, ?> item = (Map<?, ?>) ((Map<?, ?>) ((List<?>) history.get("versions")).get(0)).get("item");
             assertTrue(item.containsKey("city"));
-            assertTrue(!item.containsKey("email") && !item.containsKey("phone"), item.toString());
+            assertTrue(item.containsKey("email") && item.containsKey("phone"), item.toString());
 
             Map<String, Object> entry = tools.call("entity_history", Map.of("entity", "PlaylistTrack",
                     "id", Map.of("playlistId", 1, "trackId", 3402)));

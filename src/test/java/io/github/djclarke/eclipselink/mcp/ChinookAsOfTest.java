@@ -14,6 +14,7 @@ package io.github.djclarke.eclipselink.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -147,9 +148,10 @@ class ChinookAsOfTest {
     }
 
     @Test
-    void confidentialAttributesAreLeftOutAndCannotBeAskedFor() {
+    void confidentialAttributesAreKeptAndReadAsOfATime() {
         withStore((tools, env) -> {
-            tools.call("update_customer", Map.of("id", 1, "version", 1, "city", "Laval"));
+            tools.call("update_customer", Map.of("id", 1, "version", 1, "email", "luis@example.org",
+                    "city", "Laval"));
             OffsetDateTime changed = changedAt(env, "customer_hist", "customer_id = 1", 1);
             String before = changed.minusNanos(1000).toString();
 
@@ -157,24 +159,16 @@ class ChinookAsOfTest {
                     "asOf", before));
             Map<?, ?> customer = (Map<?, ?>) out.get("item");
             assertTrue(customer.containsKey("city") && !"Laval".equals(customer.get("city")), customer.toString());
-            assertFalse(customer.containsKey("email"));
-            assertFalse(customer.containsKey("phone"));
-            assertEquals(Map.of("Customer", List.of("email", "phone")), out.get("notKept"));
+            assertTrue(customer.containsKey("phone"), customer.toString());
+            assertNotEquals("luis@example.org", customer.get("email"));
+            assertFalse(out.containsKey("notKept"));
 
-            // Invoice nests its customer by depth: the customer's read leaves the same attributes out.
-            Map<String, Object> invoice = tools.call("find_entity", args("entity", "Invoice", "id", 98,
-                    "asOf", before));
-            Map<?, ?> nested = (Map<?, ?>) ((Map<?, ?>) invoice.get("item")).get("customer");
-            assertFalse(nested.containsKey("email"), nested.toString());
-            assertEquals(Map.of("Customer", List.of("email", "phone")), invoice.get("notKept"));
-
-            assertEquals(ToolException.Code.INVALID_PARAMETER, refused(tools, "find_entity",
-                    args("entity", "Customer", "id", 1, "select", List.of("email"), "asOf", before)));
-            assertEquals(ToolException.Code.INVALID_PARAMETER, refused(tools, "query_entities",
-                    args("entity", "Customer", "filter", Map.of("path", "email", "op", "isNotNull"),
-                            "asOf", before)));
-            assertEquals(ToolException.Code.INVALID_PARAMETER, refused(tools, "query_entities",
-                    args("entity", "Customer", "orderBy", List.of(Map.of("by", "phone")), "asOf", before)));
+            Map<String, Object> selected = tools.call("find_entity", args("entity", "Customer", "id", 1,
+                    "select", List.of("email"), "asOf", before));
+            assertNotEquals("luis@example.org", ((Map<?, ?>) selected.get("item")).get("email"));
+            Map<String, Object> filtered = tools.call("query_entities", args("entity", "Customer",
+                    "filter", Map.of("path", "email", "op", "eq", "value", "luis@example.org"), "asOf", before));
+            assertEquals(List.of(), filtered.get("items"));
             return null;
         });
     }

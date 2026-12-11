@@ -39,8 +39,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
  * The {@code entity_history} read tool (docs/server-definition.md 4.3): every version of one row from the entity's
  * row history table, oldest first, each with when it became current ({@code rowStart}) and when it was replaced or
  * deleted ({@code rowEnd}, null for the current version). Items have the shape {@code find_entity} returns at depth
- * 0, by the same type contract; attributes history does not keep (confidential ones) are listed in
- * {@code notKept}.
+ * 0, by the same type contract.
  */
 public final class EntityHistory {
 
@@ -110,10 +109,6 @@ public final class EntityHistory {
         out.put("entity", d.getAlias());
         out.put("id", id);
         out.put("versions", versions);
-        List<String> notKept = RowHistory.excludedAttributes(d);
-        if (!notKept.isEmpty()) {
-            out.put("notKept", notKept);
-        }
         if (more) {
             out.put("nextCursor", Cursors.encode(offset + pageSize));
         }

@@ -19,8 +19,6 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 
 import jakarta.persistence.EntityManager;
 
@@ -29,7 +27,6 @@ import org.eclipse.persistence.history.AsOfClause;
 import org.eclipse.persistence.jpa.JpaEntityManager;
 import org.eclipse.persistence.mappings.DatabaseMapping;
 import org.eclipse.persistence.queries.DatabaseQuery;
-import org.eclipse.persistence.queries.FetchGroup;
 import org.eclipse.persistence.sessions.Session;
 import org.eclipse.persistence.sessions.server.ClientSession;
 
@@ -46,8 +43,6 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
  * <p>Every entity the read reaches must keep history, since one without it can only be read as it is now: a
  * {@code select}, {@code filter} or {@code orderBy} path into such an entity is refused. Default output nests to-one
  * relationships only into entities with history; others are shown as their key, read from the history row.
- * Attributes history does not keep (confidential ones) are left out of the read with a fetch group, and listed per
- * entity in {@code notKept}.
  */
 public final class AsOf implements EntityJson.View {
 
@@ -91,17 +86,10 @@ public final class AsOf implements EntityJson.View {
         }
     }
 
-    /**
-     * Refuses a path the history cannot answer: one through a relationship to an entity without history, or ending
-     * at an attribute history does not keep.
-     */
+    /** Refuses a path the history cannot answer: one through a relationship to an entity without history. */
     public void checkPath(ClassDescriptor root, AttributePath path) {
         ClassDescriptor d = root;
         for (DatabaseMapping m : path.mappings()) {
-            if (RowHistory.excludedAttributes(d).contains(m.getAttributeName())) {
-                throw invalid("'" + path.text() + "': row history does not keep " + d.getAlias() + "."
-                        + m.getAttributeName() + " (confidential), so it cannot be read as of a time");
-            }
             if (m.isForeignReferenceMapping()) {
                 d = m.getReferenceDescriptor();
                 if (RowHistory.tableOf(d) == null) {
@@ -113,52 +101,8 @@ public final class AsOf implements EntityJson.View {
     }
 
     @Override
-    public boolean shows(ClassDescriptor d, DatabaseMapping m) {
-        return !RowHistory.excludedAttributes(d).contains(m.getAttributeName());
-    }
-
-    @Override
     public boolean nests(ClassDescriptor target) {
         return RowHistory.tableOf(target) != null;
-    }
-
-    /**
-     * The fetch group of the read: every attribute history keeps, on the root and on each related entity the load
-     * graph reads, so no statement asks a history table for a column it does not have.
-     */
-    public FetchGroup fetchGroup(ClassDescriptor root, List<String> relationships) {
-        FetchGroup group = new FetchGroup();
-        addKept(group, "", root);
-        for (String r : relationships) {
-            addKept(group, r + ".", AttributePath.resolve(root, r).last().getReferenceDescriptor());
-        }
-        return group;
-    }
-
-    private static void addKept(FetchGroup group, String prefix, ClassDescriptor d) {
-        List<String> excluded = RowHistory.excludedAttributes(d);
-        for (DatabaseMapping m : d.getMappings()) {
-            if (!excluded.contains(m.getAttributeName())) {
-                group.addAttribute(prefix + m.getAttributeName());
-            }
-        }
-    }
-
-    /** {@code notKept} for the output: the attributes left out, by entity, for the entities the read shows. */
-    public static Map<String, List<String>> notKept(ClassDescriptor root, List<String> relationships) {
-        Map<String, List<String>> out = new TreeMap<>();
-        put(out, root);
-        for (String r : relationships) {
-            put(out, AttributePath.resolve(root, r).last().getReferenceDescriptor());
-        }
-        return out;
-    }
-
-    private static void put(Map<String, List<String>> out, ClassDescriptor d) {
-        List<String> excluded = RowHistory.excludedAttributes(d);
-        if (!excluded.isEmpty()) {
-            out.put(d.getAlias(), excluded);
-        }
     }
 
     /**

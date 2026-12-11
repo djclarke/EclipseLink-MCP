@@ -390,7 +390,8 @@ transaction as the change, so a change is never committed without them:
 
 Values live in the history, where the database's grants protect them; change records carry names. Two marks in the
 model change that: track prices are `values`, so a price change also records the old and new price; customers'
-phone and email are `confidential`, so they appear in neither, and their history tables have no column for them.
+phone and email are `confidential`, so change records never carry their values and logs mask them. History keeps
+them like every other column: whoever reads it applies the data protection policies.
 
 After `C --commit update_track '{"id":1,"version":1,"unitPrice":"1.29"}'`, an auditor (as `mcp_reader`) can ask who
 changed track 1 and what it looked like before and after:
