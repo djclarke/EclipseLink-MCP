@@ -36,17 +36,18 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
  * As-of reads (docs/server-definition.md 4.3, roadmap E5): {@code find_entity} and {@code query_entities} with
- * {@code asOf} read the versions current at that time from row history, on the Chinook music store, where every
- * entity agents change keeps history and Employee, Genre and MediaType keep none.
+ * {@code asOf} read the versions current at that time from row history, on the Chinook music store with history
+ * turned on (enable-history.sh), where every entity agents change keeps history and Employee, Genre and MediaType
+ * keep none.
  */
 class ChinookAsOfTest {
 
     private static final AtomicInteger DATABASES = new AtomicInteger();
 
     private static <T> T withStore(BiFunction<ToolService, Function<String, String>, T> body) {
-        Function<String, String> env = ChinookDatabase.freshCopy("chinookAsOf" + DATABASES.incrementAndGet());
+        Function<String, String> env = ChinookDatabase.freshCopyWithHistory("chinookAsOf" + DATABASES.incrementAndGet());
         try (ModelRuntime model = ModelRuntime.start(
-                new DefinitionLoader(env).load(ChinookDatabase.MUSIC_STORE_DEFINITION))) {
+                new DefinitionLoader(env).load(ChinookDatabase.musicStoreWithHistory()))) {
             return body.apply(new ToolService(model, false), env);
         }
     }
@@ -215,7 +216,7 @@ class ChinookAsOfTest {
             return null;
         });
         try (ModelRuntime model = ModelRuntime.start(
-                new DefinitionLoader(ChinookDatabase.freshCopy("chinookAsOfNone")).load(
+                new DefinitionLoader(ChinookDatabase.freshCopyWithHistory("chinookAsOfNone")).load(
                         ChinookDatabase.GENERATED_DEFINITION))) {
             ToolService.Tool find = new ToolService(model).tools().stream()
                     .filter(t -> t.name().equals("find_entity")).findFirst().orElseThrow();

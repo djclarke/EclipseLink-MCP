@@ -29,6 +29,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -36,6 +37,8 @@ import java.util.regex.Pattern;
 
 import org.h2.tools.RunScript;
 import org.junit.jupiter.api.Assumptions;
+
+import io.github.djclarke.eclipselink.mcp.edit.ModelEditor;
 
 /**
  * Test harness for the Chinook samples ({@code samples/chinook}): an H2 copy of Chinook 1.4.5
@@ -59,6 +62,7 @@ public final class ChinookDatabase {
     public static final String SHA256 = "e3fde5c1a5b51a2a91429a702c9ca6e69ba56e6c7f5e112724d70c3d03db695e";
     public static final Path SCRIPT = Path.of("target/chinook/Chinook_PostgreSql.sql");
     public static final Path OVERLAY = Path.of("samples/chinook/db/chinook-mcp-h2.sql");
+    public static final Path HISTORY_OVERLAY = Path.of("samples/chinook/db/history-h2.sql");
 
     public static final Path GENERATED_DEFINITION = Path.of("samples/chinook/chinook-generated");
     public static final Path MUSIC_STORE_DEFINITION = Path.of("samples/chinook/music-store");
@@ -99,13 +103,82 @@ public final class ChinookDatabase {
 
     /** A fresh private in-memory copy, for tests that write. Connects as mcp_store. */
     public static Function<String, String> freshCopy(String name) {
+        return freshCopy(name, false);
+    }
+
+    /** A fresh copy with the audit schema of {@code history-h2.sql}, for the music store with history. */
+    public static Function<String, String> freshCopyWithHistory(String name) {
+        return freshCopy(name, true);
+    }
+
+    private static Function<String, String> freshCopy(String name, boolean history) {
         String url = "jdbc:h2:mem:" + name + MODE;
         try (Connection c = DriverManager.getConnection(url + ";DB_CLOSE_DELAY=-1", "sa", "")) {
             load(c);
+            if (history) {
+                RunScript.execute(c, new StringReader(Files.readString(HISTORY_OVERLAY)));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
         } catch (SQLException e) {
             throw new IllegalStateException("Could not create Chinook database " + name, e);
         }
         return env(url, STORE_USER, STORE_PASSWORD);
+    }
+
+    /** The entities enable-history.sh keeps row history for, with their history tables. */
+    public static final Map<String, String> HISTORY_TABLES = historyTables();
+
+    private static Map<String, String> historyTables() {
+        Map<String, String> t = new java.util.LinkedHashMap<>();
+        for (String e : List.of("Artist:artist", "Album:album", "Track:track", "Customer:customer", "Invoice:invoice",
+                "InvoiceLine:invoice_line", "Playlist:playlist", "PlaylistTrack:playlist_track")) {
+            t.put(e.substring(0, e.indexOf(':')), "audit." + e.substring(e.indexOf(':') + 1) + "_hist");
+        }
+        return t;
+    }
+
+    private static Path historyDefinition;
+
+    /**
+     * The music store with history, made as {@code samples/chinook/enable-history.sh} makes it (the same edits and
+     * descriptor block, without validating each one against a database), in {@code target/test-chinook}.
+     */
+    public static synchronized Path musicStoreWithHistory() {
+        if (historyDefinition == null) {
+            Path out = Path.of("target/test-chinook/music-store-history");
+            try {
+                if (Files.exists(out)) {
+                    try (var files = Files.walk(out)) {
+                        for (Path f : files.sorted(java.util.Comparator.reverseOrder()).toList()) {
+                            Files.delete(f);
+                        }
+                    }
+                }
+                try (var files = Files.walk(MUSIC_STORE_DEFINITION)) {
+                    for (Path f : files.toList()) {
+                        Path target = out.resolve(MUSIC_STORE_DEFINITION.relativize(f).toString());
+                        if (Files.isDirectory(f)) {
+                            Files.createDirectories(target);
+                        } else {
+                            Files.copy(f, target);
+                        }
+                    }
+                }
+                Path orm = out.resolve("model/eclipselink-orm.xml");
+                ModelEditor editor = ModelEditor.read(orm);
+                HISTORY_TABLES.forEach(editor::history);
+                editor.write(orm);
+                Path yaml = out.resolve("eclipselink-mcp.yaml");
+                String descriptor = Files.readString(yaml);
+                Files.writeString(yaml, descriptor.replace("\nlimits:", "\naudit:\n  changes: audit.mcp_change\n"
+                        + "  caller: ${env:USER:-local}\n\nlimits:"));
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+            historyDefinition = out;
+        }
+        return historyDefinition;
     }
 
     /** One value from SQL run as the owner, e.g. to check what a write left behind. */
@@ -133,6 +206,15 @@ public final class ChinookDatabase {
             }
             return rows;
         } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Runs a SQL script as the owner, as a DBA would, e.g. history-h2.sql on a base copy. */
+    public static void runScript(Function<String, String> env, Path script) {
+        try (Connection c = DriverManager.getConnection(env.apply("CHINOOK_DB_URL"), "sa", "")) {
+            RunScript.execute(c, new StringReader(Files.readString(script)));
+        } catch (IOException | SQLException e) {
             throw new IllegalStateException(e);
         }
     }

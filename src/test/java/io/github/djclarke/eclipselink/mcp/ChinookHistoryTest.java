@@ -43,24 +43,65 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Row history in the Chinook music-store sample (docs/server-definition.md 2.10): EclipseLink's HistoryPolicy keeps
- * every version of each row agents change in {@code audit.<table>_hist}, in the same transaction as the change and
- * its change record in {@code audit.mcp_change}. Each test writes its own fresh H2 copy as mcp_store.
+ * Row history in the Chinook music store with history turned on (enable-history.sh; docs/server-definition.md
+ * 2.10): EclipseLink's HistoryPolicy keeps every version of each row agents change in {@code audit.<table>_hist}, in
+ * the same transaction as the change and its change record in {@code audit.mcp_change}. Each test writes its own fresh H2 copy as mcp_store.
  */
 class ChinookHistoryTest {
 
     private static final AtomicInteger DATABASES = new AtomicInteger();
 
     private static <T> T withStore(boolean dryRun, BiFunction<ToolService, Function<String, String>, T> body) {
-        Function<String, String> env = ChinookDatabase.freshCopy("chinookHistory" + DATABASES.incrementAndGet());
+        Function<String, String> env = ChinookDatabase.freshCopyWithHistory("chinookHistory" + DATABASES.incrementAndGet());
         try (ModelRuntime model = ModelRuntime.start(
-                new DefinitionLoader(env).load(ChinookDatabase.MUSIC_STORE_DEFINITION))) {
+                new DefinitionLoader(env).load(ChinookDatabase.musicStoreWithHistory()))) {
             return body.apply(new ToolService(model, dryRun), env);
         }
     }
 
     private static <T> T withStore(BiFunction<ToolService, Function<String, String>, T> body) {
         return withStore(false, body);
+    }
+
+    @Test
+    void theBaseMusicStoreRunsWithoutHistory() {
+        Function<String, String> env = ChinookDatabase.freshCopy("chinookHistory" + DATABASES.incrementAndGet());
+        assertEquals(0L, ((Number) ChinookDatabase.query(env, "SELECT COUNT(*) FROM INFORMATION_SCHEMA.SCHEMATA "
+                + "WHERE SCHEMA_NAME = 'audit'")).longValue(), "the base setup has no audit schema");
+        try (ModelRuntime model = ModelRuntime.start(
+                new DefinitionLoader(env).load(ChinookDatabase.MUSIC_STORE_DEFINITION))) {
+            ToolService tools = new ToolService(model);
+            List<String> names = tools.tools().stream().map(ToolService.Tool::name).toList();
+            assertTrue(!names.contains("entity_history"), names.toString());
+            ToolService.Tool find = tools.tools().stream().filter(t -> t.name().equals("find_entity")).findFirst()
+                    .orElseThrow();
+            assertTrue(!String.valueOf(find.inputSchema()).contains("asOf"), "no asOf without history");
+            assertTrue(tools.warnings().isEmpty(), tools.warnings().toString());
+            Map<?, ?> track = (Map<?, ?>) tools.call("update_track", Map.of("id", 1, "version", 1,
+                    "unitPrice", "1.29")).get("item");
+            assertEquals(2, ((Number) track.get("version")).intValue());
+        }
+    }
+
+    @Test
+    void turningHistoryOnNeedsTheDbaFirst(@TempDir Path dir) throws IOException {
+        Function<String, String> env = ChinookDatabase.freshCopy("chinookHistory" + DATABASES.incrementAndGet());
+        Path def = copy(ChinookDatabase.MUSIC_STORE_DEFINITION, dir.resolve("music-store"));
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        EditCommand edit = new EditCommand(env, new PrintStream(out, true, StandardCharsets.UTF_8),
+                new PrintStream(err, true, StandardCharsets.UTF_8));
+        String[] artist = {"--definition", def.toString(), "history", "Artist", "audit.artist_hist"};
+
+        // enable-history.sh's first edit, before the DBA has run history-*.sql: nothing changes, and the DDL is shown
+        assertEquals(1, edit.run(artist));
+        assertTrue(err.toString(StandardCharsets.UTF_8).contains("CREATE SCHEMA IF NOT EXISTS audit;"), err.toString());
+        assertTrue(!Files.readString(def.resolve("model/eclipselink-orm.xml")).contains("mcp.history"));
+
+        // The DBA runs the history script; now the edit goes through
+        ChinookDatabase.runScript(env, ChinookDatabase.HISTORY_OVERLAY);
+        assertEquals(0, edit.run(artist), err.toString());
+        assertTrue(out.toString(StandardCharsets.UTF_8).contains("Artist keeps row history in audit.artist_hist"));
     }
 
     @Test
@@ -247,10 +288,10 @@ class ChinookHistoryTest {
 
     @Test
     void aMissingHistoryTableStopsStartupWithTheDdl() {
-        Function<String, String> env = ChinookDatabase.freshCopy("chinookHistory" + DATABASES.incrementAndGet());
+        Function<String, String> env = ChinookDatabase.freshCopyWithHistory("chinookHistory" + DATABASES.incrementAndGet());
         ChinookDatabase.execute(env, "DROP TABLE audit.artist_hist");
         try (ModelRuntime model = ModelRuntime.start(
-                new DefinitionLoader(env).load(ChinookDatabase.MUSIC_STORE_DEFINITION))) {
+                new DefinitionLoader(env).load(ChinookDatabase.musicStoreWithHistory()))) {
             DefinitionException e = assertThrows(DefinitionException.class, () -> new ToolService(model));
             assertTrue(e.getMessage().contains("Artist keeps row history in audit.artist_hist"), e.getMessage());
             assertTrue(e.getMessage().contains("CREATE TABLE audit.artist_hist AS SELECT artist_id, name, version "
@@ -262,11 +303,11 @@ class ChinookHistoryTest {
 
     @Test
     void theDdlTheServerPrintsBuildsAWorkingTable() {
-        Function<String, String> env = ChinookDatabase.freshCopy("chinookHistory" + DATABASES.incrementAndGet());
+        Function<String, String> env = ChinookDatabase.freshCopyWithHistory("chinookHistory" + DATABASES.incrementAndGet());
         ChinookDatabase.execute(env, "DROP TABLE audit.customer_hist");
         String ddl;
         try (ModelRuntime model = ModelRuntime.start(
-                new DefinitionLoader(env).load(ChinookDatabase.MUSIC_STORE_DEFINITION))) {
+                new DefinitionLoader(env).load(ChinookDatabase.musicStoreWithHistory()))) {
             String message = assertThrows(DefinitionException.class, () -> new ToolService(model)).getMessage();
             ddl = message.substring(message.indexOf("CREATE SCHEMA"));
         }
@@ -286,15 +327,15 @@ class ChinookHistoryTest {
 
     private static void withExisting(Function<String, String> env, java.util.function.Consumer<ToolService> body) {
         try (ModelRuntime model = ModelRuntime.start(
-                new DefinitionLoader(env).load(ChinookDatabase.MUSIC_STORE_DEFINITION))) {
+                new DefinitionLoader(env).load(ChinookDatabase.musicStoreWithHistory()))) {
             body.accept(new ToolService(model));
         }
     }
 
     @Test
     void anEntryLockedThroughItsPlaylistNeedsThePlaylistsHistory(@TempDir Path dir) throws IOException {
-        Function<String, String> env = ChinookDatabase.freshCopy("chinookHistory" + DATABASES.incrementAndGet());
-        Path def = copy(ChinookDatabase.MUSIC_STORE_DEFINITION, dir.resolve("music-store"));
+        Function<String, String> env = ChinookDatabase.freshCopyWithHistory("chinookHistory" + DATABASES.incrementAndGet());
+        Path def = copy(ChinookDatabase.musicStoreWithHistory(), dir.resolve("music-store"));
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ByteArrayOutputStream err = new ByteArrayOutputStream();
         EditCommand edit = new EditCommand(env, new PrintStream(out, true, StandardCharsets.UTF_8),

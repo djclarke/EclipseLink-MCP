@@ -1,8 +1,8 @@
 # Agentic scenarios: Chinook music store
 
-Six tasks an agent would do for a digital music store with the [music-store](music-store) server, each from
-the user's request to the result. For each one: who asks and what they ask, the tools the agent calls in order,
-what it finds, and what the scenario shows about EclipseLink MCP.
+Seven tasks an agent would do for a digital music store with the [music-store](music-store) server (6 and 7 with
+history turned on), each from the user's request to the result. For each one: who asks and what they ask, the tools
+the agent calls in order, what it finds, and what the scenario shows about EclipseLink MCP.
 
 Every number below comes from running the calls against the PostgreSQL copy of Chinook this sample builds (see
 [Run them yourself](#run-them-yourself)). Ids the database assigns (the new playlist and invoices) can differ on
@@ -148,6 +148,9 @@ by the names, grouped by rep, as a call list.
 
 ## 6. Catalog manager: when did this price change?
 
+Scenarios 6 and 7 need history turned on (README, [Turn on history](README.md#turn-on-history)): run them against
+`target/chinook/music-store-history`. On the base `music-store` there is no `entity_history` tool and no `asOf`.
+
 Set-up: someone repriced the track with `update_track` (`{"id":1,"version":1,"unitPrice":"1.29"}`).
 
 **Prompt.** *"A customer says 'For Those About To Rock (We Salute You)' used to be 99 cents. Is that right, and
@@ -231,6 +234,9 @@ call --commit create_invoice '{"customer":1,"lines":[{"track":2987,"quantity":1}
 # 5. Support team review
 call query_org_chart '{"title":"Sales Support%"}'
 call report_sales_by_support_rep '{"fromDate":"2025-01-01T00:00:00","toDate":"2026-01-01T00:00:00"}'
+
+# 6 and 7 need history on: run db/history-postgresql.sql and enable-history.sh (README, "Turn on history")
+call() { java -jar "$JAR" call --definition target/chinook/music-store-history --drivers target/chinook/drivers "$@"; }
 
 # 6. When did this price change?
 call --commit update_track '{"id":1,"version":1,"unitPrice":"1.29"}'
