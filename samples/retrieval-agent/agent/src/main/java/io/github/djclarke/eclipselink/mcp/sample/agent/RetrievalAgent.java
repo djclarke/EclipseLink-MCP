@@ -80,6 +80,11 @@ public final class RetrievalAgent {
     private final boolean color;
     /** Answers "Allow this call?" for a tool that changes data; null declines every such call. */
     private BufferedReader confirmations;
+    /**
+     * In interactive mode, the conversation so far, so a follow-up ("rename it", "that customer") can use what
+     * earlier answers read, such as a customer's id. Null: every question starts afresh, as scripted ones do.
+     */
+    private List<ChatMessage> conversation;
 
     RetrievalAgent(Config config, ChatModel model, McpClient mcp, PrintStream out) {
         this.config = config;
@@ -133,6 +138,9 @@ public final class RetrievalAgent {
             BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
             if (interactive) {
                 agent.confirmations = in;
+                if (config.bool("agent.keepHistory", true)) {
+                    agent.conversation = new ArrayList<>();
+                }
             }
             agent.banner();
             for (String q : questions) {
@@ -164,8 +172,17 @@ public final class RetrievalAgent {
         int preview = config.integer("agent.resultPreview", 600);
         out.println();
         out.println(paint(BOLD, "=== Question: " + question));
-        List<ChatMessage> messages = new ArrayList<>();
-        messages.add(SystemMessage.from(systemPrompt));
+        List<ChatMessage> messages = conversation != null ? conversation : new ArrayList<>();
+        if (messages.isEmpty()) {
+            messages.add(SystemMessage.from(systemPrompt));
+        }
+        // Keep the model's context in bounds: drop the oldest whole questions (each with its tool calls).
+        int keep = config.integer("agent.historyMessages", 60);
+        while (messages.size() > keep && messages.stream().skip(2).anyMatch(m -> m instanceof UserMessage)) {
+            do {
+                messages.remove(1);
+            } while (!(messages.get(1) instanceof UserMessage));
+        }
         messages.add(UserMessage.from(question));
         for (int step = 1; step <= maxSteps; step++) {
             long start = System.nanoTime();

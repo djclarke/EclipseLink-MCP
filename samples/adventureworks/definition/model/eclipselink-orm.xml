@@ -20,6 +20,7 @@
     <entity access="VIRTUAL" class="SalesOrderHeader">
         <table name="salesorderheader" schema="sales"/>
         <property name="mcp.description" value="General sales order information."/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="salesOrderId"><column name="salesorderid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key."/>
@@ -93,6 +94,7 @@
         <table name="salesorderdetail" schema="sales"/>
         <property name="mcp.description" value="Individual products associated with a specific sales order. See SalesOrderHeader."/>
         <property name="mcp.lock-through" value="salesOrder"/>
+<property name="mcp.kind" value="writable"/>
 <attributes>
             <id attribute-type="Integer" name="salesOrderDetailId"><column name="salesorderdetailid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key. One incremental unique number per product sold."/>
@@ -579,6 +581,7 @@
     <entity access="VIRTUAL" class="EmailAddress">
         <table name="emailaddress" schema="person"/>
         <property name="mcp.description" value="Where to send a person email."/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/>
                 <property name="mcp.description" value="Primary key. Person associated with this email address.  Foreign key to Person.BusinessEntityID"/>

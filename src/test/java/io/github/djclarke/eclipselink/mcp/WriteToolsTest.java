@@ -124,7 +124,26 @@ class WriteToolsTest {
 
     /** The order-desk definition with writes enabled for other entities. */
     private ModelRuntime withWritable(Path definition, Map<String, List<String>> entities) {
-        ServerDefinition d = new DefinitionLoader(env).load(definition);
+        // Only writable entities can be in tools.writes (spec 2.8): mark the listed ones in a copy.
+        Path copy;
+        try {
+            copy = copy(definition);
+            Path orm = copy.resolve("model/eclipselink-orm.xml");
+            String xml = Files.readString(orm);
+            for (String entity : entities.keySet()) {
+                int start = xml.indexOf("<entity class=\"" + entity + "\"");
+                if (start < 0 || xml.substring(start, xml.indexOf("</entity>", start)).contains("mcp.kind")) {
+                    continue;
+                }
+                int attributes = xml.indexOf("<attributes>", start);
+                xml = xml.substring(0, attributes) + "<property name=\"mcp.kind\" value=\"writable\"/>\n        "
+                        + xml.substring(attributes);
+            }
+            Files.writeString(orm, xml);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        ServerDefinition d = new DefinitionLoader(env).load(copy);
         Descriptor x = d.descriptor();
         Descriptor changed = new Descriptor(x.apiVersion(), x.server(), x.connection(), x.model(),
                 new Descriptor.Tools(null, null, null, null, null, null, entities), x.limits(), x.transport(),
@@ -699,10 +718,14 @@ class WriteToolsTest {
     }
 
     private Path copyOrderDesk() throws IOException {
+        return copy(TestDatabase.ORDER_DESK_DEFINITION);
+    }
+
+    private Path copy(Path definition) throws IOException {
         Path to = Files.createTempDirectory(tmp, "order-desk");
-        try (Stream<Path> s = Files.walk(TestDatabase.ORDER_DESK_DEFINITION)) {
+        try (Stream<Path> s = Files.walk(definition)) {
             for (Path p : s.toList()) {
-                Path target = to.resolve(TestDatabase.ORDER_DESK_DEFINITION.relativize(p).toString());
+                Path target = to.resolve(definition.relativize(p).toString());
                 if (Files.isDirectory(p)) {
                     Files.createDirectories(target);
                 } else {

@@ -278,7 +278,9 @@ The descriptor defaults to `jdbc:postgresql://localhost:5432/chinook` as `mcp_st
 
 The four built-in tools work on every entity: `list_entities`, `describe_entity`, `find_entity` and
 `query_entities` (filters, select paths, sorting, paging). `entity_history` returns every version of one row of an
-entity that keeps row history ([Evidence](#evidence-row-history-and-change-records)). The named tools answer common
+entity that keeps row history ([Evidence](#evidence-row-history-and-change-records)), and `asOf` on `find_entity`
+and `query_entities` reads those entities as they were at a time (Employee, Genre and MediaType keep none, so paths
+into them are refused as of a time). The named tools answer common
 questions in one call:
 
 | Tool | Answers |

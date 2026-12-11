@@ -24,6 +24,8 @@ import org.eclipse.persistence.expressions.Expression;
 import org.eclipse.persistence.expressions.ExpressionBuilder;
 import org.eclipse.persistence.queries.ObjectLevelReadQuery;
 
+import io.github.djclarke.eclipselink.mcp.json.EntityJson;
+
 /**
  * The relationships a set of attribute paths needs loaded, applied to a query as EclipseLink batch reading
  * (docs/server-definition.md 4.8). With {@link BatchFetchType#IN} each relationship level costs one extra SQL
@@ -97,20 +99,27 @@ public final class LoadGraph {
 
     /** All paths from a list plus nested to-one relationships, used for depth-based default output. */
     public static List<String> toOnePaths(ClassDescriptor root, int depth) {
+        return toOnePaths(root, depth, EntityJson.View.CURRENT);
+    }
+
+    /** As {@link #toOnePaths(ClassDescriptor, int)}, through the relationships the view shows and nests. */
+    public static List<String> toOnePaths(ClassDescriptor root, int depth, EntityJson.View view) {
         List<String> out = new ArrayList<>();
-        collectToOne(root, "", depth, out);
+        collectToOne(root, "", depth, view, out);
         return out;
     }
 
-    private static void collectToOne(ClassDescriptor d, String prefix, int depth, List<String> out) {
+    private static void collectToOne(ClassDescriptor d, String prefix, int depth, EntityJson.View view,
+                                     List<String> out) {
         if (depth <= 0) {
             return;
         }
         for (var m : Mappings.of(d)) {
-            if (m.isForeignReferenceMapping() && !m.isCollectionMapping()) {
+            if (m.isForeignReferenceMapping() && !m.isCollectionMapping() && view.shows(d, m)
+                    && view.nests(m.getReferenceDescriptor())) {
                 String p = prefix + m.getAttributeName();
                 out.add(p);
-                collectToOne(m.getReferenceDescriptor(), p + ".", depth - 1, out);
+                collectToOne(m.getReferenceDescriptor(), p + ".", depth - 1, view, out);
             }
         }
     }

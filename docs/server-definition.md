@@ -277,7 +277,7 @@ Rules checked at startup (6): the root exists; every `set`, `fixed` and `conditi
 
 ### 2.8 Entity kinds: reference, external and writable
 
-Every entity has a **kind**, which says who changes its rows and so how the runtime may cache it. The kind is a descriptor property in the ORM file (`mcp.kind`), set with `edit set-kind` (7.5), and the design-time skill asks for it per entity.
+*Built 2026-12-10.* Every entity has a **kind**, which says who changes its rows and so how the runtime may cache it. The kind is a descriptor property in the ORM file (`mcp.kind`, and `mcp.cache-ttl` for a reference entity's time to live), set with `edit set-kind` (7.5), and the design-time skill asks for it per entity. Kinds are not expressible in ORM XML, so the runtime applies the settings below to each descriptor before login (a session customizer, as for row history). `--validate` lists each entity with its kind, and `describe_entity` reports it.
 
 | Kind | Who changes the rows | MCP tools | Caching | EclipseLink settings the runtime applies |
 |---|---|---|---|---|
@@ -290,7 +290,7 @@ Each tool call has its own EntityManager, so an isolated entity is always read f
 Rules, checked by `edit` and at startup (6):
 
 - `external` is the default. An entity with no `mcp.kind` is read from the database every time, as every entity is today, so only an explicit choice turns caching on.
-- `tools.writes` may list only `writable` entities. An entity locked through another (`mcp.lock-through`) is `writable` when its lock holder is.
+- `tools.writes` may list only `writable` entities. An entity locked through another (`mcp.lock-through`) with no kind of its own is `writable` when its lock holder is; marking it anything else is refused. EclipseLink treats `reference` and `external` entities as read-only and would silently write nothing to them, so a write tool on one is refused even as a `call` dry run, with the `set-kind` command to run.
 - A `writable` entity need not be in `tools.writes`. It stays uncached, so a package whose writes are switched off at install (3.5.5) behaves the same, and so does a server that reads data another instance writes.
 - A `reference` entity's relationships may only target other `reference` entities. A cached object that points at uncached ones would either hold stale rows or pull them into the shared cache. Remove the reverse one-to-many (`remove-attribute Product orderLines`) or unlink the relationship first; `edit set-kind` says which.
 - A `reference` entity cannot be multitenant (2.9): the shared cache is shared by every caller.
@@ -359,7 +359,7 @@ The runtime checks at startup that the table and its columns exist and can be re
 
 `edit history` does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (`CREATE TABLE ... AS SELECT ... WHERE 1 = 0`, for H2 and PostgreSQL), add the two times and a key of the entity's key plus `row_start`, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (`OrderLine` through `Order`) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column.
 
-Attributes marked `confidential` (`edit audit`) are left out of row history: their history table has no column for them, so their values exist only in the live row (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Key attributes are always kept. Agents read it with `entity_history` (4.3). *Later:* as-of reads (an `asOf` argument on read tools, EclipseLink `AsOfClause`), which is why row history must be reachable on the same connection.
+Attributes marked `confidential` (`edit audit`) are left out of row history: their history table has no column for them, so their values exist only in the live row (*proposed, [S13a](open-questions.md#s13a-confidential-attributes-and-closing-versions-in-row-history)*). Key attributes are always kept. Agents read it with `entity_history` (4.3), and read the data as it was at a time with `asOf` on `find_entity` and `query_entities` (4.3, *built 2026-12-10*), which is why row history must be reachable on the same connection.
 
 Row history records only changes made through EclipseLink, that is, through this server. When other applications also write the table (2.8), the skill points this out: a complete history then needs the database's own mechanism (triggers or temporal tables), and the change records still cover every change agents made.
 
@@ -622,6 +622,14 @@ Input:
 `id` is a scalar, or an object for composite keys. `select` is optional (default: all attributes, relationships to `depth`).
 Output: `{ "entity": "Order", "item": { ... } }`, or error `NOT_FOUND`.
 
+**As-of reads** (*built 2026-12-10*). `"asOf": "2026-12-10T14:30:00Z"` on `find_entity` or `query_entities` reads the version of each row that was current at that time from row history (2.10): the version whose `row_start` is at or before the time and whose `row_end` is after it, or open. The time is ISO-8601 with an offset (`Z` or `-05:00`); one without an offset is refused as ambiguous. The parameter is offered only when at least one entity keeps history, and its description names those entities.
+
+- The read runs on an EclipseLink historical session (`AsOfClause`), so the related entities it loads (batch reads of `select` paths and depth) are read as of the same time. It never uses or fills the shared cache, so `refresh` has nothing to add and is ignored.
+- Every entity the read reaches must keep history, since one without it can only be read as it is now. The root, and every relationship on a `select`, `filter` or `orderBy` path, must lead to entities with history, or the call fails with `INVALID_PARAMETER`. Default output nests (`depth`) only into entities with history; other to-one relationships are shown as their key, read from the history row.
+- Attributes history does not keep (`confidential`) are left out of the read with a fetch group and listed by entity in `notKept`: `"notKept": { "Customer": ["email", "phone"] }`. Naming one in a path is `INVALID_PARAMETER`.
+- The output adds `"asOf"`. A row that did not exist at the time is `NOT_FOUND`, as is any row before its history began (the first version's `row_start` is when history was set up).
+- `count` on `query_entities` counts as of the same time. Named queries and reports read the current data only (*later:* `asOf` for named queries whose graph keeps history).
+
 #### `query_entities`
 
 Input:
@@ -657,7 +665,7 @@ Output: every version of the row, oldest first:
   "notKept": ["email", "phone"] }
 ```
 
-Items have `find_entity`'s depth-0 shape and type contract (4.2.1); `rowEnd` is null for the current version and set on the last one of a deleted row. `notKept` lists the confidential attributes history does not store. Who made each change is not returned: it is in the change records, for auditors. A row with no history is `NOT_FOUND`; an entity without history is `INVALID_PARAMETER`.
+Items have `find_entity`'s depth-0 shape and type contract (4.2.1); to read related entities as they were at one version's time, pass its `rowStart` as `asOf` to `find_entity`; `rowEnd` is null for the current version and set on the last one of a deleted row. `notKept` lists the confidential attributes history does not store. Who made each change is not returned: it is in the change records, for auditors. A row with no history is `NOT_FOUND`; an entity without history is `INVALID_PARAMETER`.
 
 #### `report_<name>` (one per named report)
 
@@ -1133,7 +1141,7 @@ java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <
 | `unset-version <Entity>` | Turns the version attribute back into a basic attribute. Refused while write operations or `lock-through` rely on it |
 | `lock-through <Entity> <relationship>` | Locks the entity through an owning to-one relationship whose target has a version (`lock-through OrderLine order`). An empty relationship (`""`) removes it |
 | `lock-changed <Entity> [none]` | Locks an entity that has no version and no lock-through by the values of the attributes each write changes (adds `<optimistic-locking type="CHANGED_COLUMNS"/>`, 4.9). Refused when the entity has a version or `lock-through`, or (when the definition is validated) a write operation on it changes an attribute that cannot be compared exactly. `none` removes it. `set-version` and `lock-through` are refused while it is set |
-| `set-kind <Entity> reference\|external\|writable [--ttl <duration>]` | Sets the entity's kind (2.8). `--ttl` (`30m`, `1h`, `1d`) applies to `reference` only. Refused for `reference` while the entity refers to a non-reference entity or is multitenant, and for anything but `writable` while `tools.writes` lists it |
+| `set-kind <Entity> reference\|external\|writable [--ttl <duration>]` | *Built.* Sets the entity's kind (2.8). `--ttl` (`30m`, `1h`, `1d`) applies to `reference` only. Refused for `reference` while the entity refers to a non-reference entity or is multitenant, and for anything but `writable` while `tools.writes` lists it |
 | `multitenant <Entity> single-table <COLUMN>[,<COLUMN>...]` | Makes the entity multitenant with tenant column(s) (2.9). The columns stop being attributes. Refused if a report, query or write uses them, or the entity is `reference` |
 | `multitenant <Entity> table-per-tenant schema\|prefix\|suffix` | Makes the entity multitenant with a table per tenant (2.9) |
 | `multitenant <Entity> none` | Makes the entity shared again. Refused while a shared entity would then refer to a tenant entity |

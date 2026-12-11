@@ -19,6 +19,7 @@
         <table name="album"/>
         <property name="mcp.description" value="An album released by an artist, with its tracks"/>
         <property name="mcp.history" value="audit.album_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="album_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="String" name="title"><column name="title"/></basic>
@@ -34,6 +35,7 @@
         <table name="artist"/>
         <property name="mcp.description" value="A recording artist or band"/>
         <property name="mcp.history" value="audit.artist_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="artist_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="String" name="name"><column name="name"/></basic>
@@ -46,6 +48,7 @@
         <table name="customer"/>
         <property name="mcp.description" value="A store customer with contact details and their support representative"/>
         <property name="mcp.history" value="audit.customer_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="customer_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="String" name="firstName"><column name="first_name"/></basic>
@@ -113,6 +116,7 @@
         <table name="invoice"/>
         <property name="mcp.description" value="A purchase by a customer, with its lines. Invoices cannot be changed once issued."/>
         <property name="mcp.history" value="audit.invoice_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="invoice_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="java.time.LocalDateTime" name="invoiceDate"><column name="invoice_date"/>
@@ -137,6 +141,7 @@
         <table name="invoice_line"/>
         <property name="mcp.description" value="One track bought on an invoice, at the price it was sold at"/>
         <property name="mcp.history" value="audit.invoice_line_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="invoice_line_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="java.math.BigDecimal" name="unitPrice"><column name="unit_price" precision="10" scale="2"/>
@@ -165,6 +170,7 @@
         <table name="playlist"/>
         <property name="mcp.description" value="A named list of tracks"/>
         <property name="mcp.history" value="audit.playlist_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="playlist_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="String" name="name"><column name="name"/></basic>
@@ -180,6 +186,7 @@
         <property name="mcp.lock-through" value="playlist"/>
         <property name="mcp.description" value="A track on a playlist"/>
         <property name="mcp.history" value="audit.playlist_track_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="playlistId"><column name="playlist_id"/></id>
             <id attribute-type="Integer" name="trackId"><column name="track_id"/></id>
@@ -199,6 +206,7 @@
         <table name="track"/>
         <property name="mcp.description" value="A track (song or video) that the store sells, on an album"/>
         <property name="mcp.history" value="audit.track_hist"/>
+        <property name="mcp.kind" value="writable"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="track_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="String" name="name"><column name="name"/></basic>
