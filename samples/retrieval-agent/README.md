@@ -7,7 +7,7 @@ results._
 
 An agent that answers questions about an order database in plain language, with everything running on your
 own machine: a local model in [Ollama](https://ollama.com), a small Java host application that runs the agent
-loop, and EclipseLink MCP in front of the database. No question, row or answer leaves the machine.
+loop, and [EclipseLink MCP](../../README.md) in front of the database. No question, row or answer leaves the machine.
 
 It shows the retrieval loop that tool-calling agents use, step by step: the model works out what data it
 needs, calls MCP tools, EclipseLink runs the queries against the database, and the results go back into the

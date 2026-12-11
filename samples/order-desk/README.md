@@ -1,6 +1,6 @@
 # order-desk (writes enabled)
 
-The [sales-db](../sales-db) model with writes enabled for orders and customers. The descriptor's
+The [sales-db](../sales-db) model for [EclipseLink MCP](../../README.md), with writes enabled for orders and customers. The descriptor's
 `tools.writes` allows `Order: [create, update]` and `Customer: [create, update]`, so the operations in
 `writes/` with those entities and actions become tools and the rest stay hidden. See [../README.md](../README.md#order-desk).
 

@@ -2,7 +2,7 @@
 
 Five tasks an enterprise agent would do with this sample's server, each from the user's request to the result.
 For each one: who asks and what they ask, the tools the agent calls in order, what it finds, and what the
-scenario shows about EclipseLink MCP.
+scenario shows about [EclipseLink MCP](../../README.md).
 
 Every number below comes from running the calls against the sample database (see [Run them
 yourself](#run-them-yourself)). The seeded open orders are dated from the day the database is built, so their
