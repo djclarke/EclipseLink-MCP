@@ -13,6 +13,10 @@ Docker image, the image carries the sample's notice.
 | [retrieval-agent](retrieval-agent) | The Qwen3 8B model, pulled through Ollama by `demo.sh`; LangChain4j and its dependencies, fetched by Maven into the agent's JAR | Apache-2.0; Apache-2.0 and others | [retrieval-agent/NOTICE.md](retrieval-agent/NOTICE.md) |
 | sales-db, sales-db-generated, order-desk | None: the H2 database is built from this repository's own script | | |
 
+Samples built on these databases do commit material derived from them, such as table and column names in
+generated definitions and models, and data values quoted in documentation, named reports and tests. Each sample's
+notice says what that material is, and its licence text covers it.
+
 Each sample's README also has a *Sources and licences* table, which lists what a sample only links to or
 expects you to download yourself, such as the PostgreSQL JDBC driver (BSD-2-Clause).
 

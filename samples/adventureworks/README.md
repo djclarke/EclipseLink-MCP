@@ -1,6 +1,6 @@
 # AdventureWorks sample (PostgreSQL)
 
-One MCP server over [AdventureWorks](https://github.com/microsoft/sql-server-samples), Microsoft's
+One [EclipseLink MCP](../../README.md) server over [AdventureWorks](https://github.com/microsoft/sql-server-samples), Microsoft's
 well-known sample database for a fictitious bicycle and parts wholesaler, running on PostgreSQL: 68 tables
 in five schemas, about 20,000 customers, 500 products and 31,000 sales orders with 121,000 lines. It shows
 the server on a schema the size and shape of a real business system rather than one built for a demo.

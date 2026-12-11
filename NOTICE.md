@@ -18,3 +18,8 @@ https://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License v1.0
 which is available at https://www.eclipse.org/org/documents/edl-v10.php.
 
 SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+## Samples
+
+The samples in this repository are not part of what EclipseLink MCP distributes. Third-party material they use is
+listed in [samples/NOTICE.md](samples/NOTICE.md), which points to each sample's own notice file.

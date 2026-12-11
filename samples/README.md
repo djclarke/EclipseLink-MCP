@@ -1,6 +1,6 @@
 # Samples
 
-EclipseLink MCP is an [incubator project](../README.md#status): these samples show what it can do today, and
+[EclipseLink MCP](../README.md) is an [incubator project](../README.md#status): these samples show what it can do today, and
 their definitions may change as the format evolves.
 
 | Sample | Database | What it is |

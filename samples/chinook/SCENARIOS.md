@@ -2,7 +2,7 @@
 
 Seven tasks an agent would do for a digital music store with the [music-store](music-store) server (6 and 7 with
 history turned on), each from the user's request to the result. For each one: who asks and what they ask, the tools
-the agent calls in order, what it finds, and what the scenario shows about EclipseLink MCP.
+the agent calls in order, what it finds, and what the scenario shows about [EclipseLink MCP](../../README.md).
 
 Every number below comes from running the calls against the PostgreSQL copy of Chinook this sample builds (see
 [Run them yourself](#run-them-yourself)). Ids the database assigns (the new playlist and invoices) can differ on

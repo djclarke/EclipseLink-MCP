@@ -1,6 +1,6 @@
 # Chinook music store
 
-A complete, read-write EclipseLink MCP server over [Chinook](https://github.com/lerocha/chinook-database), the
+A complete, read-write [EclipseLink MCP](../../README.md) server over [Chinook](https://github.com/lerocha/chinook-database), the
 well-known sample database of a digital music store: artists, albums and tracks; customers, invoices and the
 employees who support them; playlists. It runs on PostgreSQL.
 
