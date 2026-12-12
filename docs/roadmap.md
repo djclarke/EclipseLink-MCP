@@ -107,7 +107,7 @@ For HTTP deployments, where one pool and one database account serve every caller
 EclipseLink supports several features that work only on Oracle Database. EclipseLink MCP can support them, but has not
 built them yet: the first releases use only features that work on every database, and the samples use PostgreSQL. None
 of these is scheduled. If you need one, [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) that says which feature and what you would use it for;
-requests decide which comes first.
+requests decide which comes first. Oracle features are validated in CI on Oracle's supported database versions through Oracle Test Pilot (O0).
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
@@ -116,6 +116,7 @@ requests decide which comes first.
 | O3 | Database change notification for `reference` entities | On request | EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8). |
 | O4 | PL/SQL procedures, records and collections as tools | On request | EclipseLink's `PLSQLStoredProcedureCall`. Would come after stored-procedure tools in general. |
 | O5 | Oracle proxy authentication | On request | Each call runs as the caller's own database user through one pooled account, so the database enforces per-caller privileges (relates to Q13a, the security model). |
+| O0 | Oracle CI through [Oracle Test Pilot](https://testpilot.oracle.com/) | Before O1 | Oracle's free program for open-source GitHub projects: existing GitHub Actions tests run against Oracle Base Database Service 19c, 21c and 26ai (including 26ai RAC) and Autonomous AI Database 19c and 26ai, on runners Oracle provides. Projects are nominated, then reviewed and onboarded; Hibernate ORM, Micronaut Data, Quarkus and Django use it. Steps: an Oracle test profile (the driver fetched in CI, never shipped, 3.3) that runs the type contract, kinds, multitenancy and write tests on Oracle Database 23ai Free locally, then nominate the repository and run the same profile through Test Pilot on every supported version. It validates portable features on Oracle first, and each O item adds its own tests there. |
 | O6 | Oracle-specific types (`XMLType`, spatial `SDO_GEOMETRY`) | On request | The type contract (4.2) is fixed, so each would need a decided JSON shape. |
 
 ## Other later milestones
