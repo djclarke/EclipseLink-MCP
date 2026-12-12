@@ -654,6 +654,28 @@ class WriteToolsTest {
     }
 
     @Test
+    void aLineChangeThatTheDatabaseRefusesLeavesTheOrderUnchanged() {
+        refuseQuantity13();
+        Object quantity = db("SELECT QUANTITY FROM ORDER_LINE WHERE ID = 7");
+        fails(ToolException.Code.CONSTRAINT_VIOLATION, "change_line_quantity", "id", 7, "orderVersion", 1,
+                "quantity", 13);
+        assertEquals(quantity, db("SELECT QUANTITY FROM ORDER_LINE WHERE ID = 7"));
+        assertEquals(1, db("SELECT VERSION FROM ORDERS WHERE ID = 1006"), "the order's increment is undone too");
+    }
+
+    @Test
+    void aDryRunOfAnOrderWithLinesLeavesNothing() {
+        try (ModelRuntime m = ModelRuntime.start(new DefinitionLoader(env).load(TestDatabase.ORDER_DESK_DEFINITION))) {
+            Map<String, Object> out = new ToolService(m, true).call("create_order",
+                    args("customer", 1, "lines", List.of(line(1, 2), line(2, 1))));
+            assertEquals(true, out.get("dryRun"));
+            assertEquals(2, ((List<?>) out.get("lines")).size(), "the database assigned ids, then rolled back");
+        }
+        assertEquals(0L, db("SELECT COUNT(*) FROM ORDERS WHERE ID >= 2000"));
+        assertEquals(0L, db("SELECT COUNT(*) FROM ORDER_LINE WHERE ID >= 1000"));
+    }
+
+    @Test
     void aConflictFoundWhenTheOrderIsWrittenUndoesTheWholeCall() {
         // Another writer changes order 1002 after add_order_line has checked its version (1) but before it writes:
         // the trigger commits that change when the call reads the order's lines to recompute its total.

@@ -306,7 +306,8 @@ To change the model, change `shape.sh` and run it with the database up:
 `AdventureWorksSampleTest` loads the definition and checks its write operations in every build. With the
 database running, `AW_DB_URL=jdbc:postgresql://localhost:5432/adventureworks mvn test` also runs the reports
 and queries as a read-only caller, then places an order and reproduces the conflict above as a caller allowed
-to write, and checks the change records it leaves in `audit.mcp_change`. Those tests change data; reset
+to write, and checks the change records it leaves in `audit.mcp_change`. It also checks that an order whose line the
+database refuses leaves no header, no lines and no change record. Those tests change data; reset
 afterwards.
 
 ## Not yet in this sample
