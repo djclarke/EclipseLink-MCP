@@ -872,6 +872,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packaging a server for others
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../remote-http-oauth/" class="md-nav__link">
         
   
@@ -1090,6 +1118,8 @@ can't quietly break. Beyond that:</p>
 <ul>
 <li><code>--writes none</code> on the command line serves the definition read-only, whatever it allows. Use it for a deployment
   that should only read.</li>
+<li>A desktop bundle asks at install instead, with an <em>Allow changes</em> setting that is off by default
+  (<a href="../packaging/">packaging</a>).</li>
 <li>Over HTTP, callers also need the write scope on their token (<a href="../remote-http-oauth/#who-can-read-and-who-can-write">Remote HTTP with OAuth</a>).</li>
 <li>The database account still decides what can change. Give a write deployment an account with only the grants its
   operations need.</li>

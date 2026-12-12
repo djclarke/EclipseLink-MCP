@@ -824,6 +824,34 @@
   
   
     <li class="md-nav__item">
+      <a href="packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packaging a server for others
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="remote-http-oauth/" class="md-nav__link">
         
   
@@ -1045,6 +1073,10 @@ to know what an agent can and cannot do with it. The precise rules for implement
 </thead>
 <tbody>
 <tr>
+<td><a href="packaging/">Packaging a server for others</a></td>
+<td><code>package</code>: a bundled JAR, a desktop bundle (<code>.mcpb</code>) with its own Java runtime, or a container image; install-time settings and what a package holds</td>
+</tr>
+<tr>
 <td><a href="remote-http-oauth/">Remote HTTP with OAuth</a></td>
 <td>Streamable HTTP on Jetty, JWT access tokens, read and write access by token, and the Keycloak sample</td>
 </tr>
@@ -1059,7 +1091,8 @@ to know what an agent can and cannot do with it. The precise rules for implement
 <ul>
 <li><strong>Prompts and completions:</strong> <code>prompts/*.md</code> and the built-in <code>explore_data</code> prompt (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#45-prompts">spec 4.5</a>).</li>
 <li><strong>The tenant from each caller's token</strong> (<code>tenancy.claim</code>, roadmap K4); <a href="multitenancy/">multitenancy</a> with one tenant per process is built.</li>
-<li><strong>Packaging:</strong> the <code>package</code> command, desktop bundles and container images (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#35-building-packages-package">spec 3.5</a>).</li>
+<li><strong>Packaging extras:</strong> a runtime linked with a JDK's <code>jlink</code> (<code>--jdk</code>), a subset of writes (<code>--writes Order:update</code>)
+  and published releases of the runtime JAR. The <code>package</code> command itself is built (<a href="packaging/">packaging</a>).</li>
 <li><strong>MOXy JSON bindings:</strong> JSON follows the mappings' default shape, and <code>model.bindings</code> is rejected.</li>
 <li><strong>Oracle-specific features</strong> such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
   supports them and EclipseLink MCP can, but they are not built yet. See the
