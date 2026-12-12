@@ -100,7 +100,10 @@ scope or role, and a client for each MCP client, then copy the issuer URL into t
 ## Adding it to Claude
 
 Add a custom connector with the server's `publicUrl`. Claude discovers the identity provider from the server's
-metadata and asks the user to sign in.
+metadata and asks the user to sign in. Claude connects from Anthropic's servers, so the server and the identity
+provider must be reachable at public HTTPS addresses, and the provider must let Claude register as a client. This
+has not been tried end to end yet (roadmap H5). [Connecting agents and clients](connecting-clients.md) covers this and
+the other ways to connect, such as Claude Code with a token in a header.
 
 ## Not built yet
 
