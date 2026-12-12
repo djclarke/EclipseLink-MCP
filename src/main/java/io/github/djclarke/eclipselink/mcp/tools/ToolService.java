@@ -58,6 +58,7 @@ import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.model.ConnectionGate;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
+import io.github.djclarke.eclipselink.mcp.model.Multitenancy;
 import io.github.djclarke.eclipselink.mcp.query.AsOf;
 import io.github.djclarke.eclipselink.mcp.query.AttributePath;
 import io.github.djclarke.eclipselink.mcp.query.Cursors;
@@ -109,6 +110,8 @@ public final class ToolService {
     private AuditLog auditLog = AuditLog.stderr();
     private final String fingerprint;
     private final String configuredCaller;
+    private final String configuredTenant;
+    private final boolean multitenant;
     private final ChangeTable changeTable;
     private final List<String> warnings = new ArrayList<>();
     private final Map<String, Function<Map<String, Object>, Map<String, Object>>> redactors = new LinkedHashMap<>();
@@ -136,6 +139,15 @@ public final class ToolService {
      *               {@code --writes none} (docs 3.5.5), the same deployment run read-only
      */
     public ToolService(ModelRuntime model, boolean dryRun, boolean writesEnabled) {
+        this(model, dryRun, writesEnabled, false);
+    }
+
+    /**
+     * @param validating true when the definition is only being validated ({@code edit}): a model with tenant
+     *               entities and no tenant source, or the reverse, is a warning instead of an error, so the
+     *               descriptor can be changed in the next step (docs 2.9)
+     */
+    public ToolService(ModelRuntime model, boolean dryRun, boolean writesEnabled, boolean validating) {
         this.model = model;
         this.dryRun = dryRun;
         this.writesEnabled = writesEnabled;
@@ -146,6 +158,8 @@ public final class ToolService {
         AttributeAudit.validate(model.entities().values());
         this.fingerprint = Fingerprint.of(model.definition().directory());
         this.configuredCaller = d.audit().caller();
+        this.configuredTenant = d.tenancy().tenant();
+        this.multitenant = model.multitenant();
         this.changeTable = ChangeTable.of(d.audit().changes());
         if (model.telemetry().profiler() != null) {
             model.telemetry().profiler().requestIds(() -> {
@@ -264,6 +278,7 @@ public final class ToolService {
             }
         }
         EntityKind.check(model.entities().values());
+        Multitenancy.check(model.entities().values(), d.tenancy(), !validating, warnings);
         checkWritableEntities(enabled.writes());
         for (NamedWrite w : writes.values()) {
             String notWritable = allowed(w) ? notWritable(w) : null;
@@ -287,6 +302,9 @@ public final class ToolService {
             trailWarnings(em);
         } finally {
             em.close();
+        }
+        if (multitenant) {
+            Multitenancy.checkTables(model, configuredTenant, warnings);
         }
     }
 
@@ -436,7 +454,7 @@ public final class ToolService {
         if (notWritable != null) {
             throw new ToolException(ToolException.Code.INVALID_PARAMETER, notWritable);
         }
-        EntityManager em = model.createEntityManager();
+        EntityManager em = entityManager();
         try {
             Call call = CURRENT.get();
             return write.run(em, args, json, dryRun, tools.containsKey("find_entity"), (tx, change) -> {
@@ -480,7 +498,9 @@ public final class ToolService {
      */
     public Map<String, Object> call(String name, Map<String, Object> args, CallContext context) {
         CallContext c = context == null ? CallContext.LOCAL : context;
-        c = new CallContext(c.caller() == null ? configuredCaller : c.caller(), c.clientId(), c.tenant(),
+        // The tenant: the caller's own (from a token, roadmap K4), else the descriptor's one tenant (stdio).
+        String tenant = !multitenant ? null : c.tenant() != null ? c.tenant() : configuredTenant;
+        c = new CallContext(c.caller() == null ? configuredCaller : c.caller(), c.clientId(), tenant,
                 c.requestId() == null ? UUID.randomUUID().toString() : c.requestId());
         Map<String, Object> safeArgs = args == null ? Map.of() : args;
         Call call = new Call(c);
@@ -499,6 +519,9 @@ public final class ToolService {
             }
             if (tool == null) {
                 throw new ToolException(ToolException.Code.INVALID_PARAMETER, "Unknown tool '" + name + "'");
+            }
+            if (multitenant && usesDatabase(name)) {
+                tenantOf(c);
             }
             if (outer == null && usesDatabase(name)) {
                 permit = admit(call);
@@ -535,6 +558,28 @@ public final class ToolService {
                 auditLog.write(record(name, safeArgs, c, outcome, (System.nanoTime() - start) / 1_000_000, result,
                         call.change, call.waitedMillis));
             }
+        }
+    }
+
+    /**
+     * An EntityManager for the call in progress, scoped to its tenant (docs 2.9). EclipseLink adds the tenant to
+     * every statement on a tenant entity made through it, relationship loads, reports and writes included.
+     */
+    private EntityManager entityManager() {
+        Call current = CURRENT.get();
+        return model.createEntityManager(current == null ? configuredTenant : current.context.tenant());
+    }
+
+    /** The call's tenant, checked; a call with none is refused before it reads anything. */
+    private String tenantOf(CallContext c) {
+        if (c.tenant() == null) {
+            throw new ToolException(ToolException.Code.INVALID_PARAMETER, "This server's data belongs to tenants, "
+                    + "and no tenant is configured for this call; nothing was read or changed");
+        }
+        try {
+            return Multitenancy.validTenant(model.entities().values(), c.tenant());
+        } catch (DefinitionException e) {
+            throw new ToolException(ToolException.Code.INVALID_PARAMETER, e.getMessage());
         }
     }
 
@@ -750,7 +795,7 @@ public final class ToolService {
         }
         LoadGraph graph = LoadGraph.of(d, selection != null ? selection.paths() : LoadGraph.toOnePaths(d, depth, view));
         graph.applyTo(q, eb, limits.maxPageSize());
-        EntityManager em = model.createEntityManager();
+        EntityManager em = entityManager();
         try {
             List<?> found = read(em, q, asOf, 0, 1);
             if (found.isEmpty()) {
@@ -773,7 +818,7 @@ public final class ToolService {
         ClassDescriptor d = entityArg(args);
         int pageSize = intArg(args, "pageSize", limits.defaultPageSize(), 1, limits.maxPageSize());
         int offset = Cursors.decode(args.get("cursor"));
-        EntityManager em = model.createEntityManager();
+        EntityManager em = entityManager();
         try {
             return checkSize(EntityHistory.read(em, d, args.get("id"), offset, pageSize));
         } finally {
@@ -836,7 +881,7 @@ public final class ToolService {
         LoadGraph graph = LoadGraph.of(d, selection != null ? selection.paths() : List.of());
         graph.applyTo(q, eb, pageSize + 1);
 
-        EntityManager em = model.createEntityManager();
+        EntityManager em = entityManager();
         try {
             List<?> found = read(em, q, asOf, offset, pageSize + 1);
             List<Object> items = new ArrayList<>();
@@ -906,7 +951,7 @@ public final class ToolService {
     private Map<String, Object> runReport(NamedReport report, Map<String, Object> args) {
         int pageSize = intArg(args, "pageSize", limits.defaultPageSize(), 1, limits.maxPageSize());
         int offset = Cursors.decode(args.get("cursor"));
-        EntityManager em = model.createEntityManager();
+        EntityManager em = entityManager();
         try {
             List<Map<String, Object>> rows = report.run(em, args, offset, pageSize + 1);
             Map<String, Object> out = new LinkedHashMap<>();
@@ -929,7 +974,7 @@ public final class ToolService {
     private Map<String, Object> runQuery(NamedQuery query, Map<String, Object> args) {
         int pageSize = intArg(args, "pageSize", limits.defaultPageSize(), 1, limits.maxPageSize());
         int offset = Cursors.decode(args.get("cursor"));
-        EntityManager em = model.createEntityManager();
+        EntityManager em = entityManager();
         try {
             List<DynamicEntity> found = query.run(em, args, offset, pageSize + 1);
             List<Object> items = new ArrayList<>();

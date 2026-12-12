@@ -117,6 +117,15 @@ plain Jetty. Micrometer was the alternative.
 *Decided for now, 2026-11-23.* One shared database account; any authenticated user can read whatever that account can
 access ([requirements 5.0](requirements.md)). Per-caller identity or policy is deferred to the security model.
 
+### Q19. Database-specific features
+
+*Decided 2026-12-12.* The first releases use only features that work on every supported database, and samples use
+free databases such as PostgreSQL. Oracle-specific features that EclipseLink supports (VPD multitenancy, Flashback,
+change notification, PL/SQL types, proxy authentication) are not excluded: EclipseLink MCP can support them, they are
+listed on the [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29) as "on request", and the user
+guide says where each would fit and asks users to request what they need. A mapping that uses one is refused with a
+message, never half-supported.
+
 ### S11. HTTP and OAuth
 
 *Decided 2026-11-25; built 2026-12-10.* Stateless streamable HTTP on Eclipse Jetty. An OAuth 2.1 resource server with
@@ -131,6 +140,12 @@ library.
 
 *Decided 2026-11-25.* Shared (non-tenant) entities are read-only in a multitenant definition. The rest of the entity
 kinds and multitenancy design is proposed ([S12](open-questions.md#s12-entity-kinds-and-multitenancy)).
+
+*Decided 2026-12-12.* The design-time skill asks once, up front, whether the database is multitenant. If it is not,
+no entity gets a tenancy question. If it is, the skill asks once how the database keeps tenants apart, since a
+database almost always uses one mechanism for all its tenant tables while some entities are shared by every tenant,
+and then asks per entity only whether it belongs to a tenant. Mixing mechanisms in one model still works, with a
+warning. Built in K3 ([multitenancy](multitenancy.md)).
 
 ## Scope
 

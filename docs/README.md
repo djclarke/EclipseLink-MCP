@@ -22,6 +22,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 | [Reading data](reading-data.md) | The read tools (`list_entities`, `describe_entity`, `find_entity`, `query_entities`), filters, paging, `refresh`, resources, and the number and date formats |
 | [Named queries and reports](queries-and-reports.md) | Use-case tools with a fixed shape: `query_<name>` for nested entities, `report_<name>` for aggregates |
 | [Entity kinds](entity-kinds.md) | Reference, external and writable entities: what the server caches and what agents may change |
+| [Multitenancy](multitenancy.md) | Data that belongs to tenants: a tenant column or a table per tenant, shared entities, and where the tenant comes from |
 | [Writes and optimistic locking](writes-and-locking.md) | Opt-in named write tools, the lock choices, and what to do on a `CONFLICT` |
 | [Row history and as-of reads](history-and-as-of.md) | Keeping every version of a row, `entity_history`, and reading data as it was at a time |
 | [Audit log and change records](audit.md) | The JSON audit line per call, masking with `edit audit`, and change records in the database |
@@ -38,9 +39,12 @@ to know what an agent can and cannot do with it. The precise rules for implement
 These are specified or proposed but not available. Don't rely on them yet:
 
 - **Prompts and completions:** `prompts/*.md` and the built-in `explore_data` prompt ([spec 4.5](server-definition.md#45-prompts)).
-- **Multitenancy:** `edit multitenant` and `tenancy` in the descriptor ([spec 2.9](server-definition.md#29-multitenancy)).
+- **The tenant from each caller's token** (`tenancy.claim`, roadmap K4); [multitenancy](multitenancy.md) with one tenant per process is built.
 - **Packaging:** the `package` command, desktop bundles and container images ([spec 3.5](server-definition.md#35-building-packages-package)).
 - **MOXy JSON bindings:** JSON follows the mappings' default shape, and `model.bindings` is rejected.
+- **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
+  supports them and EclipseLink MCP can, but they are not built yet. See the
+  [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29), and [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) to ask for one.
 - **Per-caller security** (row filters, field visibility): any caller can read what the server's database account can read.
 
 What is still being decided is in [open-questions.md](open-questions.md), and what has been decided, with dates and

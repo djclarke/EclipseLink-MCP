@@ -79,4 +79,5 @@ prefix; clients already namespace by server.
 *Proposed (2026-11-25):* three kinds, `external` by default, only `reference` cached; multitenancy per entity with
 single table or table per tenant (no VPD); the tenant fixed per process for stdio or read from a token claim for HTTP;
 shared entities never refer to tenant entities ([server-definition 2.8, 2.9](server-definition.md)). That shared
-entities are read-only in a multitenant definition is decided ([S12](decisions.md#s12-part-shared-entities-in-a-multitenant-definition)).
+entities are read-only in a multitenant definition is decided ([S12](decisions.md#s12-part-shared-entities-in-a-multitenant-definition)). Kinds were built as proposed in K1 and K2, and
+multitenancy with one tenant per process in K3 (2026-12-12); the token claim waits for K4.

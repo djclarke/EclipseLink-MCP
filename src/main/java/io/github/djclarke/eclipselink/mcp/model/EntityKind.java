@@ -198,7 +198,7 @@ public enum EntityKind {
     }
 
     /** The entity named by {@code mcp.lock-through}'s relationship, or null. Works before initialization. */
-    private static ClassDescriptor lockHolder(ClassDescriptor d, Collection<ClassDescriptor> all) {
+    static ClassDescriptor lockHolder(ClassDescriptor d, Collection<ClassDescriptor> all) {
         Object through = d.getProperty(LOCK_THROUGH);
         if (through == null || through.toString().isBlank()) {
             return null;

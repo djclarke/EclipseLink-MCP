@@ -82,7 +82,8 @@ The server checks these when it starts, and `edit` checks them before it saves a
 | Everything a write tool changes is `writable` | Otherwise the database would not receive part of the change | `create_order changes entities that are not writable ... OrderLine (the rows it creates as 'lines') is external (the default)`. Run the `set-kind` command the message gives |
 | An entity locked through a writable one cannot be marked `reference` or `external` | Its rows change with its lock holder's | `OrderLine is locked through Order, which is writable, so it is writable too`. Remove the line's own kind or set it to `writable` |
 | Only a `reference` entity has a time to live | Nothing else is cached | `only a reference entity has a cache time to live`. Remove `--ttl` or make the entity `reference` |
-| A `reference` entity cannot be multitenant | The cache is shared by every caller | Keep tenant data `external` or `writable` |
+| A `reference` entity cannot be multitenant | The cache is shared by every caller | Keep tenant data `external` or `writable` ([multitenancy](multitenancy.md)) |
+| In a multitenant model, a shared entity cannot be `writable` | One tenant's agent would change rows every tenant sees | Make it `reference` or `external` ([multitenancy](multitenancy.md)) |
 
 Any kind may refer to a `reference` entity, and `external` and `writable` entities may refer to each other freely. Each side of a relationship is read by its own kind: an uncached order line still gets its cached product from the cache.
 
@@ -109,6 +110,14 @@ Two things it had to do to satisfy the rules:
 - It removed the list of products from ProductSubcategory, because a cached subcategory may not refer to uncached products. Products still refer to their subcategory.
 - It made ProductCategory and ProductSubcategory `reference` in one edit, because they refer to each other.
 
-## Not built yet
+## Kinds and multitenancy
 
-Per-entity multitenancy ([spec 2.9](server-definition.md), [roadmap](roadmap.md) K3) will add rules for tenant-owned and shared entities. Until then every entity is shared by all callers.
+In a [multitenant](multitenancy.md) model, the kind and the tenancy of each entity go together:
+
+| | Tenant entity (rows belong to one tenant) | Shared entity (every tenant sees it) |
+|---|---|---|
+| `reference` | Never: the cache is shared by every caller | Yes: a catalogue or lookup table cached for all tenants |
+| `external` | Yes | Yes |
+| `writable` | Yes | Never: a change would reach every tenant |
+
+A model that is not multitenant has only shared entities, and any kind is allowed.

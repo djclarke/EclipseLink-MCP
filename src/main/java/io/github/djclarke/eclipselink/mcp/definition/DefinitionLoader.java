@@ -206,6 +206,12 @@ public final class DefinitionLoader {
                         || mon.prometheusPort().intValue() != http.port().intValue(),
                 "monitoring.prometheusPort must differ from transport.http.port: metrics have their own port");
         require(mon.slowQueryMillis() >= 0, "monitoring.slowQueryMillis must not be negative");
+        Descriptor.Tenancy tenancy = d.tenancy();
+        require(tenancy.tenant() == null || tenancy.claim() == null,
+                "tenancy sets tenant or claim, not both: tenant for one tenant per process (stdio), claim to read "
+                        + "it from each caller's token (HTTP)");
+        require(tenancy.claim() == null, "tenancy.claim (the tenant from each caller's token) is not built yet "
+                + "(roadmap K4); use tenancy.tenant, one tenant per process");
         Descriptor.Limits l = d.limits();
         require(l.defaultPageSize() > 0 && l.defaultPageSize() <= l.maxPageSize(),
                 "limits.defaultPageSize must be between 1 and limits.maxPageSize");

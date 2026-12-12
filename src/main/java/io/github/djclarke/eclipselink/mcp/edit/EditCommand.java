@@ -64,6 +64,8 @@ public final class EditCommand {
         out.println("  lock-through <Entity> <relationship>   lock writes through a to-one's version (\"\" removes it)");
         out.println("  lock-changed <Entity> [none]       lock writes by the attributes they change (no version column)");
         out.println("  set-kind <Entity>[,<Entity>...] reference|external|writable [--ttl 30m|1h|1d]   who changes its rows, and caching");
+        out.println("  multitenant <Entity>[,<Entity>...] single-table <COLUMN> | table-per-tenant schema|prefix|suffix | none");
+        out.println("                                     whose rows belong to a tenant, and how tenants are kept apart");
         out.println("The definition is validated against the database after the change; on failure nothing changes.");
     }
 
@@ -162,6 +164,17 @@ public final class EditCommand {
                         editor.setKind(entity.strip(), a.get(1), ttl);
                     }
                 }
+                case "multitenant" -> {
+                    if (a.size() < 2 || a.size() > 3) {
+                        throw new DefinitionException("multitenant takes entities and single-table <COLUMN>, "
+                                + "table-per-tenant schema|prefix|suffix, or none; got " + a);
+                    }
+                    // A database keeps its tenants one way, so the tenant entities are usually set in one edit,
+                    // which also lets entities that refer to each other change together.
+                    for (String entity : a.get(0).split(",")) {
+                        editor.multitenant(entity.strip(), a.get(1), a.size() == 3 ? a.get(2) : null);
+                    }
+                }
                 case "lock-changed" -> {
                     if (a.size() == 2 && a.get(1).equals("none")) {
                         editor.lockChanged(a.get(0), true);
@@ -181,7 +194,7 @@ public final class EditCommand {
             // Validate the whole definition against the database; restore everything on failure.
             ServerDefinition after = new DefinitionLoader(environment).load(dir);
             try (ModelRuntime model = ModelRuntime.start(after, drivers)) {
-                ToolService tools = new ToolService(model);
+                ToolService tools = new ToolService(model, false, true, true);
                 changes.forEach(c -> out.println(c));
                 tools.warnings().forEach(w -> out.println("Warning: " + w));
                 out.println("Definition OK: " + model.entities().size() + " entities, " + tools.tools().size()

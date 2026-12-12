@@ -49,11 +49,11 @@ Phases in order; sizes are rough working days.
 | # | Item | Milestone | Notes |
 |---|---|---|---|
 | K1 | `mcp.kind` and `edit set-kind`; the runtime maps kinds to EclipseLink read-only and cache settings; `describe_entity` reports the kind | **Built** (2026-12-10) | Default `external` keeps today's behavior. Every sample marks the entities it writes `writable`. |
-| K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules wait for K3. |
-| K3 | `edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules | After K1 | Samples: a tenant column added to the order desk, with PRODUCT shared; in AdventureWorks, `tenant_id` on customers, orders and lines per territory group (S1). Tests prove one tenant never sees, or writes, another's rows. |
-| K4 | `tenancy.claim` from the validated token | With H2 (OAuth) | Needs the OAuth resource server. |
+| K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules came with K3. |
+| K3 | `edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules | **Built** (2026-12-12) | `MultitenancyTest` runs the order desk with a `TENANT_ID` column (PRODUCT shared) and with a schema per tenant, and proves one tenant never sees, finds, reports on or writes another's rows. User guide: [multitenancy.md](multitenancy.md). Not yet: row history on tenant entities, a tenant column in the key, integer tenant columns. The AdventureWorks sample (S1) waits for K4, so its HTTP deployment can take the tenant from the token. |
+| K4 | `tenancy.claim` from the validated token | With H2 (OAuth) | The OAuth resource server is built (H2). The call context already carries a tenant, and `ModelRuntime.createEntityManager(tenant)` sets it per call, so a single-table model needs only the claim read and checked. A table per tenant initializes its descriptors for one tenant, so it will need a runtime (EntityManagerFactory) per tenant, created on first use. |
 | K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | |
-| K6 | Skill step: classify each entity's kind and tenancy | With K1 | Written; `set-kind` built, `multitenant` lands with K3. |
+| K6 | Skill step: classify each entity's kind and tenancy | **Built** (2026-12-12) | Step 5 asks once whether the database is multitenant, and asks nothing more about tenancy if it is not. If it is, it asks once how tenants are kept apart, adds `tenancy`, then asks per entity whether it belongs to a tenant or is shared. |
 
 ## Locking (spec: [server-definition 4.9](server-definition.md#49-optimistic-locking))
 
@@ -81,7 +81,7 @@ Phases in order; sizes are rough working days.
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
-| S1 | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K3 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. |
+| S1 | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K4 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. Waits for K4: the sample's HTTP deployment would otherwise serve every caller as one tenant. |
 | S2 | AdventureWorks entity kinds: catalogue and lookup tables `reference`, products `external`, orders `writable` | **Built** (2026-12-10) | `shape.sh` sets every entity's kind; SpecialOffer with a 1h TTL. SalesTerritory stays `external` (running sales totals). `set-kind` takes several entities for mutually referring ones. |
 | S3 | AdventureWorks history: an EclipseLink-maintained history of sales orders and lines in an `audit` schema, plus change records, for as-of reads and the compliance walkthrough | With E1 and E2 | Its own effective-dated tables are queryable today. |
 | S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
@@ -101,6 +101,23 @@ For HTTP deployments, where one pool and one database account serve every caller
 | M4 | External `DataSource` (HikariCP or JNDI) for idle timeout, max lifetime and test on borrow | Later | Admission stays in front of it. |
 | M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file | Next | Record results in the sample's README. |
 | M6 | OTLP traces per tool call, with the audit `requestId` | Later | |
+
+## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
+
+EclipseLink supports several features that work only on Oracle Database. EclipseLink MCP can support them, but has not
+built them yet: the first releases use only features that work on every database, and the samples use PostgreSQL. None
+of these is scheduled. If you need one, [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) that says which feature and what you would use it for;
+requests decide which comes first. Oracle features are validated in CI on Oracle's supported database versions through Oracle Test Pilot (O0).
+
+| # | Item | Milestone | Notes |
+|---|---|---|---|
+| O1 | Oracle Virtual Private Database (VPD) multitenancy: `edit multitenant <Entity> vpd <COLUMN>` | On request | EclipseLink's `VPD` multitenant type. The database adds the tenant predicate through a VPD policy, so rows stay isolated even for SQL that does not come through EclipseLink. Needs the tenant set on each connection (a session context), and a DBA to create the policy. Today the runtime refuses a VPD mapping with a message. Can be built and tested on Oracle Database 23ai Free, which includes VPD ([licensing information](https://docs.oracle.com/en/database/oracle/oracle-database/23/dblic/Licensing-Information.html), Security table), as EclipseLink's own tests use. |
+| O2 | Oracle Flashback for as-of reads | On request | `asOf` on entities without history tables, through EclipseLink's `AsOfClause` and Flashback Query. Limited by the database's undo retention, so not a replacement for row history as compliance evidence (2.10). |
+| O3 | Database change notification for `reference` entities | On request | EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8). |
+| O4 | PL/SQL procedures, records and collections as tools | On request | EclipseLink's `PLSQLStoredProcedureCall`. Would come after stored-procedure tools in general. |
+| O5 | Oracle proxy authentication | On request | Each call runs as the caller's own database user through one pooled account, so the database enforces per-caller privileges (relates to Q13a, the security model). |
+| O0 | Oracle CI through [Oracle Test Pilot](https://testpilot.oracle.com/) | Before O1 | Oracle's free program for open-source GitHub projects: existing GitHub Actions tests run against Oracle Base Database Service 19c, 21c and 26ai (including 26ai RAC) and Autonomous AI Database 19c and 26ai, on runners Oracle provides. Projects are nominated, then reviewed and onboarded; Hibernate ORM, Micronaut Data, Quarkus and Django use it. Steps: an Oracle test profile (the driver fetched in CI, never shipped, 3.3) that runs the type contract, kinds, multitenancy and write tests on Oracle Database 23ai Free locally, then nominate the repository and run the same profile through Test Pilot on every supported version. It validates portable features on Oracle first, and each O item adds its own tests there. |
+| O6 | Oracle-specific types (`XMLType`, spatial `SDO_GEOMETRY`) | On request | The type contract (4.2) is fixed, so each would need a decided JSON shape. |
 
 ## Other later milestones
 
