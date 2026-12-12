@@ -124,7 +124,7 @@ public final class JdbcDrivers implements AutoCloseable {
      *
      * @throws DefinitionException when the path is missing or holds no JAR
      */
-    static List<Path> jars(Path path) {
+    public static List<Path> jars(Path path) {
         if (Files.isRegularFile(path) && path.toString().endsWith(".jar")) {
             return List.of(path);
         }

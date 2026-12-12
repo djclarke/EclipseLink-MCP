@@ -71,10 +71,12 @@ public final class ModelRuntime implements AutoCloseable {
     private final Map<String, ClassDescriptor> entities;
     private final ConnectionGate connections;
     private final Telemetry telemetry;
+    private final boolean offline;
 
     private ModelRuntime(ServerDefinition definition, JdbcDrivers drivers, URLClassLoader resourceLoader,
                          EntityManagerFactory emf, Map<String, ClassDescriptor> entities,
-                         ConnectionGate connections, Telemetry telemetry) {
+                         ConnectionGate connections, Telemetry telemetry, boolean offline) {
+        this.offline = offline;
         this.connections = connections;
         this.telemetry = telemetry;
         this.definition = definition;
@@ -118,8 +120,29 @@ public final class ModelRuntime implements AutoCloseable {
         }
     }
 
+    /**
+     * Starts the model with no access to its database, to check a definition where the database cannot be reached,
+     * such as the machine that builds a package (docs 3.5.2). EclipseLink deploys the mappings against an empty
+     * in-memory H2 database instead, so the entities, relationships, locks, queries, reports and writes are checked,
+     * but not the tables. Monitoring stays off. Use {@link #start} for the full startup check.
+     */
+    public static ModelRuntime startOffline(ServerDefinition definition) {
+        JdbcDrivers drivers = JdbcDrivers.load(null);
+        try {
+            return startWith(definition, drivers, new Descriptor.Pool(1, 1).resolve("stdio"), null, true);
+        } catch (RuntimeException e) {
+            drivers.close();
+            throw e;
+        }
+    }
+
     private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers, Descriptor.Pool pool,
                                           MetricReader metrics) {
+        return startWith(definition, drivers, pool, metrics, false);
+    }
+
+    private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers, Descriptor.Pool pool,
+                                          MetricReader metrics, boolean offline) {
         Descriptor d = definition.descriptor();
         URLClassLoader resourceLoader = new URLClassLoader(
                 new URL[] {toUrl(definition.directory())}, ModelRuntime.class.getClassLoader());
@@ -127,9 +150,10 @@ public final class ModelRuntime implements AutoCloseable {
 
         Map<String, Object> props = new HashMap<>();
         props.put(PersistenceUnitProperties.CLASSLOADER, dcl);
-        props.put(PersistenceUnitProperties.JDBC_URL, d.connection().url());
-        props.put(PersistenceUnitProperties.JDBC_USER, nullToEmpty(d.connection().user()));
-        props.put(PersistenceUnitProperties.JDBC_PASSWORD, nullToEmpty(d.connection().password()));
+        String url = offline ? "jdbc:h2:mem:offline-" + java.util.UUID.randomUUID() : d.connection().url();
+        props.put(PersistenceUnitProperties.JDBC_URL, url);
+        props.put(PersistenceUnitProperties.JDBC_USER, offline ? "sa" : nullToEmpty(d.connection().user()));
+        props.put(PersistenceUnitProperties.JDBC_PASSWORD, offline ? "" : nullToEmpty(d.connection().password()));
         // One shared read/write pool. ConnectionGate admits at most max calls, so none waits inside it.
         // CONNECTION_POOL_MIN and friends are only suffixes: the property is eclipselink.connection-pool.min.
         String prefix = PersistenceUnitProperties.CONNECTION_POOL;
@@ -137,7 +161,7 @@ public final class ModelRuntime implements AutoCloseable {
         props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_INITIAL, String.valueOf(pool.min()));
         props.put(prefix + PersistenceUnitProperties.CONNECTION_POOL_MAX, String.valueOf(pool.max()));
         props.put(PersistenceUnitProperties.WEAVING, "false");
-        if (d.connection().url().startsWith("jdbc:h2:")) {
+        if (url.startsWith("jdbc:h2:")) {
             // EclipseLink 5.0's H2Platform reads identity values with CALL IDENTITY(), which H2 2.x removed.
             // Reading them through JDBC getGeneratedKeys works with both, so generated keys work on create.
             props.put(PersistenceUnitProperties.TARGET_DATABASE_PROPERTIES, "supportsReturnGeneratedKeys=true");
@@ -185,7 +209,7 @@ public final class ModelRuntime implements AutoCloseable {
             em.close();
         } catch (PersistenceException | org.eclipse.persistence.exceptions.EclipseLinkException e) {
             closeQuietly(resourceLoader);
-            throw new DefinitionException(startupFailure(d.connection().url(), mappingFile, e), e);
+            throw new DefinitionException(startupFailure(url, mappingFile, e), e);
         }
 
         Server session = JpaHelper.getServerSession(emf);
@@ -215,7 +239,7 @@ public final class ModelRuntime implements AutoCloseable {
         ConnectionGate gate = new ConnectionGate(pool);
         Telemetry telemetry;
         try {
-            telemetry = metrics != null
+            telemetry = offline ? Telemetry.NONE : metrics != null
                     ? Telemetry.withReader(metrics, d.server().name(), gate, d.monitoring().slowQueryMillis())
                     : Telemetry.start(d.monitoring(), d.server().name(), gate);
         } catch (RuntimeException e) {
@@ -227,11 +251,16 @@ public final class ModelRuntime implements AutoCloseable {
             session.setProfiler(telemetry.profiler()); // client sessions created from now on inherit it
         }
         return new ModelRuntime(definition, drivers, resourceLoader, emf, Collections.unmodifiableMap(entities),
-                gate, telemetry);
+                gate, telemetry, offline);
     }
 
     public ServerDefinition definition() {
         return definition;
+    }
+
+    /** True for a model started by {@link #startOffline}: deployed against no database, so never queried. */
+    public boolean offline() {
+        return offline;
     }
 
     /** JDBC drivers loaded from the deployment's drivers directory, if any. */

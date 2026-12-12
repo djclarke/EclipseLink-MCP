@@ -293,6 +293,11 @@ public final class ToolService {
                     w.inputSchema(), args -> runWrite(w, args), Kind.valueOf(w.action().name())));
             redactors.put(def.toolName(), w::redact);
         }
+        if (model.offline()) {
+            // Checked without the database (package, docs 3.5.2): the tables are checked when the server starts.
+            RowHistory.check(null, model.entities().values(), account(d));
+            return;
+        }
         EntityManager em = model.createEntityManager();
         try {
             if (changeTable != null) {

@@ -28,6 +28,8 @@ import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
 import io.github.djclarke.eclipselink.mcp.http.McpHttpServer;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
+import io.github.djclarke.eclipselink.mcp.pack.EmbeddedPackage;
+import io.github.djclarke.eclipselink.mcp.pack.PackageCommand;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 import io.modelcontextprotocol.json.McpJsonDefaults;
 import io.modelcontextprotocol.server.McpSyncServer;
@@ -41,6 +43,8 @@ import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
  * java -jar eclipselink-mcp-server.jar init --url &lt;jdbc-url&gt; --out &lt;dir&gt; [selection options]
  * java -jar eclipselink-mcp-server.jar edit --definition &lt;dir&gt; &lt;operation&gt; ...
  * java -jar eclipselink-mcp-server.jar call --definition &lt;dir&gt; &lt;tool&gt; ['&lt;json&gt;']
+ * java -jar eclipselink-mcp-server.jar package --definition &lt;dir&gt; --as jar|mcpb|image [--target ...]
+ * java -jar &lt;name&gt;-&lt;version&gt;.jar [--writes none] [--transport http]   (a bundled JAR, no --definition)
  * </pre>
  *
  * stdout carries MCP messages, so everything else (logs, errors) goes to stderr.
@@ -55,16 +59,17 @@ public final class Main {
         // started without LANG) the JVM would print every non-ASCII character as '?'. The stdio transport
         // writes UTF-8 bytes itself, so only the command line output needs this.
         System.setErr(utf8(FileDescriptor.err));
-        if ((args.length > 0 && List.of("init", "edit", "call").contains(args[0]))
+        if ((args.length > 0 && List.of("init", "edit", "call", "package").contains(args[0]))
                 || List.of(args).contains("--validate")) {
             System.setOut(utf8(FileDescriptor.out));
         }
-        if (args.length > 0 && List.of("init", "edit", "call").contains(args[0])) {
+        if (args.length > 0 && List.of("init", "edit", "call", "package").contains(args[0])) {
             String[] rest = java.util.Arrays.copyOfRange(args, 1, args.length);
             configureLogging("warn");
             int code = switch (args[0]) {
                 case "init" -> new InitCommand(System::getenv, System.out).run(rest);
                 case "edit" -> new EditCommand(System::getenv, System.out, System.err).run(rest);
+                case "package" -> new PackageCommand(System::getenv, System.out, System.err).run(rest);
                 default -> new CallCommand(System::getenv, System.out, System.err).run(rest);
             };
             if (code != 0) {
@@ -115,6 +120,16 @@ public final class Main {
                     }
                     writes = mode.equals("definition");
                 }
+                case "--allow-changes" -> {
+                    // The desktop bundle's Allow changes setting (docs 3.5.5): true is --writes definition.
+                    String allow = i + 1 < args.length ? args[++i] : "";
+                    if (!allow.equals("true") && !allow.equals("false")) {
+                        System.err.println("--allow-changes takes true or false");
+                        usage(System.err);
+                        System.exit(2);
+                    }
+                    writes = allow.equals("true");
+                }
                 case "--help", "-h" -> {
                     usage(System.out);
                     return;
@@ -124,6 +139,20 @@ public final class Main {
                     usage(System.err);
                     System.exit(2);
                 }
+            }
+        }
+        if (definitionDir == null && EmbeddedPackage.present()) {
+            // A bundled JAR (package --as jar, docs 3.5) carries its definition and drivers.
+            try {
+                EmbeddedPackage.Unpacked unpacked = EmbeddedPackage.unpack();
+                definitionDir = unpacked.definition();
+                if (driversDir == null) {
+                    driversDir = unpacked.drivers();
+                }
+            } catch (DefinitionException e) {
+                System.err.println(e.getMessage());
+                System.exit(1);
+                return;
             }
         }
         if (definitionDir == null) {
@@ -271,11 +300,14 @@ public final class Main {
         out.println("  --definition <dir>  server definition directory (contains eclipselink-mcp.yaml)");
         out.println("  --drivers <dir>     JDBC driver JARs to load (default: connection.drivers, or <definition>/drivers)");
         out.println("  --writes <mode>     definition (default): the write tools the definition enables; none: read-only");
+        out.println("  --allow-changes <b> true or false: --writes definition or none (a desktop bundle's setting)");
         out.println("  --transport <type>  stdio (default) or http: streamable HTTP with OAuth (transport.http)");
         out.println("  --port <n>          HTTP port (default transport.http.port, 8080)");
         out.println("  --validate          load and check the definition against the database, then exit");
-        out.println("Design time: init (generate from tables), edit (change the model), call (run one tool):");
-        out.println("  ... init --help | edit --help | call --definition <dir> <tool> '<json>'");
+        out.println("  A bundled JAR (package --as jar) carries its definition: run it without --definition.");
+        out.println("Design time: init (generate from tables), edit (change the model), call (run one tool),");
+        out.println("package (JAR, desktop bundle or container image to hand to others):");
+        out.println("  ... init --help | edit --help | call --definition <dir> <tool> '<json>' | package --help");
     }
 
     /** Where metrics go, for startup output (docs 5.5.1). */

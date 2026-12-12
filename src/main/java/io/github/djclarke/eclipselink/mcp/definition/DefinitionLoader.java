@@ -52,6 +52,7 @@ public final class DefinitionLoader {
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
             .build();
     private final SecretResolvers resolvers;
+    private final boolean offline;
 
     public DefinitionLoader() {
         this(System::getenv);
@@ -66,8 +67,25 @@ public final class DefinitionLoader {
      * @param plugins classloader searched for {@link SecretResolver} plugins (META-INF/services)
      */
     public DefinitionLoader(Function<String, String> environment, ClassLoader plugins) {
-        this.resolvers = new SecretResolvers(environment, plugins);
+        this(new SecretResolvers(environment, plugins), false);
     }
+
+    private DefinitionLoader(SecretResolvers resolvers, boolean offline) {
+        this.resolvers = resolvers;
+        this.offline = offline;
+    }
+
+    /**
+     * A loader that checks a definition on a machine that has none of its settings, such as the machine that
+     * builds a package (docs 3.5.2): every {@code ${scheme:...}} reference resolves to its {@code :-default}, or to
+     * {@link #OFFLINE_VALUE}, without reading the environment, a file or a resolver plugin.
+     */
+    public static DefinitionLoader offline() {
+        return new DefinitionLoader(new SecretResolvers(name -> null, DefinitionLoader.class.getClassLoader()), true);
+    }
+
+    /** What an offline loader puts in place of a reference that has no default. */
+    public static final String OFFLINE_VALUE = "offline-check";
 
     public ServerDefinition load(Path directory) {
         Path dir = directory.toAbsolutePath().normalize();
@@ -266,8 +284,10 @@ public final class DefinitionLoader {
                     dflt = reference.substring(d + 2);
                     reference = reference.substring(0, d);
                 }
-                replacement = resolvers.get(scheme).resolve(reference, dir);
-                if (replacement == null) {
+                replacement = offline ? null : resolvers.get(scheme).resolve(reference, dir);
+                if (replacement == null && offline) {
+                    replacement = dflt != null ? dflt : OFFLINE_VALUE;
+                } else if (replacement == null) {
                     if (dflt == null) {
                         throw new DefinitionException(missing(scheme, reference, dir));
                     }
