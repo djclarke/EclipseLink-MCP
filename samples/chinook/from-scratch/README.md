@@ -13,6 +13,10 @@ EclipseLink project, so commands and formats can still change.
 
 ![You talk to Claude Code; the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](../../../docs/media/skill-flow.png)
 
+The same conversation, at a high level (3:48):
+
+https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be
+
 | File | What it is |
 |---|---|
 | [../db/setup-postgresql.sh](../db/setup-postgresql.sh) `--stock` | Loads Chinook 1.4.5 unchanged, plus two accounts from [../db/stock-accounts-postgresql.sql](../db/stock-accounts-postgresql.sql) |

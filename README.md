@@ -120,7 +120,9 @@ java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar edit --definition /tm
 java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar call --definition /tmp/sales-gen find_entity '{"entity":"Order","id":1001}'
 ```
 
-The Claude skill [`skills/configure-server-from-schema`](skills/configure-server-from-schema/SKILL.md) drives the whole loop with you: table selection, `init`, simplification, then named queries and reports. Claude Code opened in a clone of this repository finds it through `.claude/skills/`; to use it elsewhere, copy the folder to `~/.claude/skills/`. The [Chinook walkthrough](samples/chinook/from-scratch/README.md) runs it from stock Chinook in PostgreSQL to a working server.
+The Claude skill [`skills/configure-server-from-schema`](skills/configure-server-from-schema/SKILL.md) drives the whole loop with you: table selection, `init`, simplification, then named queries and reports. Claude Code opened in a clone of this repository finds it through `.claude/skills/`; to use it elsewhere, copy the folder to `~/.claude/skills/`. The [Chinook walkthrough](samples/chinook/from-scratch/README.md) runs it from stock Chinook in PostgreSQL to a working server. This video (3:48) shows the conversation:
+
+https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be
 
 [samples/](samples/README.md) has both ends of that loop for the sample database: the raw `init` output in `sales-db-generated` (kept current by a golden test) and the shaped `sales-db`.
 
