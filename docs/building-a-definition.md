@@ -97,11 +97,8 @@ defs/sales/
   A foreign key to an unselected table stays a plain attribute (`productId`).
 - Integer columns named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` become
   optimistic lock versions.
-- Identity columns are marked as generated, so create tools don't ask for them. This is decided from the database's
-  metadata (the driver's auto-increment flag on a single-column key), and nothing asks you to confirm it. Every other
-  key is caller input on create. Database sequences, allocation sizes, table sequencing and UUID keys are not mapped
-  yet ([roadmap G1 to G4](../design/roadmap.md#keys-and-sequencing-spec-server-definition-43)). Check how each
-  writable entity's key is generated before you enable a create write.
+- Each key gets the best default for how a create gets it, shown in the `init` output and the README with what it
+  was based on. See [Keys on create](#keys-on-create).
 - Table and column comments become descriptions that agents see.
 - Columns of types the server can't represent (`uuid`, `xml` and similar) are skipped with a warning in the README.
 
@@ -131,6 +128,7 @@ report uses until you update the report, so simplify the model before writing re
 | `lock-changed <Entity> [none]` | Locks a table with no version by the values each write changes |
 | `history <Entity> [<schema.table>\|none]` | Keeps [row history](history-and-as-of.md) in a history table |
 | `audit <Entity>.<attr> values\|confidential\|none` | What [audit lines and change records](audit.md) may show |
+| `key <Entity> [identity\|sequence <name> [allocation <n>]\|table <TABLE> [allocation <n>]\|uuid\|caller]` | How a create gets the key, checked against the database ([keys on create](#keys-on-create)). With no strategy, shows it |
 
 The locking operations are explained in [Writes and optimistic locking](writes-and-locking.md#choosing-a-lock).
 
@@ -142,6 +140,50 @@ Typical simplifications:
 - Hide columns agents don't need: `remove-attribute Customer internalNotes`.
 - Describe what names don't say: `describe Order.status "OPEN, SHIPPED or CANCELLED"`. Descriptions flow into tool
   descriptions and JSON Schema, which is how agents learn what the data means.
+
+## Keys on create
+
+A create needs a key for its new row. Either the database or EclipseLink makes it, and the create tool leaves it
+out, or the caller supplies it. `init` picks the best default for each key from what the database reports, and the
+README lists each entity's choice with its basis:
+
+| What `init` finds | Key generation | A create |
+|---|---|---|
+| One numeric key the driver reports as auto-increment (an identity column, a PostgreSQL `serial`) | `identity` | leaves the key out |
+| One numeric key whose default draws from a sequence the driver doesn't flag (`NEXT VALUE FOR ORDER_SEQ`) | `sequence ORDER_SEQ`, with the sequence's increment as the allocation size | leaves the key out |
+| Any other single numeric key | `caller` (the README names a sequence that may be meant for it) | supplies the key |
+| A key that is not a number, such as a country code, a name or a date | `caller` | supplies the key |
+| A composite key, such as product and date | `caller` | supplies every part |
+
+Keys that are not numbers, and composite keys, need no sequencing: the caller supplies them, and a create with a key
+that already exists fails with `ALREADY_EXISTS`. Most definitions need no change here. Check the choice for each
+entity agents will create, and change it with `edit key` when the database works another way:
+
+```sh
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Batch                      # show it
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Batch sequence BATCH_SEQ   # allocation = its increment
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Note table ID_GEN allocation 10
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Token uuid
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Price caller
+```
+
+| Strategy | EclipseLink mapping | Checked against the database |
+|---|---|---|
+| `identity` | `<generated-value strategy="IDENTITY"/>` | the column is auto-increment or has a default |
+| `sequence <name> [allocation <n>]` | `SEQUENCE` with a `<sequence-generator>` | the sequence exists, and its `INCREMENT BY` equals the allocation size. Leave `allocation` out to use the increment |
+| `table <TABLE> [allocation <n>]` | `TABLE` with a `<table-generator>`: columns `SEQ_NAME` and `SEQ_COUNT`, one row named after the entity's table | the row exists and is at or above the highest key. If not, the error gives the DBA the `CREATE TABLE` or `INSERT` |
+| `uuid` | `<generated-value strategy="UUID"/>` | the key is a character column of at least 36 characters |
+| `caller` | no generated value | nothing |
+
+The allocation size is how many keys EclipseLink takes per database round trip. For a sequence it must equal the
+sequence's `INCREMENT BY`: if it is larger, two servers hand out the same keys; if smaller, keys are skipped. A
+composite key, or one that is not a number, accepts only `caller` (and `uuid` for a character key).
+
+`describe_entity` shows agents the result as `keyGeneration`, for example
+`{"strategy": "sequence", "sequence": "BATCH_SEQ", "allocationSize": 50, "onCreate": "leave the key out: ..."}`.
+`--validate` adds `(key: sequence)` to each entity that allows `create`. When the server starts, every entity a
+create write makes is checked the same way, so a sequence a DBA changed later stops the server with a clear error
+before any call can insert a duplicate key. A caller-supplied key on a column the database fills in is a warning.
 
 ## See what agents get: `call`
 

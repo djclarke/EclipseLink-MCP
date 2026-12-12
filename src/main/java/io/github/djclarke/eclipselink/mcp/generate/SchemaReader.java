@@ -156,7 +156,7 @@ public final class SchemaReader {
             tables.add(new SchemaModel.Table(f.catalog(), f.schema(), f.name(), f.type(), blankToNull(f.remarks()),
                     columns(f), primaryKey(f), inside));
         }
-        return new SchemaModel(List.copyOf(tables), List.copyOf(warnings));
+        return new SchemaModel(List.copyOf(tables), sequences(), List.copyOf(warnings));
     }
 
     private boolean excluded(String name) {
@@ -193,7 +193,7 @@ public final class SchemaReader {
                         jdbcType(rs.getInt("DATA_TYPE"), sourceDataType(rs)),
                         rs.getString("TYPE_NAME"), rs.getInt("COLUMN_SIZE"), rs.getInt("DECIMAL_DIGITS"),
                         rs.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls, blankToNull(rs.getString("REMARKS")),
-                        "YES".equalsIgnoreCase(autoIncrement(rs))));
+                        "YES".equalsIgnoreCase(autoIncrement(rs)), blankToNull(columnDefault(rs))));
             }
         }
         return out;
@@ -216,6 +216,42 @@ public final class SchemaReader {
         } catch (SQLException e) {
             return null;
         }
+    }
+
+    /** {@code COLUMN_DEF}, or null when the driver cannot report it. */
+    private static String columnDefault(ResultSet rs) {
+        try {
+            return rs.getString("COLUMN_DEF");
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    /**
+     * The sequences of the selected schemas, from the SQL standard's {@code information_schema.sequences}
+     * (H2 and PostgreSQL have it), so key generation can name them with their increment. A database without
+     * that view gives none, and keys are then mapped from the column metadata alone.
+     */
+    private List<SchemaModel.Sequence> sequences() {
+        List<SchemaModel.Sequence> out = new ArrayList<>();
+        try (var s = meta.getConnection().createStatement();
+             ResultSet rs = s.executeQuery("SELECT sequence_schema, sequence_name, increment "
+                     + "FROM information_schema.sequences")) {
+            while (rs.next()) {
+                String schema = rs.getString(1);
+                if (!schemas.contains(null) && schemas.stream().noneMatch(x -> x.equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                try {
+                    out.add(new SchemaModel.Sequence(schema, rs.getString(2), Long.parseLong(rs.getString(3).strip())));
+                } catch (NumberFormatException | NullPointerException e) {
+                    // an increment that is not a whole number is not one EclipseLink can match
+                }
+            }
+        } catch (SQLException e) {
+            // no information_schema.sequences on this database
+        }
+        return out;
     }
 
     /** {@code IS_AUTOINCREMENT}, which older drivers do not report. */
