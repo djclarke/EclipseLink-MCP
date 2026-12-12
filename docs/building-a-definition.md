@@ -18,6 +18,10 @@ The loop is:
 
 ## Use the skill
 
+![You talk to Claude Code; the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](media/skill-flow.png)
+
+[Watch the conversation](https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be) (video, 3:48): what you say, what the skill asks and runs, and an agent using the result.
+
 The Claude skill [`skills/configure-server-from-schema`](../skills/configure-server-from-schema/SKILL.md) walks you
 through the whole loop in conversation. It asks what the server is for, picks tables, runs `init`, proposes
 simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
