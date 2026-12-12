@@ -19,6 +19,13 @@ which is available at https://www.eclipse.org/org/documents/edl-v10.php.
 
 SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 
+## Packages built with `package`
+
+EclipseLink MCP does not distribute a Java runtime or JDBC drivers. The `package` command downloads the Eclipse
+Temurin JRE (GPLv2 with the Classpath Exception) from Adoptium on the builder's machine, and copies the drivers the
+builder gives it. Each package carries its own `NOTICE.md` listing what it holds; see
+[docs/packaging.md](docs/packaging.md#licenses-of-what-you-ship).
+
 ## Samples
 
 The samples in this repository are not part of what EclipseLink MCP distributes. Third-party material they use is

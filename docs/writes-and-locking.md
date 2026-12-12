@@ -33,6 +33,8 @@ can't quietly break. Beyond that:
 
 - `--writes none` on the command line serves the definition read-only, whatever it allows. Use it for a deployment
   that should only read.
+- A desktop bundle asks at install instead, with an *Allow changes* setting that is off by default
+  ([packaging](packaging.md)).
 - Over HTTP, callers also need the write scope on their token ([Remote HTTP with OAuth](remote-http-oauth.md#who-can-read-and-who-can-write)).
 - The database account still decides what can change. Give a write deployment an account with only the grants its
   operations need.

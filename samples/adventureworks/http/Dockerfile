@@ -13,7 +13,8 @@
 
 # The EclipseLink MCP server with the AdventureWorks definition, serving streamable HTTP on port 8080.
 # Built from the repository root (compose.yaml sets the context), so it always runs the code in this checkout.
-# A stand-in for `package --as image` (roadmap P5), which will build the same layout from any definition.
+# `package --as image` (docs/packaging.md) builds the same layout from any definition and a built JAR; this file
+# builds the server from source instead, so the demo always matches the checkout.
 
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
