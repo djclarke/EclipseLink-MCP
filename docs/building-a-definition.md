@@ -97,7 +97,11 @@ defs/sales/
   A foreign key to an unselected table stays a plain attribute (`productId`).
 - Integer columns named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` become
   optimistic lock versions.
-- Identity columns are marked as generated, so create tools don't ask for them.
+- Identity columns are marked as generated, so create tools don't ask for them. This is decided from the database's
+  metadata (the driver's auto-increment flag on a single-column key), and nothing asks you to confirm it. Every other
+  key is caller input on create. Database sequences, allocation sizes, table sequencing and UUID keys are not mapped
+  yet ([roadmap G1 to G4](../design/roadmap.md#keys-and-sequencing-spec-server-definition-43)). Check how each
+  writable entity's key is generated before you enable a create write.
 - Table and column comments become descriptions that agents see.
 - Columns of types the server can't represent (`uuid`, `xml` and similar) are skipped with a warning in the README.
 
