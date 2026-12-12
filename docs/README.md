@@ -32,6 +32,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 | Page | What it covers |
 |---|---|
 | [Packaging a server for others](packaging.md) | `package`: a bundled JAR, a desktop bundle (`.mcpb`) with its own Java runtime, or a container image; install-time settings and what a package holds |
+| [Connecting agents and clients](connecting-clients.md) | stdio or streamable HTTP; which package fits Claude Desktop, Claude Code, a Claude custom connector, Eclipse Theia or your own agent; and what works today |
 | [Remote HTTP with OAuth](remote-http-oauth.md) | Streamable HTTP on Jetty, JWT access tokens, read and write access by token, and the Keycloak sample |
 | [Connections, pool and monitoring](connections-and-monitoring.md) | JDBC drivers, credentials, the connection pool and `BUSY`, health checks, and OpenTelemetry metrics |
 

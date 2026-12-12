@@ -87,5 +87,6 @@ nav:
       - audit.md
   - Running a server for others:
       - packaging.md
+      - connecting-clients.md
       - remote-http-oauth.md
       - connections-and-monitoring.md

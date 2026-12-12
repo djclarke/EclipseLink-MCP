@@ -7,7 +7,7 @@ are in [server definition 3.5](../design/server-definition.md#35-building-packag
 | Form | What you get | Java on the user's machine | Use it for |
 |---|---|---|---|
 | `--as jar` | One executable JAR with the server, the definition and its JDBC drivers | Java 21 or later | A client config or a host that already has Java |
-| `--as mcpb` | A desktop bundle (`.mcpb`) for one platform, with its own Java runtime | Not needed | Claude Desktop and other [MCP Bundle](https://github.com/modelcontextprotocol/mcpb) clients: install with a double click |
+| `--as mcpb` | A desktop bundle (`.mcpb`) for one platform, with its own Java runtime | Not needed | Claude Desktop, where it installs as an extension, and other [MCP Bundle](https://github.com/modelcontextprotocol/mcpb) clients |
 | `--as image` | A container image on `eclipse-temurin:21-jre`, serving streamable HTTP with OAuth | Not needed | Hosting one server for many people ([Remote HTTP with OAuth](remote-http-oauth.md)) |
 
 ```sh
@@ -119,11 +119,27 @@ To bundle another Java runtime for a target, such as one your team has already v
 a `release` file; on macOS, the folder or its `Contents/Home`). It is copied as is. Building a trimmed runtime with a
 JDK's `jlink` (`--jdk`) is not built yet. GraalVM native images are not supported.
 
-To install, open the `.mcpb` file (double click) with Claude Desktop installed, and fill in the form.
+### Install it in Claude Desktop as an extension
+
+Claude Desktop installs a `.mcpb` as a **desktop extension**, a local MCP server it manages for you. Everything about
+the server is then on one page, **Extensions**, where users find it, change its settings and switch it on or off.
+
+1. Open **Settings**, then **Extensions**. In newer versions of Claude Desktop, this is **Settings → Desktop app**,
+   then **Manage** next to **Extensions**.
+2. Click **Advanced settings**, and under **Extension Developer** click **Install Extension…**.
+3. Choose the `.mcpb` file for your platform, and fill in the form: the database URL, user and password, and
+   *Allow changes* when the server has writes.
+4. Check that the extension is switched on, and start a new chat so it picks up the tools.
+
+Opening the `.mcpb` file (double click) with Claude Desktop installed starts the same install.
 
 A bundle with a required setting that has no default, such as the database password, installs switched off: Claude
-Desktop does not start an extension until its required settings are filled in. After filling in the form, check
-that the extension is on in **Settings → Extensions**, and start a new chat so it picks up the tools.
+Desktop does not start an extension until its required settings are filled in. To change a setting later, such as
+a new password, or to turn *Allow changes* on or off, click the extension on the **Extensions** page.
+
+On a Team or Enterprise plan, an owner can add a custom extension for the whole organization, so colleagues find it
+in their **Extensions** list instead of being sent a file. See Anthropic's
+[Getting started with local MCP servers on Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop).
 
 ## Container image
 
