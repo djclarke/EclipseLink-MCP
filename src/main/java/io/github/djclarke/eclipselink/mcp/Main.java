@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
@@ -266,21 +267,37 @@ public final class Main {
             return;
         }
 
+        // Stop when the client closes stdin (how MCP clients end a stdio server) or on a signal.
+        CountDownLatch inputClosed = new CountDownLatch(1);
         McpSyncServer server = McpServerFactory.create(model, tools,
-                new StdioServerTransportProvider(McpJsonDefaults.getMapper()));
-        CountDownLatch stopped = new CountDownLatch(1);
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            server.closeGracefully();
-            model.close();
-            stopped.countDown();
-        }, "eclipselink-mcp-shutdown"));
+                new StdioServerTransportProvider(McpJsonDefaults.getMapper(),
+                        new EndOfInputStream(System.in, inputClosed::countDown), System.out));
+        AtomicBoolean stopping = new AtomicBoolean();
+        Runnable stop = () -> {
+            if (stopping.compareAndSet(false, true)) {
+                server.closeGracefully();
+                model.close();
+            }
+        };
+        Thread hook = new Thread(stop, "eclipselink-mcp-shutdown");
+        Runtime.getRuntime().addShutdownHook(hook);
         System.err.println("EclipseLink MCP server '" + definition.descriptor().server().name()
                 + "' started on stdio with " + tools.tools().size() + " tools");
         try {
-            stopped.await();
+            inputClosed.await();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            return;
         }
+        System.err.println("Input closed; stopping EclipseLink MCP server '"
+                + definition.descriptor().server().name() + "'");
+        try {
+            Runtime.getRuntime().removeShutdownHook(hook);
+        } catch (IllegalStateException alreadyShuttingDown) {
+            return; // the hook stops the server
+        }
+        stop.run();
+        System.exit(0); // transport and pool threads would otherwise keep the JVM alive
     }
 
     /** slf4j-simple writes to stderr; set its level from the descriptor before any logger is created. */

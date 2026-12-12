@@ -77,7 +77,8 @@ java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/
 ```
 
 By default the server speaks MCP over stdio, so an MCP client starts it as a child process. Logs and audit lines
-go to stderr, because stdout carries MCP messages.
+go to stderr, because stdout carries MCP messages. The server stops when the client closes its input (stdin), which
+is how MCP clients end a stdio server, so no Java process is left holding the database.
 
 | Option | Effect |
 |---|---|
