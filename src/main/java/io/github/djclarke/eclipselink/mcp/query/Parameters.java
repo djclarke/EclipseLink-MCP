@@ -72,6 +72,20 @@ final class Parameters {
             return sample(params.get(name).type());
         }
 
+        @Override
+        public void checkType(String name, AttributePath path) {
+            String declared = params.get(name).type();
+            String needed = temporalType(Mappings.typeName(path.type()));
+            boolean temporal = Set.of("date", "timestamp", "timestamptz").contains(declared);
+            if ((needed != null || temporal) && !declared.equals(needed)) {
+                String example = Mappings.example(path.type());
+                throw new DefinitionException(where + "parameter '" + name + "' is declared " + declared + ", but '"
+                        + path.text() + "' holds " + Mappings.typeName(path.type())
+                        + (needed == null ? "" : " values: declare it 'type: " + needed + "'"
+                                + (example == null ? "" : " (agents pass e.g. " + example + ")")));
+            }
+        }
+
         void assertAllUsed() {
             for (String declared : params.keySet()) {
                 if (!used.contains(declared)) {
@@ -167,6 +181,16 @@ final class Parameters {
             throw new ToolException(ToolException.Code.INVALID_PARAMETER,
                     "Parameter '" + name + "' must be a " + type + ", got " + v);
         }
+    }
+
+    /** The parameter type for an attribute's temporal format, or null when it is not temporal. */
+    private static String temporalType(String format) {
+        return switch (format) {
+            case "date" -> "date";
+            case "local-date-time" -> "timestamp";
+            case "date-time" -> "timestamptz";
+            default -> null;
+        };
     }
 
     private static Object sample(String type) {

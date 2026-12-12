@@ -1596,6 +1596,12 @@ public final class NamedWrite {
                     return new ToolException(Code.PERMISSION_DENIED, "The server's database account is not allowed "
                             + "to make this change; the data owner must grant it");
                 }
+                // A read-only account or session (PostgreSQL default_transaction_read_only; H2 ACCESS_MODE_DATA=r)
+                if (state.equals("25006") || sql.getErrorCode() == 90097) {
+                    return new ToolException(Code.PERMISSION_DENIED, "The server's database account is read-only, "
+                            + "so it cannot make this change; the data owner must run the server with an account "
+                            + "allowed to make it");
+                }
                 if (state.startsWith("23")) {
                     return new ToolException(Code.CONSTRAINT_VIOLATION, "The database refused the change: it breaks "
                             + "a constraint (not null, unique, foreign key or check). SQLState " + state);

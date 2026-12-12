@@ -21,7 +21,7 @@ EclipseLink MCP is an incubator project: the definition format can still change.
 - **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them, settle each entity's lock, and recommend change history for it (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Keys and versions are never settable.
 - **Never commit a write while designing.** `call` runs write tools as a dry run (rolled back). Do not pass `--commit`.
 
-Commands, with `$JAR` the runtime JAR (`target/eclipselink-mcp-server-*.jar` after `mvn package`):
+Work from a clone of this repository. Commands, with `$JAR` the runtime JAR (`target/eclipselink-mcp-server-*.jar` after `mvn package` in the clone; if it is missing, run `mvn -q package -DskipTests` first):
 
 ```sh
 java -jar $JAR init --url <jdbc-url> --user <user> --password-env <VAR> --out <dir> [selection flags]
@@ -30,13 +30,13 @@ java -jar $JAR call --definition <dir> <tool> '<json>'      # the JSON an agent 
 java -jar $JAR --definition <dir> --validate                # summary: entities, reports, queries, tools
 ```
 
-Add `--drivers <dir>` to each command for databases other than H2.
+For databases other than H2, add `--drivers <jar or dir>` to `init`. It copies the driver into the definition's `drivers/` folder, so the other commands need no `--drivers`.
 
 ## 1. Connection
 
 Ask for the JDBC URL, the user, and the name of the environment variable that holds the password. Suggest a read-only account limited to the tables of interest: the server can read whatever that account can (requirements 5.0). The user runs `export <VAR>=...` themselves.
 
-If the driver is not H2, ask where the driver JAR is, and use `--drivers`.
+Only the H2 driver is bundled. For any other database, ask where the driver JAR is. If the user has none, offer to fetch it from Maven Central into the clone's `target/drivers` (for PostgreSQL, `mvn -q dependency:copy -Dartifact=org.postgresql:postgresql:42.7.4 -DoutputDirectory=target/drivers`) and pass that folder with `--drivers`. A `No suitable driver` error means the driver is missing or does not match the URL.
 
 ## 2. Choose the tables
 
@@ -171,7 +171,7 @@ parameters:
   toDate: { type: date, required: true, description: "Exclusive (YYYY-MM-DD)" }
 ```
 
-Parameter types are `string`, `integer`, `decimal`, `date`, `timestamp` (no zone), `timestamptz` (with offset) and `boolean`. Match the column. Decimals come back as strings and dates as ISO-8601, by a fixed contract with no options (spec 4.2.1). When you show results, explain that to the user rather than offering to change it.
+Parameter types are `string`, `integer`, `decimal`, `date`, `timestamp` (no zone), `timestamptz` (with offset) and `boolean`. Match the column, which `describe_entity` shows: many databases keep dates in `TIMESTAMP` columns (`local-date-time`), so a date range over one takes `timestamp` parameters, and the description should give an example such as `2025-01-01T00:00:00`. Validation names the type to use when they differ. Decimals come back as strings and dates as ISO-8601, by a fixed contract with no options (spec 4.2.1). When you show results, explain that to the user rather than offering to change it.
 
 Quote YAML values that contain `:` or start with a special character. Names match `[a-z][a-z0-9_]*`, and a query cannot be named `entities`.
 

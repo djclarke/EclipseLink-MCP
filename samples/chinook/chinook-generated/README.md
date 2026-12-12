@@ -20,7 +20,7 @@ Relationships from foreign keys:
 
 - Album.artist -> Artist
 - Customer.supportRep -> Employee
-- Employee.employee -> Employee
+- Employee.reportsTo -> Employee
 - Invoice.customer -> Customer
 - InvoiceLine.invoice -> Invoice
 - InvoiceLine.track -> Track

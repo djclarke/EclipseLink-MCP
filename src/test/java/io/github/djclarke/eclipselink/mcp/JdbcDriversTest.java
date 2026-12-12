@@ -16,7 +16,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -33,6 +36,7 @@ import org.junit.jupiter.api.io.TempDir;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
+import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
 import io.github.djclarke.eclipselink.mcp.model.JdbcDrivers;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
@@ -123,6 +127,55 @@ class JdbcDriversTest {
         Path empty = Files.createDirectories(dir.resolve("empty"));
         DefinitionException none = assertThrows(DefinitionException.class, () -> JdbcDrivers.load(empty));
         assertTrue(none.getMessage().contains("No .jar files"), none.getMessage());
+    }
+
+    @Test
+    void aSingleJarFileIsAccepted() throws Exception {
+        Path jar = jars(TEST_DRIVERS).get(0);
+        try (JdbcDrivers drivers = JdbcDrivers.load(jar)) {
+            assertEquals(List.of(HSQLDB), drivers.driverClasses());
+        }
+    }
+
+    @Test
+    void initCopiesTheDriverIntoTheDefinition() throws Exception {
+        String url = "jdbc:hsqldb:file:" + dir.resolve("db/hr").toAbsolutePath() + ";shutdown=true";
+        try (JdbcDrivers drivers = JdbcDrivers.load(TEST_DRIVERS);
+             Connection c = DriverManager.getConnection(url, "SA", "");
+             Statement s = c.createStatement()) {
+            s.execute("CREATE TABLE EMPLOYEE (ID BIGINT PRIMARY KEY, NAME VARCHAR(50), REPORTS_TO BIGINT"
+                    + " REFERENCES EMPLOYEE(ID))");
+        }
+        Path out = dir.resolve("hr");
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        int code = InitCommand.run(new String[] {"--url", url, "--user", "SA", "--out", out.toString(),
+                "--table", "EMPLOYEE", "--drivers", jars(TEST_DRIVERS).get(0).toString()}, Map.of(),
+                new PrintStream(buf, true, StandardCharsets.UTF_8));
+        String printed = buf.toString(StandardCharsets.UTF_8);
+        assertEquals(0, code, printed);
+        assertTrue(printed.contains("copied to drivers/"), printed);
+        assertEquals(1, jars(out.resolve("drivers")).size());
+        assertTrue(Files.readString(out.resolve("README.md")).contains("`drivers/` holds a copy of"));
+        // The definition now runs with no --drivers, and the self-reference is named after its column.
+        ServerDefinition def = new DefinitionLoader(n -> null).load(out);
+        assertEquals(out.resolve("drivers"), JdbcDrivers.directoryFor(def, null));
+        try (ModelRuntime model = ModelRuntime.start(def)) {
+            assertTrue(model.entities().get("Employee").getMappingForAttributeName("reportsTo") != null);
+        }
+    }
+
+    @Test
+    void noSuitableDriverGetsAHint() {
+        SQLException e = new SQLException("No suitable driver found for jdbc:postgresql://localhost/x");
+        assertTrue(JdbcDrivers.missingDriverHint(e, false).contains("pass --drivers"));
+        assertTrue(JdbcDrivers.missingDriverHint(e, true).contains("check the URL prefix"));
+        assertEquals("", JdbcDrivers.missingDriverHint(new SQLException("password authentication failed"), false));
+    }
+
+    private static List<Path> jars(Path folder) throws IOException {
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.filter(p -> p.toString().endsWith(".jar")).sorted().toList();
+        }
     }
 
     private static void copyJars(Path from, Path to) throws IOException {

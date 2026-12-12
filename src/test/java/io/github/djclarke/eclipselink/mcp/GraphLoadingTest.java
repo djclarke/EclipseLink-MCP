@@ -151,6 +151,28 @@ class GraphLoadingTest {
                 new LinkedHashMap<>()), "undeclared parameter 'status'");
     }
 
+    @Test
+    void dateParametersMustMatchTheColumnTheyFilter() {
+        LinkedHashMap<String, ReportDefinition.Parameter> date = new LinkedHashMap<>();
+        date.put("from", new ReportDefinition.Parameter("date", true, null));
+        // createdAt is a TIMESTAMP: a date parameter is named as the mistake, with the type to declare.
+        assertStartupFails(query(Map.of("path", "createdAt", "op", "ge", "param", "from"), List.of("total"), date),
+                "parameter 'from' is declared date, but 'createdAt' holds local-date-time values: declare it"
+                        + " 'type: timestamp'");
+        // A timestamp parameter on a string column is a mistake too.
+        LinkedHashMap<String, ReportDefinition.Parameter> ts = new LinkedHashMap<>();
+        ts.put("s", new ReportDefinition.Parameter("timestamp", true, null));
+        assertStartupFails(query(Map.of("path", "status", "op", "eq", "param", "s"), List.of("total"), ts),
+                "parameter 's' is declared timestamp, but 'status' holds string");
+        // Matching types load: orderDate is a DATE.
+        ServerDefinition sample = TestDatabase.sampleDefinition();
+        QueryDefinition ok = query(Map.of("path", "orderDate", "op", "ge", "param", "from"), List.of("total"), date);
+        try (ModelRuntime m = ModelRuntime.start(new ServerDefinition(sample.directory(), sample.descriptor(),
+                List.of(), List.of(ok)))) {
+            new ToolService(m);
+        }
+    }
+
     private static QueryDefinition query(Map<String, Object> filter, List<String> graph,
                                          LinkedHashMap<String, ReportDefinition.Parameter> params) {
         return new QueryDefinition("bad", null, null, "Order", filter, null, params, graph);

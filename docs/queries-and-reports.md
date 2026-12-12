@@ -114,6 +114,10 @@ Queries and reports declare their parameters with a type, whether they are requi
 | `timestamp` | a local date-time, `"2026-11-23T08:00:00"` |
 | `timestamptz` | a date-time with offset, `"2026-11-23T08:00:00-05:00"` |
 
+A date or time parameter must match the column it is compared with. Many databases keep dates in `TIMESTAMP`
+columns (Chinook's `invoice_date` holds only midnights), so a date range over one is declared `type: timestamp`
+and agents pass `"2025-01-01T00:00:00"`. Validation names the type to use when they don't match.
+
 A filter leaf uses `param:` for a caller's value or `value:` for a fixed one. A leaf whose optional parameter isn't
 passed is dropped from the filter. The filter grammar is the one in [Reading data](reading-data.md#filters).
 

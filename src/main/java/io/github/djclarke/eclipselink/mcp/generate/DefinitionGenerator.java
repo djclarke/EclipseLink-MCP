@@ -285,6 +285,9 @@ public final class DefinitionGenerator {
                     return lowerCamel(c.substring(0, c.length() - suffix.length()));
                 }
             }
+            // A column named for its role rather than its target (REPORTS_TO, MANAGER, PARENT) names the
+            // relationship better than the target does, above all for a self-reference.
+            return lowerCamel(c);
         }
         return lowerCamel(targetEntity);
     }

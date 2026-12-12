@@ -23,8 +23,13 @@ through the whole loop in conversation. It asks what the server is for, picks ta
 simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
 ask for. It shows you the agent's JSON after each change.
 
-To install it, copy the folder to `~/.claude/skills/` or to a project's `.claude/skills/`, then ask Claude to
-"configure an EclipseLink MCP server for my database".
+Work from a clone of this repository ([Getting started](getting-started.md)). Its `.claude/skills/` links the
+skill, so Claude Code opened in the clone finds it with no install. Ask Claude to "configure an EclipseLink MCP
+server for my database". To use the skill from another folder, copy `skills/configure-server-from-schema` to
+`~/.claude/skills/`. The skill runs the runtime JAR from the clone's `target/` folder.
+
+The [Chinook walkthrough](../samples/chinook/from-scratch/README.md) is the whole loop on a real database: stock
+Chinook in PostgreSQL, from an empty folder to Claude answering questions, as a script you can rehearse and demo.
 
 The skill follows a few rules you can rely on:
 
@@ -47,7 +52,8 @@ java -jar eclipselink-mcp-server.jar init \
 ```
 
 `init` reads only the metadata of the tables you select, writes a definition, and then starts it against the same
-database. It reports success only for a definition that runs. The connection is opened read-only, and the password
+database. With `--drivers` (a driver JAR, or a folder of them), it copies the driver into the definition's
+`drivers/` folder, so `edit`, `call` and the server find it from then on. It reports success only for a definition that runs. The connection is opened read-only, and the password
 comes from the variable `--password-env` names, never from an argument.
 
 ### Choosing tables

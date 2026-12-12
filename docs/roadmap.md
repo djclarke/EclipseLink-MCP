@@ -30,6 +30,8 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | P5 | `package --as image` on an `eclipse-temurin` base image | HTTP milestone | Built in H4, with the HTTP transport on Eclipse Jetty (5.4). |
 | P6 | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
 | P7 | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
+| P8 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying EclipseLink MCP needs no clone or Maven build | Next | Proposed (2026-12-12). Today every path starts from a clone ([Getting started](getting-started.md)). |
+| P9 | Ship the design-time skill as an installable Claude Code plugin that fetches the released runtime JAR | Next, after P8 | Proposed (2026-12-12). Today Claude Code finds the skill through the clone's `.claude/skills/`. |
 
 ## HTTP and OAuth (spec: [server-definition 5.4](server-definition.md#54-http-endpoint-and-oauth))
 

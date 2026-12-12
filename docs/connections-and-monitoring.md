@@ -12,8 +12,18 @@ driver JAR. The server uses the first of these that is set:
 2. `connection.drivers` in the descriptor, relative to the definition folder;
 3. a `drivers/` folder inside the definition.
 
-Every JAR in that folder is loaded. A named folder that doesn't exist or holds no JAR stops startup. `init`, `edit`
-and `call` take `--drivers` too.
+Every JAR in that folder is loaded, and `--drivers` also takes a single JAR file. A named folder that doesn't exist
+or holds no JAR stops startup. `init`, `edit` and `call` take `--drivers` too. `init --drivers` copies the driver
+into the new definition's `drivers/` folder, so the commands after it, and the server, need no `--drivers`.
+
+To fetch a driver from Maven Central, for example PostgreSQL's:
+
+```sh
+mvn dependency:copy -Dartifact=org.postgresql:postgresql:42.7.4 -DoutputDirectory=drivers
+```
+
+If a connection fails with `No suitable driver`, the runtime has no driver for that URL: the message says to pass
+`--drivers`, or, when you did, to check the URL prefix against the driver.
 
 ```sh
 java -jar eclipselink-mcp-server.jar --definition defs/sales --drivers ~/jdbc/postgresql

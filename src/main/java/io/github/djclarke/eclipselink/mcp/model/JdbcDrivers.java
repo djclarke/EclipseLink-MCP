@@ -18,6 +18,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.DriverManager;
@@ -84,16 +85,9 @@ public final class JdbcDrivers implements AutoCloseable {
         if (directory == null) {
             return NONE;
         }
-        if (!Files.isDirectory(directory)) {
-            throw new DefinitionException("JDBC drivers directory not found: " + directory);
-        }
         List<URL> jars = new ArrayList<>();
-        try (Stream<Path> files = Files.list(directory)) {
-            for (Path p : files.filter(f -> f.toString().endsWith(".jar")).sorted().toList()) {
-                jars.add(toUrl(p));
-            }
-        } catch (IOException e) {
-            throw new DefinitionException("Cannot read JDBC drivers directory " + directory, e);
+        for (Path p : jars(directory)) {
+            jars.add(toUrl(p));
         }
         if (jars.isEmpty()) {
             throw new DefinitionException("No .jar files in JDBC drivers directory " + directory);
@@ -123,6 +117,65 @@ public final class JdbcDrivers implements AutoCloseable {
                     + " (a driver JAR declares META-INF/services/java.sql.Driver)");
         }
         return new JdbcDrivers(directory, loader, List.copyOf(shims), List.copyOf(names));
+    }
+
+    /**
+     * The driver JARs at {@code path}: every JAR in a folder, or one JAR file.
+     *
+     * @throws DefinitionException when the path is missing or holds no JAR
+     */
+    static List<Path> jars(Path path) {
+        if (Files.isRegularFile(path) && path.toString().endsWith(".jar")) {
+            return List.of(path);
+        }
+        if (!Files.isDirectory(path)) {
+            throw new DefinitionException("JDBC drivers not found: " + path
+                    + " (give the driver's JAR file, or the folder that holds it)");
+        }
+        List<Path> jars;
+        try (Stream<Path> files = Files.list(path)) {
+            jars = files.filter(f -> f.toString().endsWith(".jar")).sorted().toList();
+        } catch (IOException e) {
+            throw new DefinitionException("Cannot read JDBC drivers directory " + path, e);
+        }
+        if (jars.isEmpty()) {
+            throw new DefinitionException("No .jar files in JDBC drivers directory " + path);
+        }
+        return jars;
+    }
+
+    /**
+     * Copies the driver JARs at {@code source} (a JAR or a folder of them) into {@code target}, unless they are
+     * already there. Used by init, so a generated definition carries its driver in {@code drivers/}.
+     *
+     * @return the file names copied
+     */
+    public static List<String> copyTo(Path source, Path target) {
+        List<String> copied = new ArrayList<>();
+        try {
+            if (Files.isDirectory(source) && Files.exists(target) && Files.isSameFile(source, target)) {
+                return copied;
+            }
+            Files.createDirectories(target);
+            for (Path jar : jars(source)) {
+                Files.copy(jar, target.resolve(jar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+                copied.add(jar.getFileName().toString());
+            }
+        } catch (IOException e) {
+            throw new DefinitionException("Cannot copy JDBC drivers to " + target + ": " + e.getMessage(), e);
+        }
+        return copied;
+    }
+
+    /** A hint for DriverManager's "No suitable driver" error, which does not say what to do. */
+    public static String missingDriverHint(SQLException e, boolean driversGiven) {
+        if (e.getMessage() == null || !e.getMessage().startsWith("No suitable driver")) {
+            return "";
+        }
+        return driversGiven
+                ? ". None of the JARs given with --drivers accepts this URL: check the URL prefix and the driver"
+                : ". The runtime bundles only the H2 driver: pass --drivers with the database's JDBC driver JAR,"
+                        + " or the folder that holds it";
     }
 
     public Path directory() {

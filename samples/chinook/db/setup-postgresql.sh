@@ -19,8 +19,12 @@
 #   4. with --with-history only, runs history-postgresql.sql: the audit schema for row history and change records.
 #      Leave it out to start with plain reads and writes; run that file later to turn history on.
 #
+# With --stock, step 3 runs stock-accounts-postgresql.sql instead: Chinook stays exactly as upstream ships it, plus
+# the mcp_reader and mcp_support accounts, for the from-scratch walkthrough (from-scratch/README.md). Either way
+# the database is called chinook, so running one replaces the other.
+#
 # Run from the repository root as a PostgreSQL superuser. psql's usual variables pick the server:
-#   PGHOST=localhost PGUSER=postgres sh samples/chinook/db/setup-postgresql.sh [--with-history]
+#   PGHOST=localhost PGUSER=postgres sh samples/chinook/db/setup-postgresql.sh [--with-history | --stock]
 set -eu
 
 VERSION=v1.4.5
@@ -47,6 +51,11 @@ if [ "$ACTUAL" != "$SHA256" ]; then
 fi
 
 psql -v ON_ERROR_STOP=1 -q -d postgres -f "$SCRIPT"
+if [ "${1:-}" = "--stock" ]; then
+  psql -v ON_ERROR_STOP=1 -q -d chinook -f "$HERE/stock-accounts-postgresql.sql"
+  echo "stock chinook is ready: mcp_reader (password reader) reads it; mcp_support (password support) may update customers' contact details"
+  exit 0
+fi
 psql -v ON_ERROR_STOP=1 -q -d chinook -f "$HERE/chinook-mcp-postgresql.sql"
 if [ "${1:-}" = "--with-history" ]; then
   psql -v ON_ERROR_STOP=1 -q -d chinook -f "$HERE/history-postgresql.sql"
