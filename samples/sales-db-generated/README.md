@@ -14,9 +14,9 @@ Relationships from foreign keys:
 - Orders.customer -> Customer
 - OrderLine.order -> Orders
 - OrderLine.product -> Product
-- Customer.orders -> Orders (many)
-- Orders.orderLines -> OrderLine (many)
-- Product.orderLines -> OrderLine (many)
+- Orders.orderLines -> OrderLine (many, owned: line items)
+
+One-to-many collections are mapped only where the child rows belong to their parent (a key that includes the parent's, or a lines table such as ORDER_LINE). They are owned: deleting the parent deletes them, and never the rows a to-one relationship refers to. These are mapped one way only: Orders.customer, OrderLine.product. Run `relationships` to see how many rows each parent has, and `edit add-inverse <Entity> <relationship>` to add a collection that is small and worth showing with its parent.
 
 Optimistic lock versions: Customer.version (PUBLIC.CUSTOMER.VERSION), Orders.version (PUBLIC.ORDERS.VERSION), Product.version (PUBLIC.PRODUCT.VERSION). The server is read-only; write operations need a version on the entity they change, or a lock through a relationship (spec 4.9).
 

@@ -16,7 +16,6 @@
             <basic name="email" attribute-type="String"><column name="EMAIL"/></basic>
             <basic name="creditLimit" attribute-type="java.math.BigDecimal"><column name="CREDIT_LIMIT" precision="20" scale="4"/></basic>
             <version name="version" attribute-type="Integer"><column name="VERSION"/></version>
-            <one-to-many name="orders" target-entity="sales.Orders" mapped-by="customer" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -33,7 +32,7 @@
             <many-to-one name="customer" target-entity="sales.Customer" fetch="LAZY">
                 <join-column name="CUSTOMER_ID" referenced-column-name="ID"/>
             </many-to-one>
-            <one-to-many name="orderLines" target-entity="sales.OrderLine" mapped-by="order" attribute-type="java.util.List"/>
+            <one-to-many name="orderLines" target-entity="sales.OrderLine" mapped-by="order" attribute-type="java.util.List"><private-owned/></one-to-many>
         </attributes>
     </entity>
 
@@ -62,7 +61,6 @@
             <basic name="price" attribute-type="java.math.BigDecimal"><column name="PRICE" precision="10" scale="2"/></basic>
             <basic name="weightKg" attribute-type="Double"><column name="WEIGHT_KG"/></basic>
             <version name="version" attribute-type="Integer"><column name="VERSION"/></version>
-            <one-to-many name="orderLines" target-entity="sales.OrderLine" mapped-by="product" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 </entity-mappings>

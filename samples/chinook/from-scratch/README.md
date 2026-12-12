@@ -154,8 +154,8 @@ own:
 
 | Change | Command |
 |---|---|
-| An invoice's lines are `lines`, a manager's team is `directReports` | `rename-attribute Invoice invoiceLines lines`, `rename-attribute Employee employees directReports` |
-| Nobody goes from a genre to its 1,297 tracks, from a media type to its tracks, or from a track to every line that sold it | `remove-attribute Genre tracks`, `remove-attribute MediaType tracks`, `remove-attribute Track invoiceLines` |
+| An invoice's lines are `lines` | `rename-attribute Invoice invoiceLines lines` |
+| A support agent's customers (at most 21) and a manager's team (at most 3) are small and worth showing with the employee. `init` mapped them one way only, and leaves out a genre's 1,297 tracks and a track's every sale | `relationships --definition <dir> Customer Employee`, then `add-inverse Customer supportRep`, `add-inverse Employee reportsTo directReports` |
 | Fax numbers and birth dates are not a support desk's business | `remove-attribute Customer fax`, `remove-attribute Employee fax birthDate` |
 | Meaning the names don't carry | `describe Customer.supportRep "The employee who supports this customer"`, `describe Track.milliseconds "Length of the track in milliseconds"`, and a few more |
 

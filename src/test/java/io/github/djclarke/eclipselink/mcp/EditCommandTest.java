@@ -31,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
 import io.github.djclarke.eclipselink.mcp.edit.EditCommand;
+import io.github.djclarke.eclipselink.mcp.edit.RelationshipsCommand;
 import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
@@ -100,7 +101,7 @@ class EditCommandTest {
                 describe("OrderLine").get("lock"));
         assertTrue(Files.readString(orm).contains("<property name=\"mcp.lock-through\" value=\"order\"/>"));
 
-        assertEquals(1, edit("lock-through", "Customer", "orders"));
+        assertEquals(1, edit("lock-through", "Orders", "orderLines"));
         assertTrue(err.contains("not an owning to-one"), err);
         assertEquals(1, edit("unset-version", "Orders"));
         assertTrue(err.contains("has no version attribute"), err);
@@ -140,6 +141,7 @@ class EditCommandTest {
     @Test
     void setKindChecksTheRulesOfEachKind() throws Exception {
         assertEquals("external", describe("Product").get("kind"), "the default");
+        assertEquals(0, edit("add-inverse", "OrderLine", "product"), err);
         String before = Files.readString(orm);
         assertEquals(1, edit("set-kind", "Product", "reference"));
         assertTrue(err.contains("Product is a reference entity") && err.contains("orderLines (OrderLine, external)")
@@ -183,7 +185,7 @@ class EditCommandTest {
                 graph: [total, customer.name]
                 """);
         assertEquals(0, edit("rename-entity", "Orders", "Order"), err);
-        assertTrue(out.contains("Renamed entity Orders to Order (2 relationship targets updated)"), out);
+        assertTrue(out.contains("Renamed entity Orders to Order (1 relationship targets updated)"), out);
         assertTrue(out.contains("Updated root in queries/recent.yaml"), out);
         assertTrue(Files.readString(dir.resolve("queries/recent.yaml")).contains("root: Order   # the generated name"));
         assertEquals(0, call("query_recent", "{\"pageSize\": 1}"));
@@ -200,13 +202,87 @@ class EditCommandTest {
     }
 
     @Test
-    void dropAReverseOneToManyThatIsNotNeeded() {
-        // Doug's example: keep OrderLine.product, drop Product.orderLines.
-        assertEquals(1, edit("remove-attribute", "OrderLine", "product"));
-        assertTrue(err.contains("Product.orderLines is the inverse of OrderLine.product"), err);
-        assertEquals(0, edit("remove-attribute", "Product", "orderLines"), err);
+    void initMapsCollectionsOnlyForChildrenThatBelongToTheirParent() {
+        // Doug's rule: every foreign key is mapped on its owning side; the inverse only where it is small and has
+        // business value. ORDER_LINE is the lines table of ORDERS, so an order has its lines; a product does not
+        // list every line that sold it, and a customer's orders are left to a query until the user asks.
+        assertEquals(List.of("customer", "orderLines"), relationships(describe("Orders")));
         assertEquals(List.of(), relationships(describe("Product")));
+        assertEquals(List.of(), relationships(describe("Customer")));
         assertEquals(List.of("order", "product"), relationships(describe("OrderLine")));
+    }
+
+    @Test
+    void addAnInverseCollectionTheUserWants() throws Exception {
+        assertEquals(0, edit("add-inverse", "Orders", "customer"), err);
+        assertTrue(out.contains("Added Customer.orders (one-to-many, the inverse of Orders.customer)"), out);
+        assertEquals(0, call("query_entities", "{\"entity\":\"Customer\",\"select\":[\"orders.total\"],\"pageSize\":1}"));
+        assertTrue(out.contains("\"orders\" : ["), out);
+
+        assertEquals(0, edit("add-inverse", "OrderLine", "product", "sales"), err);
+        assertEquals(List.of("sales"), relationships(describe("Product")));
+        String before = Files.readString(orm);
+        assertEquals(1, edit("add-inverse", "OrderLine", "product"));
+        assertTrue(err.contains("Product.sales is already the inverse of OrderLine.product"), err);
+        assertEquals(1, edit("add-inverse", "Orders", "orderLines"));
+        assertTrue(err.contains("not an owning many-to-one"), err);
+        assertEquals(1, edit("add-inverse", "Orders", "status"));
+        assertTrue(err.contains("not an owning many-to-one"), err);
+        assertEquals(before, Files.readString(orm), "a refused edit changes nothing");
+
+        // The owning side cannot go while its inverse is mapped.
+        assertEquals(1, edit("remove-attribute", "OrderLine", "product"));
+        assertTrue(err.contains("Product.sales is the inverse of OrderLine.product"), err);
+        assertEquals(0, edit("remove-attribute", "Product", "sales"), err);
+        assertEquals(List.of(), relationships(describe("Product")));
+    }
+
+    @Test
+    void ownedCollectionsAreDeletedWithTheirParent() throws Exception {
+        assertTrue(Files.readString(orm).contains("mapped-by=\"order\" attribute-type=\"java.util.List\">"
+                + "<private-owned/></one-to-many>"), "init makes an order's lines owned");
+        assertEquals(Boolean.TRUE, ((List<?>) describe("Orders").get("relationships")).stream().map(Map.class::cast)
+                .filter(r -> r.get("name").equals("orderLines")).findFirst().orElseThrow().get("owned"));
+        assertEquals(0, edit("owned", "Orders", "orderLines", "none"), err);
+        assertFalse(Files.readString(orm).contains("private-owned"));
+        assertEquals(0, edit("owned", "Orders", "orderLines"), err);
+        assertTrue(out.contains("Orders.orderLines is owned: deleting Orders deletes its OrderLine rows too"), out);
+        assertEquals(1, edit("owned", "OrderLine", "product"));
+        assertTrue(err.contains("not a one-to-many collection") && err.contains("never cascades"), err);
+        // A collection added later is not owned until the user says so.
+        assertEquals(0, edit("add-inverse", "Orders", "customer"), err);
+        assertEquals(null, ((List<?>) describe("Customer").get("relationships")).stream().map(Map.class::cast)
+                .findFirst().orElseThrow().get("owned"));
+    }
+
+    @Test
+    void relationshipsCountsChildrenPerParent() {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        assertEquals(0, new RelationshipsCommand(ENV::get, new PrintStream(o, true, StandardCharsets.UTF_8), System.err)
+                .run(new String[] {"--definition", dir.toString()}));
+        String text = o.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("OrderLine.order -> Orders (many-to-one)\n    collection: Orders.orderLines (owned: "
+                + "deleted with its Orders)\n"
+                + "    per Orders: max "), text);
+        assertTrue(text.contains("OrderLine.product -> Product (many-to-one)\n    collection: none\n"), text);
+        assertTrue(text.contains("to add it: edit add-inverse Orders customer"), text);
+        assertTrue(text.contains("-> small"), text);
+
+        // A large collection is not suggested, and a reference target cannot hold one.
+        o.reset();
+        assertEquals(0, new RelationshipsCommand(ENV::get, new PrintStream(o, true, StandardCharsets.UTF_8), System.err)
+                .run(new String[] {"--definition", dir.toString(), "--max", "1", "Orders.customer"}));
+        text = o.toString(StandardCharsets.UTF_8);
+        assertTrue(text.startsWith("Orders.customer -> Customer"), text);
+        assertTrue(text.contains("-> large") && !text.contains("to add it"), text);
+        assertEquals(0, edit("set-kind", "Product", "reference"), err);
+        o.reset();
+        new RelationshipsCommand(ENV::get, new PrintStream(o, true, StandardCharsets.UTF_8), System.err)
+                .run(new String[] {"--definition", dir.toString(), "--no-counts", "OrderLine.product"});
+        text = o.toString(StandardCharsets.UTF_8);
+        assertTrue(text.contains("a collection is not allowed: Product is reference (cached) and OrderLine is external"),
+                text);
+        assertFalse(text.contains("per Product"), text);
     }
 
     @Test
@@ -220,6 +296,7 @@ class EditCommandTest {
 
     @Test
     void unlinkAndRemoveEntityKeepForeignKeys() throws Exception {
+        assertEquals(0, edit("add-inverse", "OrderLine", "product"), err);
         assertEquals(0, edit("unlink", "OrderLine", "product"), err);
         assertTrue(out.contains("Added OrderLine.productId for column PRODUCT_ID"), out);
         assertTrue(out.contains("Removed Product.orderLines (inverse)"), out);

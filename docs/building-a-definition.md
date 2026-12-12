@@ -93,7 +93,7 @@ defs/sales/
 
 - One entity per table. `ORDER_LINE` becomes `OrderLine`, and columns become `lowerCamel` attributes. Names are not
   singularized, so `ORDERS` becomes `Orders` until you rename it.
-- Foreign keys between selected tables become relationships in both directions: `OrderLine.order` and `Order.lines`.
+- Foreign keys between selected tables become relationships, as described in [Relationships](#relationships) below.
   A foreign key to an unselected table stays a plain attribute (`productId`).
 - Integer columns named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` become
   optimistic lock versions.
@@ -104,6 +104,74 @@ defs/sales/
   writable entity's key is generated before you enable a create write.
 - Table and column comments become descriptions that agents see.
 - Columns of types the server can't represent (`uuid`, `xml` and similar) are skipped with a warning in the README.
+
+### Relationships
+
+Every foreign key becomes a relationship on the table that holds it, named after its column without the `_ID`
+suffix (`CUSTOMER_ID` becomes `customer`). It is **one-to-one** when the foreign key's columns are unique (a `UNIQUE`
+constraint, or a table that shares its parent's key), and **many-to-one** otherwise.
+
+The other direction, a one-to-many collection such as an order's lines, is mapped only where it is small and worth
+showing with the parent. Collections make every result larger, so `init` adds one only where the rows belong to their
+parent:
+
+- the child's key includes the parent's key, with something more (a sales person's quota history, keyed by person
+  and date), or
+- the child is the parent's lines table: `ORDER_LINE` of `ORDERS`, `INVOICE_LINE` of `INVOICE`, `SALESORDERDETAIL`
+  of `SALESORDERHEADER` (names ending in line, item, detail or entry).
+
+In both cases the foreign key must be required. Everything else is mapped one way only, and the README lists those
+relationships. For the sample sales database, that gives `Order.orderLines`, but not `Customer.orders` or
+`Product.orderLines`. Agents can still reach a customer's orders with `query_entities` and a filter on `customer.id`.
+
+To see whether another collection is worth adding, `relationships` counts the children each parent has in the
+database:
+
+```sh
+java -jar eclipselink-mcp-server.jar relationships --definition defs/sales
+```
+
+```text
+Orders.customer -> Customer (many-to-one)
+    collection: none
+    per Customer: max 2, average 1.5 (4 of them have any, 6 rows) -> small
+    to add it: edit add-inverse Orders customer
+```
+
+A collection is called small when no parent has more than 100 children (`--max <n>` changes that). Add one with
+`edit add-inverse <Entity> <relationship> [<name>]` when it is small and agents need the children with the
+parent. Name entities or relationships after the options (`relationships --definition defs/sales Orders.customer`) to
+count only those, and use `--no-counts` to skip the database.
+
+Cases `init` handles with a default, and what you can change:
+
+| Case | Default | To change it |
+|---|---|---|
+| A reference to the same table (`REPORTS_TO`) | `reportsTo`, one way | `add-inverse Employee reportsTo directReports` |
+| A table whose key is two foreign keys (`PLAYLIST_TRACK`) | An entity with a relationship to each side, and no collections | `add-inverse PlaylistTrack playlist tracks` for the side agents start from. A many-to-many mapping that hides the table is not available yet |
+| A foreign key of several columns | One relationship with a join column per column, named after the target | As for any other |
+| A foreign key to a unique key other than the primary key | A plain attribute holding the value, with a warning | Filter on the value |
+| A unique foreign key | One-to-one, never a collection | `unlink` if the key is enough |
+
+#### Ownership: what a delete takes with it
+
+A collection `init` maps is **owned**: its rows belong to the parent, so deleting an order deletes its lines in the
+same transaction (EclipseLink's `private-owned`). A delete never follows a to-one relationship, so deleting an order
+never touches its customer or the products on its lines. A collection added with `add-inverse` isn't owned until you
+say so, because a customer's orders shouldn't disappear with the customer:
+
+```sh
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales owned Order lines        # deleted with the order
+java -jar eclipselink-mcp-server.jar edit --definition defs/sales owned Order lines none   # they outlive it
+```
+
+`describe_entity` marks an owned collection `"owned": true`, and a delete tool's description says what it deletes
+with the row. The owned rows must be `writable` for a delete to run (see
+[Writes and optimistic locking](writes-and-locking.md)). Startup refuses a cascade on a to-one relationship.
+
+A collection must also fit the [entity kinds](entity-kinds.md) and [tenancy](multitenancy.md): a `reference`
+entity can't hold rows that aren't `reference`, and a shared entity can't hold tenant rows. `relationships` says
+when that rules a collection out, and `edit` refuses it.
 
 ## Refine it: `edit`
 
@@ -121,6 +189,8 @@ report uses until you update the report, so simplify the model before writing re
 | `rename-entity <Entity> <New>` | Renames an entity, and updates relationships and the `root:` of queries, reports and writes |
 | `rename-attribute <Entity> <attr> <new>` | Renames an attribute |
 | `remove-attribute <Entity> <attr>... [--with-inverse]` | Hides attributes from agents. Keys can't be removed |
+| `add-inverse <Entity> <relationship> [<name>]` | Adds the one-to-many collection of a many-to-one on its target (`add-inverse Orders customer` gives `Customer.orders`) |
+| `owned <Entity> <collection> [none]` | Makes a collection's rows belong to the entity, so they're deleted with it (or, with `none`, not) |
 | `unlink <Entity> <relationship>` | Turns a to-one relationship back into its key column (`product` becomes `productId`) |
 | `remove-entity <Entity>` | Drops an entity. References to it become key attributes |
 | `describe <Entity>[.<attr>] <text>` | Sets the description agents see. Empty text removes it |
@@ -137,8 +207,8 @@ The locking operations are explained in [Writes and optimistic locking](writes-a
 Typical simplifications:
 
 - Rename plural or cryptic names: `rename-entity Orders Order`, `rename-attribute Customer custNm name`.
-- Drop reverse lists nobody navigates, such as a product's order lines: `remove-attribute Product orderLines`.
-  Keep a one-to-many only where agents go from parent to children, such as an order with its lines.
+- Add a collection agents need with its parent, after `relationships` shows it is small: `add-inverse Orders customer`.
+  Remove one that isn't needed: `remove-attribute Order orderLines`.
 - Hide columns agents don't need: `remove-attribute Customer internalNotes`.
 - Describe what names don't say: `describe Order.status "OPEN, SHIPPED or CANCELLED"`. Descriptions flow into tool
   descriptions and JSON Schema, which is how agents learn what the data means.

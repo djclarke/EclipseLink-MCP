@@ -77,7 +77,7 @@ The server checks these when it starts, and `edit` checks them before it saves a
 
 | Rule | Why | The message, and the fix |
 |---|---|---|
-| A `reference` entity may refer only to `reference` entities | A cached row that points at uncached rows would serve them stale, or pull them into the shared cache | `Customer is a reference entity, so it is cached, but it refers to entities that are not: orders (Order, writable)`. Make the target `reference` too, remove a reverse list (`edit remove-attribute Customer orders`), or unlink a to-one (`edit unlink`) |
+| A `reference` entity may refer only to `reference` entities | A cached row that points at uncached rows would serve them stale, or pull them into the shared cache | `Customer is a reference entity, so it is cached, but it refers to entities that are not: orders (Order, writable)`. Make the target `reference` too, remove a collection (`edit remove-attribute Customer orders`), or unlink a to-one (`edit unlink`) |
 | Only `writable` entities may be listed in `tools.writes` | Read-only entities cannot be changed | `tools.writes allows [create, update] on Customer, which is external (the default)`. Run `edit set-kind Customer writable` |
 | Everything a write tool changes is `writable` | Otherwise the database would not receive part of the change | `create_order changes entities that are not writable ... OrderLine (the rows it creates as 'lines') is external (the default)`. Run the `set-kind` command the message gives |
 | An entity locked through a writable one cannot be marked `reference` or `external` | Its rows change with its lock holder's | `OrderLine is locked through Order, which is writable, so it is writable too`. Remove the line's own kind or set it to `writable` |

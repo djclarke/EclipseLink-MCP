@@ -37,16 +37,19 @@ for e in Album:albumId Artist:artistId Customer:customerId Employee:employeeId G
   edit rename-attribute "${e%%:*}" "${e##*:}" id
 done
 
-# Names agents understand
-edit rename-attribute Employee employees directReports
+# init maps each foreign key on its owning side, and only an invoice's lines as a collection. Add the
+# collections agents need with their parent; `relationships` shows how many children each parent has.
 edit rename-attribute Invoice invoiceLines lines
-edit rename-attribute Playlist playlistTracks tracks
+edit add-inverse Track album                    # an album's tracks (at most 57)
+edit add-inverse Album artist                   # an artist's albums (at most 21)
+edit add-inverse Invoice customer               # a customer's invoices (at most 7)
+edit add-inverse Customer supportRep            # the customers an employee supports (at most 21)
+edit add-inverse Employee reportsTo directReports
+# A playlist's tracks are kept for the playlist_tracks query and its writes, although the largest playlist has
+# 3,290 tracks: the query filters playlists by name and agents ask for one playlist at a time.
+edit add-inverse PlaylistTrack playlist tracks
 
-# Reverse one-to-manys nobody navigates (a genre's 1,297 tracks), and columns agents do not need
-edit remove-attribute Genre tracks
-edit remove-attribute MediaType tracks
-edit remove-attribute Track invoiceLines
-edit remove-attribute Track playlistTracks
+# Columns agents do not need
 edit remove-attribute Employee birthDate fax
 edit remove-attribute Customer fax
 

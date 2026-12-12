@@ -72,6 +72,10 @@ Keys and versions can never be set by a caller. Good patterns:
   with `allowed` values.
 - **A parent with its children in one call** (`create_order` with `items: lines`), so the whole order is one
   transaction.
+- **A delete takes the parent's owned rows with it.** Deleting an order deletes its lines when `Order.lines` is
+  owned, and never its customer or products ([ownership](building-a-definition.md#ownership-what-a-delete-takes-with-it)).
+  The lines must be writable too; a line locked through its order already is. If the collection isn't owned, the
+  database refuses to delete an order that still has lines (`CONSTRAINT_VIOLATION`).
 
 Preview an operation with `call`. For write tools it's a dry run that rolls back:
 

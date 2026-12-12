@@ -57,6 +57,7 @@ import io.github.djclarke.eclipselink.mcp.definition.ReportDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.model.ConnectionGate;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
+import io.github.djclarke.eclipselink.mcp.model.Ownership;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.model.Multitenancy;
 import io.github.djclarke.eclipselink.mcp.query.AsOf;
@@ -278,6 +279,7 @@ public final class ToolService {
             }
         }
         EntityKind.check(model.entities().values());
+        Ownership.check(model.entities().values());
         Multitenancy.check(model.entities().values(), d.tenancy(), !validating, warnings);
         checkWritableEntities(enabled.writes());
         for (NamedWrite w : writes.values()) {
@@ -751,6 +753,9 @@ public final class ToolService {
                 r.put("name", m.getAttributeName());
                 r.put("target", m.getReferenceDescriptor().getAlias());
                 r.put("cardinality", m.isCollectionMapping() ? "many" : "one");
+                if (Ownership.isOwned(m)) {
+                    r.put("owned", true); // deleting this entity deletes these rows too
+                }
                 r.put("defaultOutput", m.isCollectionMapping() ? "omitted unless selected"
                         : "nested while depth remains, otherwise a reference holding the target key");
                 putIfNotNull(r, "description", Mappings.description(m));

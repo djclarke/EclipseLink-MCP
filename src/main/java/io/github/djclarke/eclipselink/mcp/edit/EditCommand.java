@@ -54,6 +54,8 @@ public final class EditCommand {
         out.println("  rename-entity <Entity> <NewName>");
         out.println("  rename-attribute <Entity> <attribute> <newName>");
         out.println("  remove-attribute <Entity> <attribute>... [--with-inverse]");
+        out.println("  add-inverse <Entity> <relationship> [<name>]   map a many-to-one's inverse collection on its target");
+        out.println("  owned <Entity> <collection> [none]   its rows belong to the entity: deleted with it");
         out.println("  unlink <Entity> <relationship>     to-one relationship -> foreign key attribute; drops its inverse");
         out.println("  remove-entity <Entity>             references to it become foreign key attributes");
         out.println("  describe <Entity>[.<attribute>] <text>   set mcp.description (\"\" removes it)");
@@ -118,6 +120,21 @@ public final class EditCommand {
                     }
                     for (String attr : a.subList(1, a.size())) {
                         editor.removeAttribute(a.get(0), attr, withInverse);
+                    }
+                }
+                case "add-inverse" -> {
+                    if (a.size() != 2 && a.size() != 3) {
+                        throw new DefinitionException("add-inverse takes an entity, its many-to-one relationship and "
+                                + "optionally the collection's name, got " + a);
+                    }
+                    editor.addInverse(a.get(0), a.get(1), a.size() == 3 ? a.get(2) : null);
+                }
+                case "owned" -> {
+                    if (a.size() == 3 && a.get(2).equals("none")) {
+                        editor.owned(a.get(0), a.get(1), true);
+                    } else {
+                        arity(name, a, 2);
+                        editor.owned(a.get(0), a.get(1), false);
                     }
                 }
                 case "unlink" -> {

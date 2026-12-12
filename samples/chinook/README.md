@@ -206,9 +206,9 @@ java -jar target/eclipselink-mcp-server-*.jar init \
 A golden test keeps [chinook-generated](chinook-generated) in step with `init` ([h2/README.md](h2/README.md)).
 
 **3. Shape the model.** [shape-music-store.sh](shape-music-store.sh) is the list of `edit` commands: keys renamed to
-`id`; `Employee.employees` renamed to `directReports`, `Invoice.invoiceLines` to
-`lines`, `Playlist.playlistTracks` to `tracks`; reverse one-to-manys nobody navigates removed (a genre's 1,297
-tracks); employees' birth dates and everyone's fax numbers removed; `PlaylistTrack` locked through its playlist;
+`id`; `Invoice.invoiceLines` renamed to `lines`; the collections agents use with their parent added with
+`add-inverse` (an album's tracks, an artist's albums, a customer's invoices, an employee's customers and
+`directReports`, a playlist's `tracks`), while a genre's 1,297 tracks stay out as `init` left them; employees' birth dates and everyone's fax numbers removed; `PlaylistTrack` locked through its playlist;
 descriptions added; and what audit lines may show: customers' phone and email marked `confidential`, track prices
 marked `values`. Row history is a later, separate step ([Turn on history](#turn-on-history)). Each edit is validated
 against the database and undone if it breaks anything. The model in

@@ -29,17 +29,11 @@ Relationships from foreign keys:
 - Track.album -> Album
 - Track.genre -> Genre
 - Track.mediaType -> MediaType
-- Album.tracks -> Track (many)
-- Artist.albums -> Album (many)
-- Customer.invoices -> Invoice (many)
-- Employee.customers -> Customer (many)
-- Employee.employees -> Employee (many)
-- Genre.tracks -> Track (many)
-- Invoice.invoiceLines -> InvoiceLine (many)
-- MediaType.tracks -> Track (many)
-- Playlist.playlistTracks -> PlaylistTrack (many)
-- Track.invoiceLines -> InvoiceLine (many)
-- Track.playlistTracks -> PlaylistTrack (many)
+- Invoice.invoiceLines -> InvoiceLine (many, owned: line items)
+
+One-to-many collections are mapped only where the child rows belong to their parent (a key that includes the parent's, or a lines table such as ORDER_LINE). They are owned: deleting the parent deletes them, and never the rows a to-one relationship refers to. These are mapped one way only: Album.artist, Customer.supportRep, Invoice.customer, InvoiceLine.track, PlaylistTrack.playlist, PlaylistTrack.track, Track.album, Track.genre, Track.mediaType. Run `relationships` to see how many rows each parent has, and `edit add-inverse <Entity> <relationship>` to add a collection that is small and worth showing with its parent.
+
+Association tables, mapped as entities with a to-one relationship for each foreign key: PlaylistTrack (public.playlist_track).
 
 Optimistic lock versions: Album.version (public.album.version), Artist.version (public.artist.version), Customer.version (public.customer.version), Playlist.version (public.playlist.version), Track.version (public.track.version). The server is read-only; write operations need a version on the entity they change, or a lock through a relationship (spec 4.9).
 

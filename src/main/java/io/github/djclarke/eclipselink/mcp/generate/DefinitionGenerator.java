@@ -55,6 +55,10 @@ public final class DefinitionGenerator {
     private final Options options;
     private final List<String> warnings = new ArrayList<>();
     private final List<String> versionNotes = new ArrayList<>();
+    /** Owning many-to-one relationships whose inverse collection was not mapped. */
+    private final List<String> oneWay = new ArrayList<>();
+    /** Tables whose key is made of foreign keys only, such as PLAYLIST_TRACK. */
+    private final List<String> associations = new ArrayList<>();
 
     public DefinitionGenerator(SchemaModel schema, TableSelection selection, Options options) {
         this.schema = schema;
@@ -109,10 +113,13 @@ public final class DefinitionGenerator {
         }
 
         // Relationships first, so foreign key columns that become relationships are not also basic attributes.
+        // Every foreign key is mapped on its owning side: one-to-one when its columns are unique, else
+        // many-to-one. The inverse collection is mapped only for children that belong to their parent (spec 7.4).
         Map<String, Set<String>> fkColumnsUsed = new LinkedHashMap<>();
         List<String> relationships = new ArrayList<>();
-        List<String[]> inverse = new ArrayList<>(); // target table, source entity, mapped-by, xml
-        Map<String, List<Attr>> relationAttrs = new LinkedHashMap<>();
+        List<String[]> inverse = new ArrayList<>(); // target table, source entity, mapped-by, reason
+        Map<String, List<Attr>> toOneAttrs = new LinkedHashMap<>();
+        Map<String, List<Attr>> oneToOneAttrs = new LinkedHashMap<>();
         for (EntityPlan p : byTable.values()) {
             for (SchemaModel.ForeignKey fk : p.table().foreignKeys()) {
                 EntityPlan target = byTable.get(fk.targetSchema() == null ? fk.targetTable()
@@ -123,10 +130,12 @@ public final class DefinitionGenerator {
                     continue;
                 }
                 boolean overlapsKey = fk.columns().stream().anyMatch(p.table().primaryKey()::contains);
+                boolean oneToOne = p.table().isUnique(fk.columns());
+                String element = oneToOne ? "one-to-one" : "many-to-one";
                 String attr = relationName(fk, target.entity());
                 attr = unique(attr, p.names(), "Ref");
                 StringBuilder xml = new StringBuilder();
-                xml.append("            <many-to-one name=\"").append(attr).append("\" target-entity=\"")
+                xml.append("            <").append(element).append(" name=\"").append(attr).append("\" target-entity=\"")
                         .append(pkg).append('.').append(target.entity()).append("\" fetch=\"LAZY\">\n");
                 for (int i = 0; i < fk.columns().size(); i++) {
                     xml.append("                <join-column name=\"").append(esc(identifier(fk.columns().get(i))))
@@ -134,13 +143,22 @@ public final class DefinitionGenerator {
                             .append('"')
                             .append(overlapsKey ? " insertable=\"false\" updatable=\"false\"" : "").append("/>\n");
                 }
-                xml.append("            </many-to-one>\n");
-                relationAttrs.computeIfAbsent(p.table().qualifiedName(), k -> new ArrayList<>()).add(new Attr(attr, xml.toString()));
+                xml.append("            </").append(element).append(">\n");
+                (oneToOne ? oneToOneAttrs : toOneAttrs).computeIfAbsent(p.table().qualifiedName(),
+                        k -> new ArrayList<>()).add(new Attr(attr, xml.toString()));
                 if (!overlapsKey) {
                     fkColumnsUsed.computeIfAbsent(p.table().qualifiedName(), k -> new HashSet<>()).addAll(fk.columns());
                 }
-                relationships.add(p.entity() + "." + attr + " -> " + target.entity());
-                inverse.add(new String[] {target.table().qualifiedName(), p.entity(), attr});
+                relationships.add(p.entity() + "." + attr + " -> " + target.entity() + (oneToOne ? " (one-to-one)" : ""));
+                String reason = oneToOne ? null : collectionReason(p.table(), fk, target.table());
+                if (reason != null) {
+                    inverse.add(new String[] {target.table().qualifiedName(), p.entity(), attr, reason});
+                } else if (!oneToOne && target != p) {
+                    oneWay.add(p.entity() + "." + attr);
+                }
+            }
+            if (isAssociation(p.table())) {
+                associations.add(p.entity() + " (" + p.table().qualifiedName() + ")");
             }
         }
 
@@ -215,7 +233,8 @@ public final class DefinitionGenerator {
             versions.forEach(a -> orm.append(a.xml()));
             versions.forEach(a -> versionNotes.add(p.entity() + "." + a.name() + " (" + t.qualifiedName() + "."
                     + versionColumn + ")"));
-            relationAttrs.getOrDefault(t.qualifiedName(), List.of()).forEach(a -> orm.append(a.xml()));
+            // The ORM schema's order: many-to-one, one-to-many, then one-to-one.
+            toOneAttrs.getOrDefault(t.qualifiedName(), List.of()).forEach(a -> orm.append(a.xml()));
             for (String[] inv : inverse) {
                 if (!inv[0].equals(t.qualifiedName())) {
                     continue;
@@ -225,9 +244,10 @@ public final class DefinitionGenerator {
                 String name = unique(sameSource > 1 ? base + "By" + capitalize(inv[2]) : base, taken, "List");
                 orm.append("            <one-to-many name=\"").append(name).append("\" target-entity=\"").append(pkg)
                         .append('.').append(inv[1]).append("\" mapped-by=\"").append(inv[2])
-                        .append("\" attribute-type=\"java.util.List\"/>\n");
-                relationships.add(p.entity() + "." + name + " -> " + inv[1] + " (many)");
+                        .append("\" attribute-type=\"java.util.List\"><private-owned/></one-to-many>\n");
+                relationships.add(p.entity() + "." + name + " -> " + inv[1] + " (many, owned: " + inv[3] + ")");
             }
+            oneToOneAttrs.getOrDefault(t.qualifiedName(), List.of()).forEach(a -> orm.append(a.xml()));
             orm.append("        </attributes>\n    </entity>\n");
         }
         orm.append("</entity-mappings>\n");
@@ -235,6 +255,75 @@ public final class DefinitionGenerator {
             throw new DefinitionException("None of the selected tables has a primary key; give keys in the selection");
         }
         return new Mapping(orm.toString(), entityTables, relationships);
+    }
+
+    /** Table name endings of rows that belong to a parent row, after the parent's name (ORDER_LINE, INVOICE_ITEM). */
+    static final List<String> PART_NAMES = List.of("line", "lines", "item", "items", "detail", "details",
+            "lineitem", "lineitems", "entry", "entries");
+
+    /**
+     * Why the inverse collection of {@code fk} is mapped by default, or null when it is not. Doug's rule: map a
+     * one-to-many only when its size stays small and it has business value, as an order's lines do. Without row
+     * counts, init maps it only for a child that belongs to its parent: the foreign key is required, and either it
+     * is part of the child's key (a line number or date completes it: SALESPERSONQUOTAHISTORY, EMAILADDRESS), or
+     * the child is named as the parent's lines (ORDER_LINE of ORDERS, SALESORDERDETAIL of SALESORDERHEADER). An
+     * association table (PLAYLIST_TRACK) and a reference to the same table (REPORTS_TO) get none; the
+     * design-time skill adds the others the user wants with {@code edit add-inverse}.
+     */
+    static String collectionReason(SchemaModel.Table child, SchemaModel.ForeignKey fk, SchemaModel.Table parent) {
+        if (child == parent || child.qualifiedName().equals(parent.qualifiedName()) || isAssociation(child)) {
+            return null;
+        }
+        for (String c : fk.columns()) {
+            SchemaModel.Column col = child.column(c);
+            if (col == null || col.nullable()) {
+                return null;
+            }
+        }
+        if (child.primaryKey().containsAll(fk.columns()) && child.primaryKey().size() > fk.columns().size()) {
+            return "part of its key";
+        }
+        return isPartName(child.name(), parent.name()) ? "line items" : null;
+    }
+
+    /** {@code ORDER_LINE} of {@code ORDERS}, {@code salesorderdetail} of {@code salesorderheader}. */
+    public static boolean isPartName(String child, String parent) {
+        String c = child.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        String p = parent.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+        for (String suffix : List.of("headers", "header", "hdr")) {
+            if (p.endsWith(suffix) && p.length() > suffix.length()) {
+                p = p.substring(0, p.length() - suffix.length());
+                break;
+            }
+        }
+        List<String> bases = new ArrayList<>(List.of(p));
+        if (p.endsWith("ies") && p.length() > 3) {
+            bases.add(p.substring(0, p.length() - 3) + "y");
+        } else if (p.endsWith("s") && !p.endsWith("ss") && p.length() > 1) {
+            bases.add(p.substring(0, p.length() - 1));
+        }
+        for (String base : bases) {
+            if (c.startsWith(base) && PART_NAMES.contains(c.substring(base.length()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True for a table whose primary key is made of foreign keys only (at least two), such as PLAYLIST_TRACK:
+     * it links rows of other tables, which init maps as an entity with a to-one relationship to each.
+     */
+    static boolean isAssociation(SchemaModel.Table t) {
+        Set<String> covered = new HashSet<>();
+        int fks = 0;
+        for (SchemaModel.ForeignKey fk : t.foreignKeys()) {
+            if (t.primaryKey().containsAll(fk.columns())) {
+                covered.addAll(fk.columns());
+                fks++;
+            }
+        }
+        return fks >= 2 && covered.containsAll(t.primaryKey());
     }
 
     /** Column names recognized as an optimistic lock version (spec 7.4), compared case-insensitively. */
@@ -357,6 +446,19 @@ public final class DefinitionGenerator {
             r.append("\nRelationships from foreign keys:\n\n");
             m.relationships().forEach(rel -> r.append("- ").append(rel).append('\n'));
         }
+        r.append("\nOne-to-many collections are mapped only where the child rows belong to their parent (a key that "
+                + "includes the parent's, or a lines table such as ORDER_LINE). They are owned: deleting the parent "
+                + "deletes them, and never the rows a to-one relationship refers to. ");
+        if (!oneWay.isEmpty()) {
+            r.append("These are mapped one way only: ").append(String.join(", ", oneWay)).append(". Run `relationships` "
+                    + "to see how many rows each parent has, and `edit add-inverse <Entity> <relationship>` to add a "
+                    + "collection that is small and worth showing with its parent.");
+        }
+        r.append('\n');
+        if (!associations.isEmpty()) {
+            r.append("\nAssociation tables, mapped as entities with a to-one relationship for each foreign key: ")
+                    .append(String.join(", ", associations)).append(".\n");
+        }
         r.append("\nOptimistic lock versions: ").append(versionNotes.isEmpty() ? "none found"
                 : String.join(", ", versionNotes)).append(". The server is read-only; write operations need a "
                 + "version on the entity they change, or a lock through a relationship (spec 4.9).\n");
@@ -393,10 +495,14 @@ public final class DefinitionGenerator {
         return Character.isJavaIdentifierStart(s.charAt(0)) ? s : "_" + s;
     }
 
-    static String plural(String entity) {
+    /** {@code OrderLine} becomes {@code OrderLines}, {@code Address} {@code Addresses}; {@code Orders} stays. */
+    public static String plural(String entity) {
         String lower = entity.toLowerCase(Locale.ROOT);
-        if (lower.endsWith("s") || lower.endsWith("x")) {
-            return entity;
+        if (lower.endsWith("ss") || lower.endsWith("sh") || lower.endsWith("ch") || lower.endsWith("x")) {
+            return entity + "es"; // Address -> addresses
+        }
+        if (lower.endsWith("s")) {
+            return entity; // already plural: Orders
         }
         if (lower.endsWith("y") && lower.length() > 1 && "aeiou".indexOf(lower.charAt(lower.length() - 2)) < 0) {
             return entity.substring(0, entity.length() - 1) + "ies";

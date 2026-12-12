@@ -26,6 +26,7 @@ Work from a clone of this repository. Commands, with `$JAR` the runtime JAR (`ta
 ```sh
 java -jar $JAR init --url <jdbc-url> --user <user> --password-env <VAR> --out <dir> [selection flags]
 java -jar $JAR edit --definition <dir> <operation> ...      # validated model change
+java -jar $JAR relationships --definition <dir> [<Entity>...]   # to-one relationships, collections, rows per parent
 java -jar $JAR call --definition <dir> <tool> '<json>'      # the JSON an agent would get
 java -jar $JAR --definition <dir> --validate                # summary: entities, reports, queries, tools
 ```
@@ -55,7 +56,7 @@ For anything beyond a couple of flags, write a `selection.yaml` (format in spec 
 java -jar $JAR init --url ... --user ... --password-env DB_PW --name sales --out defs/sales --selection selection.yaml
 ```
 
-`init` starts the generated server before it reports success. Read the generated `README.md`, which lists entities, tables, relationships and warnings, and summarize it for the user. Also run one sample call so they see the shape:
+`init` starts the generated server before it reports success. Read the generated `README.md`, which lists entities, tables, relationships and warnings, and summarize it for the user. Tell them how foreign keys were mapped: each one from the table that holds it (`OrderLine.order`), as one-to-one when its columns are unique, and a collection on the other side (`Order.orderLines`) only where the rows belong to their parent. The README names the relationships it mapped one way only; step 4 settles them. Also run one sample call so they see the shape:
 
 ```sh
 java -jar $JAR call --definition defs/sales query_entities '{"entity":"Orders","pageSize":2}'
@@ -69,16 +70,44 @@ Walk the user through the model one entity at a time, and propose simplification
 |---|---|
 | Plural or cryptic table names (`Orders`, `TblCust`) | `rename-entity Orders Order` (also updates `root:` in reports and queries) |
 | Column names agents will not understand | `rename-attribute Customer custNm name` |
-| A reverse one-to-many nobody navigates (a product's order lines) | `remove-attribute Product orderLines` |
-| Both directions are unneeded | `remove-attribute OrderLine product --with-inverse` |
+| A collection agents need with its parent, that `init` did not map (a customer's orders) | `add-inverse Order customer` (see "Relationships" below) |
+| A collection that turns out not to be needed | `remove-attribute Order orderLines` |
+| A to-one relationship agents never follow | `remove-attribute OrderLine product --with-inverse` |
 | A relationship whose key value is enough | `unlink OrderLine product` (keeps `productId`) |
 | Columns agents should not see or do not need | `remove-attribute Customer email phone` (keys cannot be removed) |
 | A table that turned out to be irrelevant | `remove-entity AuditLog` (references to it become key attributes) |
 | Meaning that names do not carry | `describe Customer "A customer account"`, `describe Order.status "OPEN, SHIPPED or CANCELLED"` |
 
-A one-to-many that comes from a foreign key is often unnecessary. Keep it only when agents need to go from parent to children, for example "an order with its lines". Descriptions matter. They flow into tool descriptions and JSON Schema, which is how agents learn what the data means.
+Descriptions matter. They flow into tool descriptions and JSON Schema, which is how agents learn what the data means.
 
 After each edit, show the command's output, and when the shape changed, a `call` result. If an edit is refused, explain the message. For example, an inverse must go first, or a report uses the attribute you tried to rename. Then propose the right order.
+
+### Relationships: the owning side always, a collection only by choice
+
+Every foreign key is a to-one relationship on the table that holds it, and `init` has mapped them all. The question for each one is whether the other side also gets a one-to-many collection. Map a collection only when it stays small **and** agents need the children together with the parent, as with an order and its lines. Anything else makes the JSON larger, the loads slower and the kind and tenancy rules harder to meet, and an agent can always reach the children with `query_entities` and a filter (`order.id eq 42`).
+
+`init` already mapped the collections whose rows belong to their parent: a key that includes the parent's (a sales person's quota history), or a lines table (`ORDER_LINE` of `ORDERS`, `INVOICE_LINE` of `INVOICE`). For the rest:
+
+1. Run `relationships --definition <dir>`. For each to-one relationship it shows the collection, if any, and the most and average children per parent, read from the database (one grouped count per relationship; on very large tables name only the ones you are asking about). It marks each as small (at most 100 children per parent, `--max` to change it) or large, says when the target may not hold a collection (a `reference` or shared target), and gives the `add-inverse` command.
+2. Suggest only small ones that sound useful ("a customer with their invoices"), and ask the user, one at a time: "Should agents see a Customer's invoices together with the customer?" Do not suggest a large one; suggest a named query or report instead.
+3. Add each one the user confirms: `edit add-inverse Invoice customer` (named after the child, `invoices`; pass a third argument for a better name, `edit add-inverse Employee reportsTo directReports`).
+4. **Settle ownership of every collection**, those `init` mapped and those you added. Ask: "If an Order is deleted, should its lines be deleted with it?" Dependent rows that make no sense without their parent (an order's lines, a person's email addresses) are owned: `edit owned Order lines`. `init` marks the collections it maps as owned; remove that with `edit owned Order lines none` if the user says the rows outlive their parent. A collection you add with `add-inverse` is not owned until the user says so (a customer's orders are not deleted with the customer). Ownership only ever follows a collection: deleting an order never deletes its customer or its products, and `edit` refuses `owned` on a to-one relationship.
+
+Corner cases, with their defaults and the options for them:
+
+| Case | What `init` does | Options |
+|---|---|---|
+| A unique foreign key (a store that shares its business entity's key, a `UNIQUE` column) | One-to-one on the owning side, never a collection | `unlink` it if the key is enough |
+| A reference to the same table (`REPORTS_TO`) | To-one only (`reportsTo`) | `add-inverse Employee reportsTo directReports` when a manager's team is small and useful |
+| An association table whose key is its foreign keys (`PLAYLIST_TRACK`) | An entity with a to-one to each side; no collections | `add-inverse PlaylistTrack playlist tracks` on the side agents navigate from. A many-to-many mapping that hides the table is not available |
+| A composite foreign key | One to-one relationship with a join column per key column, named after the target | Same as any other |
+| A foreign key to a unique key that is not the primary key | Stays a basic attribute holding the value (the README warns) | Use the value in filters and reports |
+| A nullable foreign key from a lines-like table | No collection (a child that can exist without its parent does not belong to it) | `add-inverse` if the user wants it |
+
+Collections and the rest of the design:
+
+- **Entity kinds and tenancy (step 5).** A `reference` entity can hold only `reference` entities, and a shared entity cannot hold tenant entities. `relationships` says so, and `edit` refuses the collection; keep it one way.
+- **Writes (step 8).** Creating an order with its lines in one call (`items`) needs the collection (`Order.lines`). Locking a line through its order (`lock-through`) needs only the to-one. A `delete` of the parent deletes its owned rows in the same transaction, so they must be `writable` too (a line locked through its order already is); without ownership, the database refuses to delete a parent that still has children.
 
 Do the model edits before writing reports and queries. A report that uses an attribute blocks renaming or removing it, until you update the report's YAML.
 
@@ -107,7 +136,7 @@ With the model simplified, settle two things with the user: whether the database
 3. *Which entities belong to a tenant?* Go through the entities and ask for each one: "Does each Order belong to one tenant, or is it shared by all of them (like a product catalogue or a list of countries)?" Then make all the tenant entities multitenant in one edit, with the mechanism from 1: `edit multitenant Customer,Order,OrderLine single-table TENANT_ID`. Explain what follows, and settle it with the user:
 
    - The tenant column disappears from the JSON (`edit` removes the attribute that mapped it); agents never see or pass a tenant. Every read, report and write is limited to the process's tenant, and new rows get it.
-   - Shared entities can be referred to by tenant entities (a line to its product), but a shared entity must not refer to a tenant entity. `edit` refuses that and names the relationship; it is usually a reverse one-to-many to remove (`remove-attribute Product orderLines`), or the entity is really a tenant entity too.
+   - Shared entities can be referred to by tenant entities (a line to its product), but a shared entity must not refer to a tenant entity. `edit` refuses that and names the relationship; it is usually a collection added with `add-inverse` to remove (`remove-attribute Product orderLines`), or the entity is really a tenant entity too.
    - Tenant entities are never `reference`. In a multitenant definition shared entities are `reference` or `external`, never writable, because a change would reach every tenant.
    - Row history (step 8) is not supported on tenant entities yet.
 
@@ -121,7 +150,7 @@ With the model simplified, settle two things with the user: whether the database
 | Other applications or back-end systems change it, but agents should not | `external`: read-only, read from the database every call | `edit set-kind Product external` (the default; set it anyway so the choice is recorded) |
 | Agents should change it through this server | `writable`: settled in step 8 | Leave it until step 8, which sets it |
 
-When unsure, choose `external`: it is always correct, and `reference` is only faster. A `reference` entity can refer only to other `reference` entities; if `set-kind` is refused, it names the relationship, which is usually a reverse one-to-many to remove (`remove-attribute Product orderLines`). Entities that refer to each other become `reference` together: `set-kind ProductCategory,ProductSubcategory reference`. In a multitenant model, tenant entities are `external` or `writable`.
+When unsure, choose `external`: it is always correct, and `reference` is only faster. A `reference` entity can refer only to other `reference` entities; if `set-kind` is refused, it names the relationship, which is usually a collection added with `add-inverse` to remove (`remove-attribute Product orderLines`). Entities that refer to each other become `reference` together: `set-kind ProductCategory,ProductSubcategory reference`. In a multitenant model, tenant entities are `external` or `writable`.
 
 ## 6. Named queries: entities with the right amount of the graph
 
@@ -202,7 +231,7 @@ Then decide the operations in `writes/`:
 - **create** is usually one `create_<entity>` operation over the attributes a new row needs.
 - **update** is usually one `update_<entity>` operation listing every attribute agents may change, all optional, so a call changes only what it passes. Leave out the key and the version (they identify the row and cannot be set), to-many relationships, values copied as snapshots, and attributes that should change only through a state change.
 - **State changes** always carry a `condition` on the current state, so an agent cannot, for example, ship a cancelled order. Use a status-only update (`update_order` with `status` allowed SHIPPED or CANCELLED, only while OPEN) or one operation per transition (`ship_order`) when transitions need different inputs. Leave those attributes out of a general `update_<entity>`.
-- **A parent with its children** (an order and its lines) can be created in one call with `items`, so the agent never sees a half-built order. Ask whether the children may change afterwards; if not, do not enable writes on the child entity at all. If children may only be added to an open parent (a line added to an open order), enable only `create` on the child, lock it through the parent, and use `recompute` to keep the parent's totals right (`order.total: [quantity, price]`).
+- **A parent with its children** (an order and its lines) can be created in one call with `items`, which needs the parent's collection (`add-inverse OrderLine order lines` if `init` did not map it), so the agent never sees a half-built order. Ask whether the children may change afterwards; if not, do not enable writes on the child entity at all. If children may only be added to an open parent (a line added to an open order), enable only `create` on the child, lock it through the parent, and use `recompute` to keep the parent's totals right (`order.total: [quantity, price]`).
 - **delete**, if allowed, is one `delete_<entity>` operation, usually with a `condition`.
 
 **b. Which lock?** Every update and delete is checked with optimistic locking (spec 4.9). The server keeps no state between calls: the version goes out in every JSON item, comes back in the write call, and the write returns the new one. A create-only entity needs no lock, because a new row cannot conflict with a stale read. Find the lock with the user:

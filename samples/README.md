@@ -53,7 +53,6 @@ validated edits produce from the generated one:
 ```sh
 java -jar $JAR edit --definition <dir> rename-entity Orders Order
 java -jar $JAR edit --definition <dir> rename-attribute Order orderLines lines
-java -jar $JAR edit --definition <dir> remove-attribute Product orderLines
 java -jar $JAR edit --definition <dir> lock-through OrderLine order
 java -jar $JAR edit --definition <dir> describe Customer "A customer account"
 # ... and a describe for each other entity and attribute that carries a description

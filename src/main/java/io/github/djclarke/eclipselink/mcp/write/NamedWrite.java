@@ -47,6 +47,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.WriteDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
+import io.github.djclarke.eclipselink.mcp.model.Ownership;
 import io.github.djclarke.eclipselink.mcp.query.AttributePath;
 import io.github.djclarke.eclipselink.mcp.query.Filters;
 import io.github.djclarke.eclipselink.mcp.query.Mappings;
@@ -579,6 +580,10 @@ public final class NamedWrite {
         if (lock != null && lock.through() != null) {
             out.putIfAbsent(lock.holder(), "the lock holder whose version it increments");
         }
+        if (action == Action.DELETE) {
+            Ownership.deletedWith(root).forEach((part, path) ->
+                    out.putIfAbsent(part, "the rows it deletes with it as '" + path + "'"));
+        }
         return out;
     }
 
@@ -763,7 +768,8 @@ public final class NamedWrite {
         sb.append(switch (action) {
             case CREATE -> "Creates one " + root.getAlias() + ".";
             case UPDATE -> "Changes one " + root.getAlias() + ".";
-            case DELETE -> "Deletes one " + root.getAlias() + ".";
+            case DELETE -> "Deletes one " + root.getAlias() + (Ownership.parts(root).isEmpty() ? "."
+                    : ", with its " + String.join(" and ", Ownership.parts(root).keySet()) + ", which belong to it.");
         });
         if (lock == null) {
             if (action != Action.CREATE) {

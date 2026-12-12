@@ -84,7 +84,7 @@
             <many-to-one fetch="LAZY" name="territory" target-entity="adventureworks.SalesTerritory">
                 <join-column name="territoryid" referenced-column-name="territoryid"/>
             </many-to-one>
-            <one-to-many attribute-type="java.util.List" mapped-by="salesOrder" name="lines" target-entity="adventureworks.SalesOrderDetail">
+            <one-to-many attribute-type="java.util.List" mapped-by="salesOrder" name="lines" target-entity="adventureworks.SalesOrderDetail"><private-owned/>
                 <property name="mcp.description" value="The order's lines"/>
             </one-to-many>
         </attributes>
@@ -162,13 +162,13 @@
             <basic attribute-type="String" name="name"><column name="name"/>
                 <property name="mcp.description" value="Name of the store."/>
             </basic>
-            <many-to-one fetch="LAZY" name="businessEntity" target-entity="adventureworks.BusinessEntity">
-                <join-column insertable="false" name="businessentityid" referenced-column-name="businessentityid" updatable="false"/>
-            </many-to-one>
             <many-to-one fetch="LAZY" name="salesPerson" target-entity="adventureworks.SalesPerson">
                 <join-column name="salespersonid" referenced-column-name="businessentityid"/>
             </many-to-one>
             <one-to-many attribute-type="java.util.List" mapped-by="store" name="customers" target-entity="adventureworks.Customer"/>
+            <one-to-one fetch="LAZY" name="businessEntity" target-entity="adventureworks.BusinessEntity">
+                <join-column insertable="false" name="businessentityid" referenced-column-name="businessentityid" updatable="false"/>
+            </one-to-one>
         </attributes>
     </entity>
 
@@ -198,8 +198,8 @@
             <many-to-one fetch="LAZY" name="territory" target-entity="adventureworks.SalesTerritory">
                 <join-column name="territoryid" referenced-column-name="territoryid"/>
             </many-to-one>
+            <one-to-many attribute-type="java.util.List" mapped-by="salesPerson" name="quotaHistory" target-entity="adventureworks.SalesPersonQuotaHistory"><private-owned/></one-to-many>
             <one-to-many attribute-type="java.util.List" mapped-by="salesPerson" name="stores" target-entity="adventureworks.Store"/>
-            <one-to-many attribute-type="java.util.List" mapped-by="salesPerson" name="quotaHistory" target-entity="adventureworks.SalesPersonQuotaHistory"/>
         </attributes>
     </entity>
 
@@ -366,7 +366,7 @@
             <many-to-one fetch="LAZY" name="productSubcategory" target-entity="adventureworks.ProductSubcategory">
                 <join-column name="productsubcategoryid" referenced-column-name="productsubcategoryid"/>
             </many-to-one>
-            <one-to-many attribute-type="java.util.List" mapped-by="product" name="listPriceHistory" target-entity="adventureworks.ProductListPriceHistory"/>
+            <one-to-many attribute-type="java.util.List" mapped-by="product" name="listPriceHistory" target-entity="adventureworks.ProductListPriceHistory"><private-owned/></one-to-many>
         </attributes>
     </entity>
 
@@ -480,10 +480,10 @@
             <basic attribute-type="Integer" name="emailPromotion"><column name="emailpromotion"/>
                 <property name="mcp.description" value="0 = Contact does not wish to receive e-mail promotions, 1 = Contact does wish to receive e-mail promotions from AdventureWorks, 2 = Contact does wish to receive e-mail promotions from AdventureWorks and selected partners."/>
             </basic>
-            <many-to-one fetch="LAZY" name="businessEntity" target-entity="adventureworks.BusinessEntity">
+            <one-to-many attribute-type="java.util.List" mapped-by="person" name="emailAddresses" target-entity="adventureworks.EmailAddress"><private-owned/></one-to-many>
+            <one-to-one fetch="LAZY" name="businessEntity" target-entity="adventureworks.BusinessEntity">
                 <join-column insertable="false" name="businessentityid" referenced-column-name="businessentityid" updatable="false"/>
-            </many-to-one>
-            <one-to-many attribute-type="java.util.List" mapped-by="person" name="emailAddresses" target-entity="adventureworks.EmailAddress"/>
+            </one-to-one>
         </attributes>
     </entity>
 
@@ -495,8 +495,6 @@
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for all customers, vendors, and employees."/>
             </id>
-            <one-to-many attribute-type="java.util.List" mapped-by="businessEntity" name="stores" target-entity="adventureworks.Store"/>
-            <one-to-many attribute-type="java.util.List" mapped-by="businessEntity" name="persons" target-entity="adventureworks.Person"/>
             <one-to-many attribute-type="java.util.List" mapped-by="businessEntity" name="addresses" target-entity="adventureworks.BusinessEntityAddress">
                 <property name="mcp.description" value="Addresses of this person or store, with their type (billing, shipping, ...)"/>
             </one-to-many>
