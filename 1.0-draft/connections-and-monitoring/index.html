@@ -16,8 +16,6 @@
         <link rel="prev" href="../remote-http-oauth/">
       
       
-        <link rel="next" href="../server-definition/">
-      
       
         
       
@@ -923,205 +921,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
-        
-          
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../server-definition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Server Definition: Packaging and MCP Surface
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../requirements/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    EclipseLink MCP: Requirements
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../open-questions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Open questions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Roadmap: tracked future work
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -1253,7 +1052,7 @@
 
 <h1 id="connections-pool-and-monitoring">Connections, pool and monitoring<a class="headerlink" href="#connections-pool-and-monitoring" title="Permanent link">&para;</a></h1>
 <p>This page covers how a server reaches its database (drivers and credentials), how it shares connections between
-calls, and how to watch it run. The precise rules are in <a href="../server-definition/#5-hosting">server definition 3.3, 5.3, 5.5 and 5.6</a>.</p>
+calls, and how to watch it run. The precise rules are in <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#5-hosting">server definition 3.3, 5.3, 5.5 and 5.6</a>.</p>
 <h2 id="jdbc-drivers">JDBC drivers<a class="headerlink" href="#jdbc-drivers" title="Permanent link">&para;</a></h2>
 <p>Only the H2 driver ships in the runtime, for the samples and tests. For any other database, you supply the
 driver JAR. The server uses the first of these that is set:</p>
@@ -1305,7 +1104,7 @@ into the new definition's <code>drivers/</code> folder, so the commands after it
 change the YAML's structure.</p>
 <p>On a desktop, prefer <code>${file:...}</code> with a file only you can read over putting the password in the MCP client's
 <code>env</code> block, which stores it in plain text. OS keychains and cloud secret managers are planned as plugins (see the
-<a href="../roadmap/">roadmap</a>).</p>
+<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md">roadmap</a>).</p>
 <p>Use an account with only the grants the server needs: read-only for a read-only server, and only the tables and
 actions its write operations change otherwise. Any caller can read whatever this account can read.</p>
 <h2 id="connection-pool">Connection pool<a class="headerlink" href="#connection-pool" title="Permanent link">&para;</a></h2>
@@ -1456,22 +1255,6 @@ so names may change with them.</p>
             </div>
           </a>
         
-        
-          
-          <a href="../server-definition/" class="md-footer__link md-footer__link--next" aria-label="Next: MCP Server Definition: Packaging and MCP Surface">
-            <div class="md-footer__title">
-              <span class="md-footer__direction">
-                Next
-              </span>
-              <div class="md-ellipsis">
-                MCP Server Definition: Packaging and MCP Surface
-              </div>
-            </div>
-            <div class="md-footer__button md-icon">
-              
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
-            </div>
-          </a>
         
       </nav>
     

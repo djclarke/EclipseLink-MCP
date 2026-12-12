@@ -895,205 +895,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
-        
-          
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../server-definition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Server Definition: Packaging and MCP Surface
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../requirements/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    EclipseLink MCP: Requirements
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../open-questions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Open questions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Roadmap: tracked future work
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -1236,7 +1037,7 @@ only parameters and paging, never the filter, the joins or the shape.</p>
 </tbody>
 </table>
 <p>One query or report goes in each file, so reviews and diffs stay small. The precise rules are in
-<a href="../server-definition/#24-named-reports-reportsyaml">server definition 2.4 and 2.5</a>.</p>
+<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#24-named-reports-reportsyaml">server definition 2.4 and 2.5</a>.</p>
 <h2 id="named-queries">Named queries<a class="headerlink" href="#named-queries" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_details</span><span class="w">                 </span><span class="c1"># the tool is query_order_details</span>
 <span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Order details</span>
@@ -1365,7 +1166,7 @@ break one (renaming an attribute a report uses) is refused until you update the 
 <li><code>asOf</code> on named queries and reports. They read current data only. Use <code>find_entity</code> or <code>query_entities</code> for
   <a href="../history-and-as-of/">as-of reads</a>.</li>
 <li>A per-query JSON binding file to rename or flatten attributes (option B in
-  <a href="../server-definition/#48-loading-related-data-and-json-shapes">spec 4.8</a>).</li>
+  <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#48-loading-related-data-and-json-shapes">spec 4.8</a>).</li>
 </ul>
 
 

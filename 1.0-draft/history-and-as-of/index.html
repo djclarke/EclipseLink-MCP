@@ -945,205 +945,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
-        
-          
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../server-definition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Server Definition: Packaging and MCP Surface
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../requirements/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    EclipseLink MCP: Requirements
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../open-questions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Open questions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Roadmap: tracked future work
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -1298,7 +1099,7 @@
 <h1 id="row-history-and-as-of-reads">Row history and as-of reads<a class="headerlink" href="#row-history-and-as-of-reads" title="Permanent link">&para;</a></h1>
 <p>Row history keeps every version of a row that agents change, in a history table in the same database. With it,
 agents and auditors can see how a row changed over time (<code>entity_history</code>) and read data as it was at any moment
-(<code>asOf</code>). The precise rules are in <a href="../server-definition/#210-change-history-and-change-records">server definition 2.10</a>,
+(<code>asOf</code>). The precise rules are in <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#210-change-history-and-change-records">server definition 2.10</a>,
 and the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/README.md">Chinook sample</a> walks through turning it on.</p>
 <p>History is off until you turn it on for an entity. The design-time skill recommends it for every
 <a href="../entity-kinds/">writable</a> entity, together with <a href="../audit/#change-records">change records</a>.</p>
@@ -1372,7 +1173,7 @@ version of a deleted row. Who made each change isn't returned: that is in the ch
 <a href="../audit/#what-an-audit-line-may-show"><code>edit audit</code></a>. History is evidence of what a row was, so whoever reads it
 (auditors, <code>entity_history</code>, <code>asOf</code> reads) is expected to apply the data protection policies that govern that data.
 <code>confidential</code> still keeps values out of audit lines and change records. See the decision,
-<a href="../decisions/#s13b-row-history-keeps-every-attribute">S13b</a>.</p>
+<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/decisions.md#s13b-row-history-keeps-every-attribute">S13b</a>.</p>
 <h2 id="protecting-the-history">Protecting the history<a class="headerlink" href="#protecting-the-history" title="Permanent link">&para;</a></h2>
 <p>History tables should belong to a role other than the server's account. The account needs only <code>SELECT</code> and
 <code>INSERT</code> on them, plus <code>UPDATE</code> of <code>row_end</code> alone, which closing a version needs (a column grant on PostgreSQL). It

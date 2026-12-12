@@ -895,205 +895,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
-        
-          
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../server-definition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Server Definition: Packaging and MCP Surface
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../requirements/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    EclipseLink MCP: Requirements
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../open-questions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Open questions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Roadmap: tracked future work
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -1222,8 +1023,8 @@
 </tbody>
 </table>
 <p>Together with <a href="../history-and-as-of/">row history</a>, these let an auditor answer who changed what, when, through which
-tool, and what it was before. The precise rules are in <a href="../server-definition/#55-health-logging-and-monitoring">server definition 5.5</a>
-and <a href="../server-definition/#210-change-history-and-change-records">2.10</a>.</p>
+tool, and what it was before. The precise rules are in <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#55-health-logging-and-monitoring">server definition 5.5</a>
+and <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#210-change-history-and-change-records">2.10</a>.</p>
 <h2 id="audit-lines">Audit lines<a class="headerlink" href="#audit-lines" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"time"</span><span class="p">:</span><span class="s2">"2026-12-11T15:01:50.969Z"</span><span class="p">,</span><span class="nt">"event"</span><span class="p">:</span><span class="s2">"tool_call"</span><span class="p">,</span><span class="nt">"requestId"</span><span class="p">:</span><span class="s2">"1a1c2668-132f-4d30-88f1-b383dc49bcdf"</span><span class="p">,</span>
 <span class="w"> </span><span class="nt">"caller"</span><span class="p">:</span><span class="s2">"analyst"</span><span class="p">,</span><span class="nt">"client"</span><span class="p">:</span><span class="s2">"mcp-demo"</span><span class="p">,</span><span class="nt">"tool"</span><span class="p">:</span><span class="s2">"report_sales_by_region"</span><span class="p">,</span><span class="nt">"kind"</span><span class="p">:</span><span class="s2">"read"</span><span class="p">,</span><span class="nt">"outcome"</span><span class="p">:</span><span class="s2">"ok"</span><span class="p">,</span>
@@ -1284,7 +1085,7 @@ and <a href="../server-definition/#210-change-history-and-change-records">2.10</
 <p>Failed calls and calls to unknown tools are logged too. The token itself is never logged. To turn audit lines off,
 set <code>logging.audit: false</code> in the descriptor.</p>
 <p>Lines go to stderr, because stdout carries MCP messages on stdio. A container platform, or the MCP client's own log,
-collects them. Other sinks are an <a href="../open-questions/#q12-audit-sink">open question</a>.</p>
+collects them. Other sinks are an <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/open-questions.md#q12-audit-sink">open question</a>.</p>
 <h2 id="what-an-audit-line-may-show">What an audit line may show<a class="headerlink" href="#what-an-audit-line-may-show" title="Permanent link">&para;</a></h2>
 <p>By default, every argument value is masked as <code>"***"</code>. Entity names, attribute paths, filter operators, <code>select</code>,
 <code>orderBy</code>, page sizes and lock versions are kept, so the line shows what was asked without the data used to ask it.

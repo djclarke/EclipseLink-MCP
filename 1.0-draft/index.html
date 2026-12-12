@@ -880,205 +880,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
-        
-          
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="server-definition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Server Definition: Packaging and MCP Surface
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="requirements/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    EclipseLink MCP: Requirements
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="open-questions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Open questions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Roadmap: tracked future work
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -1175,7 +976,7 @@ built today. EclipseLink MCP is an incubator project, independent and not an off
 EclipseLink project, so formats and tool names can still change between commits.</p>
 <p>The pages are written for the people who set up a server (data owners, DBAs, developers) and for anyone who wants
 to know what an agent can and cannot do with it. The precise rules for implementers are in
-<a href="server-definition/">server-definition.md</a>, and each page links to the sections it summarizes.</p>
+<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md">server-definition.md</a>, and each page links to the sections it summarizes.</p>
 <h2 id="start-here">Start here<a class="headerlink" href="#start-here" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1256,17 +1057,18 @@ to know what an agent can and cannot do with it. The precise rules for implement
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <p>These are specified or proposed but not available. Don't rely on them yet:</p>
 <ul>
-<li><strong>Prompts and completions:</strong> <code>prompts/*.md</code> and the built-in <code>explore_data</code> prompt (<a href="server-definition/#45-prompts">spec 4.5</a>).</li>
+<li><strong>Prompts and completions:</strong> <code>prompts/*.md</code> and the built-in <code>explore_data</code> prompt (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#45-prompts">spec 4.5</a>).</li>
 <li><strong>The tenant from each caller's token</strong> (<code>tenancy.claim</code>, roadmap K4); <a href="multitenancy/">multitenancy</a> with one tenant per process is built.</li>
-<li><strong>Packaging:</strong> the <code>package</code> command, desktop bundles and container images (<a href="server-definition/#35-building-packages-package">spec 3.5</a>).</li>
+<li><strong>Packaging:</strong> the <code>package</code> command, desktop bundles and container images (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#35-building-packages-package">spec 3.5</a>).</li>
 <li><strong>MOXy JSON bindings:</strong> JSON follows the mappings' default shape, and <code>model.bindings</code> is rejected.</li>
 <li><strong>Oracle-specific features</strong> such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
   supports them and EclipseLink MCP can, but they are not built yet. See the
-  <a href="roadmap/#oracle-specific-features-spec-server-definition-29">roadmap</a>, and <a href="https://github.com/djclarke/EclipseLink-MCP/issues">open an issue</a> to ask for one.</li>
+  <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#oracle-specific-features-spec-server-definition-29">roadmap</a>, and <a href="https://github.com/djclarke/EclipseLink-MCP/issues">open an issue</a> to ask for one.</li>
 <li><strong>Per-caller security</strong> (row filters, field visibility): any caller can read what the server's database account can read.</li>
 </ul>
-<p>What is still being decided is in <a href="open-questions/">open-questions.md</a>, and what has been decided, with dates and
-reasons, is in <a href="decisions/">decisions.md</a>. Planned work is in the <a href="roadmap/">roadmap</a>.</p>
+<p>What is still being decided is in <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/open-questions.md">open-questions.md</a>, and what has been decided, with dates and
+reasons, is in <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/decisions.md">decisions.md</a>. Planned work is in the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md">roadmap</a>. These
+specs and plans live in the repository's <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/README.md">design folder</a>, not in this guide.</p>
 
 
 

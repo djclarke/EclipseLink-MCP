@@ -978,205 +978,6 @@
   
 
     
-      
-      
-  
-  
-  
-  
-    
-    
-    
-    
-      
-        
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
-        
-          
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
-            
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Reference
-  
-
-    
-  </span>
-  
-  
-
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    Reference
-  
-
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../server-definition/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    MCP Server Definition: Packaging and MCP Surface
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../requirements/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    EclipseLink MCP: Requirements
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../open-questions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Open questions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../roadmap/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Roadmap: tracked future work
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
-    </li>
-  
-
-    
   </ul>
 </nav>
                   </div>
@@ -1369,7 +1170,7 @@ must never see Globex's.</p>
 <p>Most databases are not multitenant. If yours is not, you can skip this page: every entity is simply shared, and you
 set nothing.</p>
 <p>This page is the user guide. The precise rules are in
-<a href="../server-definition/#29-multitenancy">server definition 2.9</a> and requirements FR-58 to FR-61. EclipseLink MCP uses
+<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#29-multitenancy">server definition 2.9</a> and requirements FR-58 to FR-61. EclipseLink MCP uses
 EclipseLink's own multitenancy support, so the <a href="#eclipselink-documentation">EclipseLink documentation</a> at the end of
 this page describes the same mappings in more depth.</p>
 <h2 id="tenant-entities-and-shared-entities">Tenant entities and shared entities<a class="headerlink" href="#tenant-entities-and-shared-entities" title="Permanent link">&para;</a></h2>
@@ -1472,7 +1273,7 @@ own connection (<a href="../connections-and-monitoring/">connections</a>). The m
 <p>Oracle Database can also keep tenants apart with a Virtual Private Database (VPD) policy: the database itself adds the
 tenant condition to every statement, so even SQL that does not come through EclipseLink sees only one tenant's rows.
 EclipseLink supports it, and EclipseLink MCP can, but it has not been built yet: the first releases support only
-features that work on every database. It is on the <a href="../roadmap/#oracle-specific-features-spec-server-definition-29">roadmap</a>
+features that work on every database. It is on the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#oracle-specific-features-spec-server-definition-29">roadmap</a>
 (O1) with the other Oracle-specific features. If you need it, <a href="https://github.com/djclarke/EclipseLink-MCP/issues">open an issue</a> saying so; requests decide which
 comes first. A model that already has a VPD mapping is refused at startup, with a message, rather than half-supported.</p>
 <h2 id="what-edit-multitenant-writes">What <code>edit multitenant</code> writes<a class="headerlink" href="#what-edit-multitenant-writes" title="Permanent link">&para;</a></h2>
@@ -1507,7 +1308,7 @@ any tenant. The database account the server connects with is still what limits w
 never see another tenant's data needs a database account that cannot read it.</p>
 </div>
 <p>Reading the tenant from each caller's OAuth token (<code>tenancy: { claim: tenant_id }</code>), so that one hosted server serves
-many tenants safely, is planned (<a href="../roadmap/">roadmap</a> K4) and not built yet. The server refuses <code>claim</code> until then.</p>
+many tenants safely, is planned (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md">roadmap</a> K4) and not built yet. The server refuses <code>claim</code> until then.</p>
 <p>The server refuses to start if a model has tenant entities and no <code>tenancy</code>, or sets <code>tenancy</code> with no tenant
 entities. <code>edit</code> only warns, so you can make the entities multitenant first and add <code>tenancy</code> next, but it is easier
 to add <code>tenancy</code> first: then <code>edit</code> checks each change against a real tenant's rows or tables.</p>
@@ -1597,7 +1398,7 @@ java -jar eclipselink-mcp-server.jar edit --definition samples/order-desk \
 never sees, finds, reports on or writes another tenant's rows.</p>
 <h2 id="not-supported-yet">Not supported yet<a class="headerlink" href="#not-supported-yet" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>The tenant from each caller's token</strong> (<code>tenancy.claim</code>), for hosted HTTP servers (<a href="../roadmap/">roadmap</a> K4).</li>
+<li><strong>The tenant from each caller's token</strong> (<code>tenancy.claim</code>), for hosted HTTP servers (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md">roadmap</a> K4).</li>
 <li><strong>Row history on tenant entities</strong> (<a href="../history-and-as-of/">history</a>): <code>edit</code> and startup refuse the combination.</li>
 <li><strong>A tenant column that is part of the primary key or of a relationship's join columns.</strong></li>
 <li><strong>Integer tenant columns:</strong> the tenant is passed as a string.</li>
