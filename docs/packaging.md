@@ -121,6 +121,10 @@ JDK's `jlink` (`--jdk`) is not built yet. GraalVM native images are not supporte
 
 To install, open the `.mcpb` file (double click) with Claude Desktop installed, and fill in the form.
 
+A bundle with a required setting that has no default, such as the database password, installs switched off: Claude
+Desktop does not start an extension until its required settings are filled in. After filling in the form, check
+that the extension is on in **Settings → Extensions**, and start a new chat so it picks up the tools.
+
 ## Container image
 
 ```sh
