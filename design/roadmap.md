@@ -104,6 +104,21 @@ For HTTP deployments, where one pool and one database account serve every caller
 | M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file | Next | Record results in the sample's README. |
 | M6 | OTLP traces per tool call, with the audit `requestId` | Later | |
 
+## Keys and sequencing (spec: [server-definition 4.3](server-definition.md#43-tools))
+
+Today `init` marks a single-column key as generated (`IDENTITY`) when the driver reports it as auto-increment, and
+every other key is caller input on create. Nothing shows the user that choice or asks them to confirm it. EclipseLink
+can also use database sequences, a sequence table or UUIDs, each with settings such as the allocation size, and none
+of these can be mapped yet. A wrong guess fails late, on the first create: a key the caller cannot know, or duplicate
+keys when the allocation size does not match the sequence's `INCREMENT BY` (Doug, 2026-12-12).
+
+| # | Item | Milestone | Notes |
+|---|---|---|---|
+| G1 | Report each entity's key generation in `init` output, the definition README and `describe_entity`: database identity, sequence, or caller input, and the evidence (auto-increment flag, column default such as `nextval('...')`) | Next | Proposed (2026-12-12). Detects sequence defaults that the driver does not flag as auto-increment. |
+| G2 | `edit key <Entity> identity\|sequence <name> [allocation <n>]\|table\|uuid\|caller` (`<generated-value>` and `<sequence-generator>` in the ORM), validated against the database and rolled back on failure | Next | Proposed (2026-12-12). Checks that the sequence exists and that its increment matches the allocation size; preallocation default 1 unless the user picks more. |
+| G3 | Skill step: confirm key generation with the user for every entity before enabling a `create` write, showing what `init` found | Next, with G1 and G2 | Proposed (2026-12-12). The skill asks rather than assumes, as it does for kinds and tenancy. |
+| G4 | Startup check: a `create` write on an entity with a caller-supplied key, or a sequence whose increment does not match its allocation size, gives a clear warning or error before any call | With G2 | Proposed (2026-12-12). |
+
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
 
 EclipseLink supports several features that work only on Oracle Database. EclipseLink MCP can support them, but has not
