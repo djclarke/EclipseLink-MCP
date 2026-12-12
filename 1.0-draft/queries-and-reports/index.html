@@ -1346,6 +1346,9 @@ only parameters and paging, never the filter, the joins or the shape.</p>
 </tr>
 </tbody>
 </table>
+<p>A date or time parameter must match the column it is compared with. Many databases keep dates in <code>TIMESTAMP</code>
+columns (Chinook's <code>invoice_date</code> holds only midnights), so a date range over one is declared <code>type: timestamp</code>
+and agents pass <code>"2025-01-01T00:00:00"</code>. Validation names the type to use when they don't match.</p>
 <p>A filter leaf uses <code>param:</code> for a caller's value or <code>value:</code> for a fixed one. A leaf whose optional parameter isn't
 passed is dropped from the filter. The filter grammar is the one in <a href="../reading-data/#filters">Reading data</a>.</p>
 <h2 id="checking-them">Checking them<a class="headerlink" href="#checking-them" title="Permanent link">&para;</a></h2>

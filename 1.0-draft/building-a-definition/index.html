@@ -1271,8 +1271,12 @@ skill that drives them with you. The precise rules are in <a href="../server-def
 through the whole loop in conversation. It asks what the server is for, picks tables, runs <code>init</code>, proposes
 simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
 ask for. It shows you the agent's JSON after each change.</p>
-<p>To install it, copy the folder to <code>~/.claude/skills/</code> or to a project's <code>.claude/skills/</code>, then ask Claude to
-"configure an EclipseLink MCP server for my database".</p>
+<p>Work from a clone of this repository (<a href="../getting-started/">Getting started</a>). Its <code>.claude/skills/</code> links the
+skill, so Claude Code opened in the clone finds it with no install. Ask Claude to "configure an EclipseLink MCP
+server for my database". To use the skill from another folder, copy <code>skills/configure-server-from-schema</code> to
+<code>~/.claude/skills/</code>. The skill runs the runtime JAR from the clone's <code>target/</code> folder.</p>
+<p>The <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/from-scratch/README.md">Chinook walkthrough</a> is the whole loop on a real database: stock
+Chinook in PostgreSQL, from an empty folder to Claude answering questions, as a script you can rehearse and demo.</p>
 <p>The skill follows a few rules you can rely on:</p>
 <ul>
 <li>It never asks for your password. You export it in your own shell, and the skill passes only the variable's name.</li>
@@ -1290,7 +1294,8 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
 <span class="w">  </span>--name<span class="w"> </span>sales<span class="w"> </span>--out<span class="w"> </span>defs/sales
 </code></pre></div>
 <p><code>init</code> reads only the metadata of the tables you select, writes a definition, and then starts it against the same
-database. It reports success only for a definition that runs. The connection is opened read-only, and the password
+database. With <code>--drivers</code> (a driver JAR, or a folder of them), it copies the driver into the definition's
+<code>drivers/</code> folder, so <code>edit</code>, <code>call</code> and the server find it from then on. It reports success only for a definition that runs. The connection is opened read-only, and the password
 comes from the variable <code>--password-env</code> names, never from an argument.</p>
 <h3 id="choosing-tables">Choosing tables<a class="headerlink" href="#choosing-tables" title="Permanent link">&para;</a></h3>
 <p>Nothing is scanned unless you select it. You can select tables in these ways:</p>

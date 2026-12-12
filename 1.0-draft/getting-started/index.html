@@ -438,10 +438,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#build-the-runtime" class="md-nav__link">
+  <a href="#clone-and-build-the-runtime" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Build the runtime
+        Clone and build the runtime
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#two-ways-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two ways on
       
     </span>
   </a>
@@ -1165,10 +1176,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#build-the-runtime" class="md-nav__link">
+  <a href="#clone-and-build-the-runtime" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Build the runtime
+        Clone and build the runtime
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#two-ways-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two ways on
       
     </span>
   </a>
@@ -1262,17 +1284,20 @@
 
 
 <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
-<p>This page takes you from a checkout to an MCP client talking to a running EclipseLink MCP server. It uses the
-small H2 sample database that the build creates, so it needs nothing but Java and Maven. For a larger example on
-PostgreSQL, see the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/README.md">Chinook</a> and <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/adventureworks/README.md">AdventureWorks</a>
-samples.</p>
+<p>Everything starts from a clone of this repository: there is no packaged download yet. The clone holds the
+runtime's source, the samples, and the Claude skill that generates a server for your own database. You build the
+runtime once, then either run a sample or generate your own server, both from the clone.</p>
 <h2 id="what-you-need">What you need<a class="headerlink" href="#what-you-need" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Java 21 and Maven.</li>
+<li>Java 21 and Maven 3.9.10 or later (on a Mac: <code>brew install openjdk@21 maven</code>).</li>
+<li>Git.</li>
 <li>An MCP client: Claude Desktop, Claude Code, or <a href="https://github.com/modelcontextprotocol/inspector">MCP Inspector</a>.</li>
+<li>For your own database, or the PostgreSQL samples: the database's JDBC driver JAR. Only H2's is bundled.</li>
 </ul>
-<h2 id="build-the-runtime">Build the runtime<a class="headerlink" href="#build-the-runtime" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>mvn<span class="w"> </span>package
+<h2 id="clone-and-build-the-runtime">Clone and build the runtime<a class="headerlink" href="#clone-and-build-the-runtime" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/djclarke/eclipselink-mcp.git
+<span class="nb">cd</span><span class="w"> </span>eclipselink-mcp
+mvn<span class="w"> </span>package
 </code></pre></div>
 <p>This builds the runtime, <code>target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar</code>, and runs the tests. The other pages
 call it <code>eclipselink-mcp-server.jar</code>. Use the full path to the JAR you built.</p>
@@ -1281,6 +1306,25 @@ and order lines. It has a read-only account, <code>MCP_READER</code>, and an acc
 build or reset only the database:</p>
 <div class="highlight"><pre><span></span><code>mvn<span class="w"> </span>-Psample-db<span class="w"> </span>process-test-resources
 </code></pre></div>
+<h2 id="two-ways-on">Two ways on<a class="headerlink" href="#two-ways-on" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>You want to</th>
+<th>Do this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>See a server working</td>
+<td>Carry on with this page, which runs the small H2 sample. The <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/README.md">Chinook</a> and <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/adventureworks/README.md">AdventureWorks</a> samples are larger, on PostgreSQL.</td>
+</tr>
+<tr>
+<td>Generate a server for your own database</td>
+<td>Open Claude Code in the clone and ask it to "configure an EclipseLink MCP server for my database". The clone includes the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/skills/configure-server-from-schema/SKILL.md">configure-server-from-schema</a> skill under <code>.claude/skills/</code>, so Claude Code finds it with no install. <a href="../building-a-definition/">Building a server definition</a> explains the steps, and the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/from-scratch/README.md">Chinook walkthrough</a> runs them on stock Chinook in PostgreSQL.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="a-server-is-a-definition-plus-the-runtime">A server is a definition plus the runtime<a class="headerlink" href="#a-server-is-a-definition-plus-the-runtime" title="Permanent link">&para;</a></h2>
 <p>The runtime is the same for every server. What makes a server is its <strong>server definition</strong>: a folder of files you
 can review in git, with no code and no passwords.</p>
@@ -1334,8 +1378,8 @@ go to stderr, because stdout carries MCP messages.</p>
 <td>HTTP port</td>
 </tr>
 <tr>
-<td><code>--drivers &lt;dir&gt;</code></td>
-<td>Folder of JDBC driver JARs (<a href="../connections-and-monitoring/#jdbc-drivers">Connections</a>)</td>
+<td><code>--drivers &lt;dir\|jar&gt;</code></td>
+<td>JDBC driver JAR, or a folder of them, when the definition has no <code>drivers/</code> folder (<a href="../connections-and-monitoring/#jdbc-drivers">Connections</a>)</td>
 </tr>
 <tr>
 <td><code>--writes none\|definition</code></td>
@@ -1384,7 +1428,8 @@ reports exist and how to use them.</p>
 <a href="../writes-and-locking/">Writes and optimistic locking</a>.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../building-a-definition/">Build a definition for your own database</a>.</li>
+<li><a href="../building-a-definition/">Build a definition for your own database</a>, or follow the
+  <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/from-scratch/README.md">Chinook walkthrough</a> first.</li>
 <li>Read the <a href="../">user guide index</a> for the rest of the features.</li>
 </ul>
 
