@@ -1223,7 +1223,11 @@ generated definition keeps a copy, so you can regenerate it later.</p>
   A foreign key to an unselected table stays a plain attribute (<code>productId</code>).</li>
 <li>Integer columns named <code>VERSION</code>, <code>ROW_VERSION</code>, <code>OPT_LOCK</code>, <code>OPTLOCK</code>, <code>LOCK_VERSION</code> or <code>OBJ_VERSION</code> become
   optimistic lock versions.</li>
-<li>Identity columns are marked as generated, so create tools don't ask for them.</li>
+<li>Identity columns are marked as generated, so create tools don't ask for them. This is decided from the database's
+  metadata (the driver's auto-increment flag on a single-column key), and nothing asks you to confirm it. Every other
+  key is caller input on create. Database sequences, allocation sizes, table sequencing and UUID keys are not mapped
+  yet (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#keys-and-sequencing-spec-server-definition-43">roadmap G1 to G4</a>). Check how each
+  writable entity's key is generated before you enable a create write.</li>
 <li>Table and column comments become descriptions that agents see.</li>
 <li>Columns of types the server can't represent (<code>uuid</code>, <code>xml</code> and similar) are skipped with a warning in the README.</li>
 </ul>
