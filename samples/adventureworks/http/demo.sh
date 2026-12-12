@@ -46,7 +46,10 @@ token() {
 # the HTTP status on the last line.
 mcp() {
   local body
-  body=$(jq -cn --arg m "$2" --argjson p "${3:-{\}}" '{jsonrpc:"2.0",id:1,method:$m,params:$p}')
+  # No ${3:-{}} default: bash 3.2 (macOS) keeps the backslash of an escaped brace in it.
+  local params='{}'
+  [ -n "${3:-}" ] && params=$3
+  body=$(jq -cn --arg m "$2" --argjson p "$params" '{jsonrpc:"2.0",id:1,method:$m,params:$p}')
   curl -s -w '\n%{http_code}' -X POST "$MCP_URL" -H "Authorization: Bearer $1" \
     -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d "$body"
 }
@@ -124,9 +127,9 @@ pause
 
 step "8. Who did what: the server's audit lines carry the token's subject and client"
 if command -v docker > /dev/null && docker compose ps mcp > /dev/null 2>&1; then
-  docker compose logs mcp 2>/dev/null | grep 'eclipselink.mcp.audit' | tail -4 | sed 's/^[^|]*| //'
+  docker compose logs mcp 2>/dev/null | grep '"event":"tool_call"' | tail -4 | sed 's/^[^|]*| //' || true
 else
-  say "(see the server's stderr: lines from eclipselink.mcp.audit)"
+  say "(see the server's stderr: JSON lines with \"event\":\"tool_call\")"
 fi
 
 step "Connect your own MCP client"
