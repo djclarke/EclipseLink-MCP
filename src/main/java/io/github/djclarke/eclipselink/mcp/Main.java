@@ -216,7 +216,9 @@ public final class Main {
                         : lock.changedAttributes() ? "changed attributes"
                         : lock.through() == null ? lock.versionAttribute()
                         : "through " + lock.through().getAttributeName() + " -> " + lock.holder().getAlias() + "."
-                        + lock.versionAttribute()) + ")");
+                        + lock.versionAttribute()) + ")"
+                        + (actions.contains("create") ? " (key: " + io.github.djclarke.eclipselink.mcp.model.KeyGeneration
+                        .of(model.entity(entity)).strategy().label() + ")" : ""));
             });
             out.println("  writable: " + (writable.isEmpty() ? "none (read-only)" : !writes
                     ? "off (--writes none): " + String.join("; ", writable) : String.join("; ", writable)));

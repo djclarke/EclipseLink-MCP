@@ -64,7 +64,9 @@ condition:                          # the row must match, or the call fails with
 | `condition` | A filter the row must meet, checked in the same transaction |
 | `locking: none` | A last resort for a table with no lock of any kind. The tool says "last write wins" |
 
-Keys and versions can never be set by a caller. Good patterns:
+Versions can never be set by a caller, and keys can't be changed. On create, a key the database or EclipseLink
+generates is left out, and any other key (a code, a composite key) is a required input. Which applies to each
+entity is its key generation: see [keys on create](building-a-definition.md#keys-on-create). Good patterns:
 
 - **One `update_<entity>`** listing every attribute agents may change, all optional, so a call changes only what
   it passes.
@@ -164,5 +166,9 @@ never committed without its record.
 
 ## Not built yet
 
+- Sequence tables with column names other than `SEQ_NAME` and `SEQ_COUNT`, and a check that a database sequence's
+  next value is above the existing keys (the check covers sequence tables only).
+- Keys of the database's own UUID type (PostgreSQL `uuid`): the type contract maps character columns only, so a
+  UUID key must be a character column.
 - A subset form of `--writes` (`--writes Order:update`).
 - Timestamp or multi-column versions. Only integer versions are supported.

@@ -18,6 +18,15 @@ Relationships from foreign keys:
 
 One-to-many collections are mapped only where the child rows belong to their parent (a key that includes the parent's, or a lines table such as ORDER_LINE). They are owned: deleting the parent deletes them, and never the rows a to-one relationship refers to. These are mapped one way only: Orders.customer, OrderLine.product. Run `relationships` to see how many rows each parent has, and `edit add-inverse <Entity> <relationship>` to add a collection that is small and worth showing with its parent.
 
+Key generation (how a create gets its key; change it with `edit key <Entity> identity | sequence <name> | table <TABLE> | uuid | caller`):
+
+| Entity | Generation and basis |
+|---|---|
+| Customer | identity: the driver reports PUBLIC.CUSTOMER.ID as auto-increment |
+| Orders | identity: the driver reports PUBLIC.ORDERS.ID as auto-increment |
+| OrderLine | identity: the driver reports PUBLIC.ORDER_LINE.ID as auto-increment |
+| Product | caller: PUBLIC.PRODUCT.ID is neither auto-increment nor filled by a sequence default, so the caller supplies it on create |
+
 Optimistic lock versions: Customer.version (PUBLIC.CUSTOMER.VERSION), Orders.version (PUBLIC.ORDERS.VERSION), Product.version (PUBLIC.PRODUCT.VERSION). The server is read-only; write operations need a version on the entity they change, or a lock through a relationship (spec 4.9).
 
 Environment: `SALES_DB_URL` and `SALES_DB_USER` override the defaults in the descriptor. The password comes from `SALES_DB_PASSWORD`.

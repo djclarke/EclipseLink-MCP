@@ -25,9 +25,12 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import org.eclipse.persistence.descriptors.ClassDescriptor;
+
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
+import io.github.djclarke.eclipselink.mcp.model.KeyGeneration;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
@@ -68,6 +71,8 @@ public final class EditCommand {
         out.println("  set-kind <Entity>[,<Entity>...] reference|external|writable [--ttl 30m|1h|1d]   who changes its rows, and caching");
         out.println("  multitenant <Entity>[,<Entity>...] single-table <COLUMN> | table-per-tenant schema|prefix|suffix | none");
         out.println("                                     whose rows belong to a tenant, and how tenants are kept apart");
+        out.println("  key <Entity> [identity | sequence <name> [allocation <n>] | table <TABLE> [allocation <n>] | uuid | caller]");
+        out.println("                                     how a create gets the key; with no strategy, shows it and what the database says");
         out.println("The definition is validated against the database after the change; on failure nothing changes.");
     }
 
@@ -105,7 +110,14 @@ public final class EditCommand {
             ModelEditor editor = ModelEditor.read(orm);
             String name = op.get(0);
             List<String> a = op.subList(1, op.size());
+            KeyEdit keyEdit = null;
             switch (name) {
+                case "key" -> {
+                    keyEdit = KeyEdit.parse(a);
+                    if (keyEdit.strategy() != null) {
+                        editor.key(keyEdit.entity(), keyEdit.strategy(), keyEdit.name(), keyEdit.allocation());
+                    }
+                }
                 case "rename-entity" -> {
                     arity(name, a, 2);
                     editor.renameEntity(a.get(0), a.get(1));
@@ -202,7 +214,9 @@ public final class EditCommand {
                 }
                 default -> throw new DefinitionException("Unknown edit operation '" + name + "'");
             }
-            editor.write(orm);
+            if (keyEdit == null || keyEdit.strategy() != null) {
+                editor.write(orm);
+            }
             List<String> changes = new ArrayList<>(editor.changes());
             if (name.equals("rename-entity")) {
                 changes.addAll(renameRoots(snapshot, a.get(0), a.get(1)));
@@ -210,6 +224,9 @@ public final class EditCommand {
 
             // Validate the whole definition against the database; restore everything on failure.
             ServerDefinition after = new DefinitionLoader(environment).load(dir);
+            if (keyEdit != null) {
+                return key(keyEdit, editor, orm, dir, drivers, changes);
+            }
             try (ModelRuntime model = ModelRuntime.start(after, drivers)) {
                 ToolService tools = new ToolService(model, false, true, true);
                 changes.forEach(c -> out.println(c));
@@ -225,6 +242,82 @@ public final class EditCommand {
         } catch (RuntimeException e) {
             restore(snapshot);
             throw e;
+        }
+    }
+
+    /** {@code key <Entity> [strategy [name] [allocation <n>]]}; a null strategy only shows the key. */
+    private record KeyEdit(String entity, String strategy, String name, Integer allocation) {
+
+        static KeyEdit parse(List<String> a) {
+            if (a.isEmpty()) {
+                throw new DefinitionException("key takes an entity, and optionally identity, sequence <name> "
+                        + "[allocation <n>], table <TABLE> [allocation <n>], uuid or caller");
+            }
+            if (a.size() == 1) {
+                return new KeyEdit(a.get(0), null, null, null);
+            }
+            String strategy = a.get(1);
+            int i = 2;
+            String name = null;
+            if ((strategy.equals("sequence") || strategy.equals("table")) && a.size() > 2) {
+                name = a.get(i++);
+            }
+            Integer allocation = null;
+            if (i < a.size()) {
+                if (!a.get(i).equals("allocation") || i + 2 != a.size()) {
+                    throw new DefinitionException("Unexpected '" + String.join(" ", a.subList(i, a.size()))
+                            + "'; only sequence and table take 'allocation <n>'");
+                }
+                try {
+                    allocation = Integer.parseInt(a.get(i + 1));
+                } catch (NumberFormatException e) {
+                    throw new DefinitionException("allocation must be a whole number, not '" + a.get(i + 1) + "'");
+                }
+            }
+            return new KeyEdit(a.get(0), strategy, name, allocation);
+        }
+    }
+
+    /**
+     * Validates a {@code key} edit (or shows the key) against the database: the whole definition starts, then the
+     * entity's key generation is checked with {@link KeyGeneration#check}. A sequence named without an allocation
+     * gets its increment as the allocation size, the one value that matches it. Any problem undoes the edit.
+     */
+    private int key(KeyEdit k, ModelEditor editor, Path orm, Path dir, Path drivers, List<String> changes) {
+        for (int attempt = 0; ; attempt++) {
+            ServerDefinition after = new DefinitionLoader(environment).load(dir);
+            try (ModelRuntime model = ModelRuntime.start(after, drivers)) {
+                ToolService tools = new ToolService(model, false, true, true);
+                ClassDescriptor d = model.entity(k.entity());
+                if (d == null) {
+                    throw new DefinitionException("No entity " + k.entity() + "; entities are "
+                            + model.entities().keySet());
+                }
+                KeyGeneration generation = KeyGeneration.of(d);
+                KeyGeneration.Check check = KeyGeneration.withConnection(model, c -> generation.check(c, d));
+                if (k.strategy() != null && attempt == 0 && k.strategy().equals("sequence") && k.allocation() == null) {
+                    Long increment = KeyGeneration.withConnection(model, c -> KeyGeneration.increment(c, k.name()));
+                    if (increment != null && increment != 1) {
+                        editor.key(k.entity(), "sequence", k.name(), increment.intValue());
+                        editor.write(orm);
+                        changes.clear();
+                        changes.add(editor.changes().get(editor.changes().size() - 1)
+                                + " (the sequence's increment)");
+                        continue;
+                    }
+                }
+                if (k.strategy() != null && !check.problems().isEmpty()) {
+                    throw new DefinitionException(String.join("\n", check.problems()));
+                }
+                changes.forEach(c -> out.println(c));
+                out.println(k.entity() + " key: " + generation.text());
+                out.println("Database: " + check.evidence());
+                check.problems().forEach(p -> out.println("Problem: " + p));
+                tools.warnings().forEach(w -> out.println("Warning: " + w));
+                out.println("Definition OK: " + model.entities().size() + " entities, " + tools.tools().size()
+                        + " tools");
+                return 0;
+            }
         }
     }
 

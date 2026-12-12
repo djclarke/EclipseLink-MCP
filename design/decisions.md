@@ -240,6 +240,20 @@ that govern that data. `confidential` still keeps values out of logs and change 
 Why: history is evidence of what a row was. Leaving attributes out made as-of reads incomplete and moved a data
 protection decision into the server that belongs to the readers of the history.
 
+### G. Key generation defaults
+
+*Decided 2026-12-12 (Doug: "make the best possible defaults while allowing for the corner cases").* `init` picks
+each key's generation from the database's metadata and reports it with its basis: an auto-increment column is
+`identity`; a column whose default draws from a sequence is `sequence` with the sequence's increment as the
+allocation size; every other key is `caller` input. Keys that are not numbers, and composite keys, are always caller
+input and need no sequencing (Doug, 2026-12-12). `edit key` handles the corner cases (sequences with no column
+default, sequence tables, UUIDs), and an allocation size left out defaults to the sequence's increment rather than
+1, since it is the only value that matches. The skill confirms the key only for entities that get a create write,
+and asks about it only when the choice is not clear.
+
+Why: most keys are identity columns or natural keys, so most users should not have to answer questions about rare
+cases; a wrong choice is checked against the database by `edit key` and again at startup, before any create.
+
 ## Project
 
 ### Q18. Repo relationship

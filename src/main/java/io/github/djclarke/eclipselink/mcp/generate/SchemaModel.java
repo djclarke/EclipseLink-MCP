@@ -15,7 +15,31 @@ package io.github.djclarke.eclipselink.mcp.generate;
 import java.util.List;
 
 /** The part of a database schema a {@link TableSelection} selected, as read from JDBC metadata. */
-public record SchemaModel(List<Table> tables, List<String> warnings) {
+public record SchemaModel(List<Table> tables, List<Sequence> sequences, List<String> warnings) {
+
+    public SchemaModel(List<Table> tables, List<String> warnings) {
+        this(tables, List.of(), warnings);
+    }
+
+    /** The sequence named {@code name} (optionally {@code schema.name}), compared case-insensitively, or null. */
+    public Sequence sequence(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        for (Sequence s : sequences) {
+            String qualified = s.schema() == null ? s.name() : s.schema() + "." + s.name();
+            if (s.name().equalsIgnoreCase(n) || qualified.equalsIgnoreCase(n)) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A database sequence in the selected schemas, from {@code information_schema.sequences}.
+     *
+     * @param increment its {@code INCREMENT BY}, which must equal the mapping's allocation size
+     */
+    public record Sequence(String schema, String name, long increment) {
+    }
 
     /**
      * @param uniqueKeys the column sets of the table's unique constraints and unique indexes; a foreign key over
@@ -49,9 +73,16 @@ public record SchemaModel(List<Table> tables, List<String> warnings) {
     /**
      * @param jdbcType a {@link java.sql.Types} constant
      * @param autoIncrement the database fills the value in (JDBC {@code IS_AUTOINCREMENT}), e.g. an identity
+     * @param defaultValue the column default as the driver reports it ({@code COLUMN_DEF}), such as
+     *                     {@code nextval('orders_id_seq'::regclass)}, or null
      */
     public record Column(String name, int jdbcType, String typeName, int size, int scale, boolean nullable,
-                         String remarks, boolean autoIncrement) {
+                         String remarks, boolean autoIncrement, String defaultValue) {
+
+        public Column(String name, int jdbcType, String typeName, int size, int scale, boolean nullable,
+                      String remarks, boolean autoIncrement) {
+            this(name, jdbcType, typeName, size, scale, nullable, remarks, autoIncrement, null);
+        }
     }
 
     /** A foreign key of this table, by position: {@code columns.get(i)} references {@code targetColumns.get(i)}. */

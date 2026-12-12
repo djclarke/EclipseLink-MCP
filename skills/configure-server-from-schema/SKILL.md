@@ -18,7 +18,7 @@ EclipseLink MCP is an incubator project: the definition format can still change.
 - **Never handle the password.** Do not ask for it in chat, and never put it in a file or a command line. The user exports it in their own shell, and you pass only the variable's name with `--password-env`.
 - **Never select a whole database** unless the user asks for every table, and the database is small. Select precisely (step 2).
 - **One change at a time:** run it, show the result, and agree the next change.
-- **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them, settle each entity's lock, and recommend change history for it (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Keys and versions are never settable.
+- **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them, settle each entity's lock, and recommend change history for it (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Versions are never settable, and keys never change; confirm how a created row gets its key before enabling a create (step 8c).
 - **Never commit a write while designing.** `call` runs write tools as a dry run (rolled back). Do not pass `--commit`.
 
 Work from a clone of this repository. Commands, with `$JAR` the runtime JAR (`target/eclipselink-mcp-server-*.jar` after `mvn package` in the clone; if it is missing, run `mvn -q package -DskipTests` first):
@@ -56,7 +56,7 @@ For anything beyond a couple of flags, write a `selection.yaml` (format in spec 
 java -jar $JAR init --url ... --user ... --password-env DB_PW --name sales --out defs/sales --selection selection.yaml
 ```
 
-`init` starts the generated server before it reports success. Read the generated `README.md`, which lists entities, tables, relationships and warnings, and summarize it for the user. Tell them how foreign keys were mapped: each one from the table that holds it (`OrderLine.order`), as one-to-one when its columns are unique, and a collection on the other side (`Order.orderLines`) only where the rows belong to their parent. The README names the relationships it mapped one way only; step 4 settles them. Also run one sample call so they see the shape:
+`init` starts the generated server before it reports success. Read the generated `README.md`, which lists entities, tables, relationships, each key's generation and warnings, and summarize it for the user. Tell them how foreign keys were mapped: each one from the table that holds it (`OrderLine.order`), as one-to-one when its columns are unique, and a collection on the other side (`Order.orderLines`) only where the rows belong to their parent. The README names the relationships it mapped one way only; step 4 settles them. Mention key generation only briefly here; it matters when a create is enabled (step 8c). Also run one sample call so they see the shape:
 
 ```sh
 java -jar $JAR call --definition defs/sales query_entities '{"entity":"Orders","pageSize":2}'
@@ -249,7 +249,25 @@ Then decide the operations in `writes/`:
 | A timestamp column (`LAST_UPDATED`), or several columns that together show a change | Not supported yet: only integer versions are. Tell the user, and suggest an integer version column |
 | No version and no parent | Ask the DBA to add an integer version column that every application increments. If they cannot, offer **changed-attributes locking**: `edit lock-changed Customer`. Explain it plainly: "The agent sends back the values it read, and the change is refused if someone changed those same fields in the meantime. Changes to other fields are not checked." It adds EclipseLink's `<optimistic-locking type="CHANGED_COLUMNS"/>` to the mapping, and write tools then take `expected` values instead of a version (`describe_entity` shows `"lock": {"policy": "changed-attributes"}`). It cannot cover floating-point, large-text or binary attributes; if validation refuses one, leave that attribute out of the operation. A delete under it must send every attribute it read. Only if neither is possible, allow only `create`. Do not suggest `locking: none`. Use it only if the user asks for it after you have explained that the last write then silently wins, so a change can be lost with no record that it happened, and that this weakens the evidence an audit relies on. Note the choice in the definition's `README.md` |
 
-**c. Write the operations.** One file per operation, named for it. Keep `set` to what the agent must decide, put constant values in `fixed`, add a `condition` for the state the row must be in, and use `allowed` to restrict a value to a list. Use `copy` for values the row should keep as they were when it was written, such as a product's price on an order line, so later changes to the source do not alter it.
+**c. How does a new row get its key? (create only)** Skip this for an entity that gets no `create`. `init` chose each key's generation from the database's metadata, with the best default, and the definition's `README.md` lists it with its basis. Show it for the entity (`edit key Customer`, which changes nothing and also prints what the database reports about the key column) and read it back in plain words:
+
+| What it shows | Say | Ask? |
+|---|---|---|
+| `identity` or `sequence <name>` (from an auto-increment column or a sequence default) | "The database assigns new Customer numbers, so agents never pick one." | No, unless the user says otherwise |
+| `caller`, the key is not a number (a code such as a country or product code) | "Agents must supply the code for a new row; a code that is already used is refused." | No |
+| `caller`, a composite key | "Agents supply every part of the key (product and date)." | No |
+| `caller`, a single numeric key | "Agents would have to choose the number for a new Customer, which they cannot know." | **Yes:** "How do other applications number new customers: a database sequence, a counter table, or does someone choose the number?" If the README names a candidate sequence, mention it |
+
+Most entities need no question. Ask only for a single numeric `caller` key, or when the user says the database numbers rows some other way. Then set it with one edit, which is checked against the database and changes nothing if the check fails:
+
+- A database sequence: `edit key Customer sequence CUSTOMER_SEQ`. Leave out `allocation`: it is set to the sequence's increment, the only safe value. If the user wants fewer round trips, the DBA raises the sequence's `INCREMENT BY` first.
+- A counter table (`SEQ_NAME`, `SEQ_COUNT` columns): `edit key Customer table ID_GEN`. If the row is missing or below the highest key, give the user the SQL from the error for their DBA.
+- New UUIDs in a character key: `edit key Token uuid`.
+- The caller really does choose it: `edit key Customer caller`, and add a `description` to the key attribute that tells agents where the number comes from.
+
+Never pick a sequence, table or allocation size on the user's behalf without saying so. A wrong one is caught by the check, but the user should know which one agents' new rows draw from. `describe_entity`'s `keyGeneration` then tells agents whether to leave the key out.
+
+**d. Write the operations.** One file per operation, named for it. Keep `set` to what the agent must decide, put constant values in `fixed`, add a `condition` for the state the row must be in, and use `allowed` to restrict a value to a list. Use `copy` for values the row should keep as they were when it was written, such as a product's price on an order line, so later changes to the source do not alter it.
 
 ```yaml
 # writes/update-customer.yaml
@@ -310,9 +328,9 @@ copy:                             # snapshot of the product when the line is add
 condition: { path: order.status, op: eq, value: OPEN }
 ```
 
-Keys, versions and to-many relationships cannot be set. A created entity's key is caller input unless the database generates it (`init` maps identity columns), and a new row starts at version 1. Values use the same fixed type contract as reads.
+Versions and to-many relationships cannot be set, and keys cannot change. A created entity's key is a required input when its key generation is `caller` (step c), and is left out otherwise. A new row starts at version 1. Values use the same fixed type contract as reads.
 
-**d. Preview as a dry run.** Validate, then show the user what an agent sends and gets back. Read the row first, so they see the version travel:
+**e. Preview as a dry run.** Validate, then show the user what an agent sends and gets back. Read the row first, so they see the version travel:
 
 ```sh
 java -jar $JAR --definition defs/sales --validate
@@ -322,7 +340,7 @@ java -jar $JAR call --definition defs/sales ship_order '{"id":1002,"version":1,"
 
 The result has `"dryRun": true` and nothing is written. For an entity with changed-attributes locking, send `expected` values instead of a version, and show a wrong expected value to produce the `CONFLICT`. Also show a stale version (`"version": 0`) so the user sees the `CONFLICT` an agent gets (its `details.refresh` is the read to make before deciding whether the change is a duplicate, a conflict, or still applies), and a row that fails the condition (`PRECONDITION_FAILED`). A `PERMISSION_DENIED` means the account lacks a grant.
 
-**e. Enable the entity's actions.** Only when the user confirms, mark the entity writable (`edit set-kind Customer writable`; an entity locked through another, such as `OrderLine`, follows its lock holder), then add it with exactly the actions agreed in step a:
+**f. Enable the entity's actions.** Only when the user confirms, mark the entity writable (`edit set-kind Customer writable`; an entity locked through another, such as `OrderLine`, follows its lock holder), then add it with exactly the actions agreed in step a:
 
 ```yaml
 tools:
@@ -331,12 +349,12 @@ tools:
     OrderLine: [create, update, delete]
 ```
 
-Validate again. `--validate` prints each writable entity with its actions and lock, for example `Customer [create, update] (lock: version)` , `OrderLine [...] (lock: through order -> Order.version)` or `Customer [create, update] (lock: changed attributes)`. Read it back to the user. Startup fails if an entity that allows update or delete has no lock, which sends you back to step b. Validation warns if the account can update or delete the history or change tables. Operations whose action is not listed stay hidden. Then tell the user:
+Validate again. `--validate` prints each writable entity with its actions and lock, for example `Customer [create, update] (lock: version)` , `OrderLine [...] (lock: through order -> Order.version)` or `Customer [create, update] (lock: changed attributes)`, and for an entity with `create` its key generation, `(key: identity)`. Read it back to the user. Startup also checks the key of every entity a create makes (a missing or mismatched sequence fails it), which sends you back to step c. Startup fails if an entity that allows update or delete has no lock, which sends you back to step b. Validation warns if the account can update or delete the history or change tables. Operations whose action is not listed stay hidden. Then tell the user:
 
 - The server needs a database account with exactly the grants these actions need (for example `INSERT, UPDATE` on CUSTOMER), one account for the whole deployment. Read-only callers do not need a separate server: over HTTP the write scope on each caller's token decides who sees write tools, and on stdio `--writes none` gives a read-only view.
 - MCP clients ask the user before running tools marked destructive (updates and deletes).
 
-**f. Change history (recommend it).** Agents changing data is what auditors and compliance reviews (SOC 2, ISO 27001, SOX and similar) ask about, so recommend both records for every writable entity (spec 2.10), and explain them in plain words:
+**g. Change history (recommend it).** Agents changing data is what auditors and compliance reviews (SOC 2, ISO 27001, SOX and similar) ask about, so recommend both records for every writable entity (spec 2.10), and explain them in plain words:
 
 - **Row history** keeps every version of each row, with when it became current and when it was replaced. Ask: "Should we keep a history of every change to Customer? It lets you show exactly what a row looked like at any time." Ask where it should live: the same schema (`CUSTOMER_HIST`) or a separate one (`--table audit.customer_hist`), which keeps it apart from application tables. Both are in the same database and written in the same transaction as the change; a separate database is not supported.
 - **Change records** add one row per write call: who, when, which tool, the versions before and after, and the names of the attributes changed, never their values. Recommend `audit.changes` in the descriptor once per definition. The table is safe to copy to a log store or SIEM after commit.

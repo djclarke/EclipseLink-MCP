@@ -582,6 +582,150 @@ public final class ModelEditor {
         property.setAttribute("value", value);
     }
 
+    /** Elements an {@code <id>} may hold before {@code generated-value}, in ORM XML order. */
+    private static final List<String> BEFORE_GENERATED_VALUE = List.of("column", "field", "index", "cache-index");
+    /** Elements an {@code <id>} may hold before the generators, in ORM XML order. */
+    private static final List<String> BEFORE_GENERATORS = List.of("column", "field", "index", "cache-index",
+            "generated-value", "temporal", "enumerated", "convert", "converter", "type-converter",
+            "object-type-converter", "serialized-converter", "struct-converter");
+    private static final List<String> GENERATION = List.of("generated-value", "table-generator",
+            "sequence-generator", "uuid-generator");
+    private static final List<String> NUMBER_TYPES = List.of("Integer", "Long", "Short", "int", "long", "short",
+            "java.math.BigInteger", "java.math.BigDecimal", "BigInteger", "BigDecimal");
+
+    /**
+     * Sets how the entity's key is assigned on create (roadmap G2), with EclipseLink's {@code <generated-value>}
+     * and its generators: {@code identity} (the database fills it in), {@code sequence} (a database sequence,
+     * {@code allocation} keys per value), {@code table} (a counter row in a sequence table, columns
+     * {@code SEQ_NAME} and {@code SEQ_COUNT}, row named after the entity's table), {@code uuid} (a random UUID in a
+     * character key) or {@code caller} (the caller supplies it). Only {@code caller} applies to a composite key.
+     * Whether the database agrees (the sequence exists and its increment matches, the column is an identity, the
+     * counter row exists) is checked when the edited definition is validated.
+     *
+     * @param name the sequence or table name; null for the other strategies
+     * @param allocation keys reserved per sequence value or counter update; null for 1
+     */
+    public void key(String entity, String strategy, String name, Integer allocation) {
+        Element e = entity(entity);
+        List<Element> ids = attributesOf(e).stream()
+                .filter(a -> a.getLocalName().equals("id") || a.getLocalName().equals("embedded-id")
+                        || "true".equals(a.getAttribute("id")) || a.hasAttribute("maps-id"))
+                .toList();
+        if (ids.isEmpty()) {
+            throw new DefinitionException(entity + " has no key attribute");
+        }
+        boolean composite = ids.size() > 1 || !ids.get(0).getLocalName().equals("id");
+        if (!List.of("identity", "sequence", "table", "uuid", "caller").contains(strategy)) {
+            throw new DefinitionException("key takes identity, sequence <name> [allocation <n>], table <TABLE> "
+                    + "[allocation <n>], uuid or caller; not '" + strategy + "'");
+        }
+        if ((name != null) != (strategy.equals("sequence") || strategy.equals("table"))) {
+            throw new DefinitionException(strategy.equals("sequence") || strategy.equals("table")
+                    ? "key " + entity + " " + strategy + " needs the " + strategy + " name"
+                    : "key " + entity + " " + strategy + " takes no name");
+        }
+        if (allocation != null && (name == null || allocation < 1)) {
+            throw new DefinitionException("allocation applies to sequence and table, and must be at least 1");
+        }
+        if (name != null && !Pattern.matches("[A-Za-z_\"][A-Za-z0-9_$#\".]*", name)) {
+            throw new DefinitionException("'" + name + "' is not a valid " + strategy + " name");
+        }
+        if (composite && !strategy.equals("caller")) {
+            throw new DefinitionException(entity + " has a composite key ("
+                    + ids.stream().map(a -> a.getAttribute("name")).collect(java.util.stream.Collectors.joining(", "))
+                    + "), which EclipseLink cannot generate: the caller supplies every part. Use key " + entity
+                    + " caller");
+        }
+        for (Element id : ids) {
+            for (Element child : new ArrayList<>(childElements(id))) {
+                if (GENERATION.contains(child.getLocalName())) {
+                    id.removeChild(child);
+                }
+            }
+        }
+        if (strategy.equals("caller")) {
+            changes.add(entity + "'s key is caller input: a create must supply "
+                    + (composite ? "every key attribute" : ids.get(0).getAttribute("name")));
+            return;
+        }
+        Element id = ids.get(0);
+        String attribute = id.getAttribute("name");
+        String type = id.getAttribute("attribute-type").replace("java.lang.", "");
+        boolean number = type.isEmpty() || NUMBER_TYPES.contains(type);
+        if (strategy.equals("uuid") ? !type.isEmpty() && !type.equals("String") : !number) {
+            throw new DefinitionException(entity + "." + attribute + " is " + type + "; "
+                    + (strategy.equals("uuid") ? "a UUID key needs a String attribute on a character column of at "
+                    + "least 36 characters" : strategy + " generates numbers, so a " + type + " key is caller "
+                    + "input" + (type.equals("String") ? " or uuid" : "")));
+        }
+        String generator = entity + "Key";
+        Element gv = child(id, "generated-value");
+        gv.setAttribute("strategy", strategy.toUpperCase(Locale.ROOT));
+        insertInline(id, gv, BEFORE_GENERATED_VALUE);
+        int size = allocation == null ? 1 : allocation;
+        switch (strategy) {
+            case "sequence" -> {
+                gv.setAttribute("generator", generator);
+                Element g = child(id, "sequence-generator");
+                g.setAttribute("name", generator);
+                g.setAttribute("sequence-name", name);
+                g.setAttribute("allocation-size", String.valueOf(size));
+                insertInline(id, g, BEFORE_GENERATORS);
+                changes.add(entity + "." + attribute + " comes from sequence " + name + ", " + size + " key"
+                        + (size == 1 ? "" : "s") + " per value");
+            }
+            case "table" -> {
+                gv.setAttribute("generator", generator);
+                Element g = child(id, "table-generator");
+                Element t = first(e, "table");
+                String row = t == null || t.getAttribute("name").isEmpty() ? simple(e.getAttribute("class"))
+                        : t.getAttribute("name").replace("\"", "");
+                g.setAttribute("name", generator);
+                g.setAttribute("table", name);
+                g.setAttribute("pk-column-name", "SEQ_NAME");
+                g.setAttribute("value-column-name", "SEQ_COUNT");
+                g.setAttribute("pk-column-value", row);
+                g.setAttribute("allocation-size", String.valueOf(size));
+                insertInline(id, g, BEFORE_GENERATORS);
+                changes.add(entity + "." + attribute + " comes from table " + name + " row SEQ_NAME = '" + row
+                        + "', " + size + " key" + (size == 1 ? "" : "s") + " per update");
+            }
+            case "identity" -> changes.add(entity + "." + attribute + " is an identity: the database assigns it on "
+                    + "insert");
+            default -> changes.add(entity + "." + attribute + " is a UUID that EclipseLink makes on create");
+        }
+    }
+
+    private Element child(Element parent, String localName) {
+        Element c = doc.createElementNS(parent.getNamespaceURI(), localName);
+        if (parent.getPrefix() != null) {
+            c.setPrefix(parent.getPrefix());
+        }
+        return c;
+    }
+
+    private static List<Element> childElements(Element parent) {
+        List<Element> out = new ArrayList<>();
+        for (Node n = parent.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element el) {
+                out.add(el);
+            }
+        }
+        return out;
+    }
+
+    /** Inserts {@code node} after the last child named in {@code after}, with no added whitespace. */
+    private static void insertInline(Element parent, Element node, List<String> after) {
+        Element last = null;
+        for (Element el : childElements(parent)) {
+            if (after.contains(el.getLocalName())) {
+                last = el;
+            }
+        }
+        // insertBefore with a null reference appends
+        parent.insertBefore(node, last == null ? parent.getFirstChild() : last.getNextSibling());
+    }
+
     /** Makes an integer basic attribute the entity's optimistic lock version (spec 4.9). */
     public void setVersion(String entity, String attribute) {
         Element e = entity(entity);
