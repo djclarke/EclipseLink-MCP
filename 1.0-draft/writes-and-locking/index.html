@@ -1202,7 +1202,9 @@ can't quietly break. Beyond that:</p>
 </tr>
 </tbody>
 </table>
-<p>Keys and versions can never be set by a caller. Good patterns:</p>
+<p>Versions can never be set by a caller, and keys can't be changed. On create, a key the database or EclipseLink
+generates is left out, and any other key (a code, a composite key) is a required input. Which applies to each
+entity is its key generation: see <a href="../building-a-definition/#keys-on-create">keys on create</a>. Good patterns:</p>
 <ul>
 <li><strong>One <code>update_&lt;entity&gt;</code></strong> listing every attribute agents may change, all optional, so a call changes only what
   it passes.</li>
@@ -1346,6 +1348,10 @@ not retry blindly.</strong> The error tells it what to do, in words and with the
 never committed without its record.</p>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
+<li>Sequence tables with column names other than <code>SEQ_NAME</code> and <code>SEQ_COUNT</code>, and a check that a database sequence's
+  next value is above the existing keys (the check covers sequence tables only).</li>
+<li>Keys of the database's own UUID type (PostgreSQL <code>uuid</code>): the type contract maps character columns only, so a
+  UUID key must be a character column.</li>
 <li>A subset form of <code>--writes</code> (<code>--writes Order:update</code>).</li>
 <li>Timestamp or multi-column versions. Only integer versions are supported.</li>
 </ul>
