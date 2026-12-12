@@ -22,7 +22,7 @@ import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 
 /**
  * Admits at most {@code pool.max} tool calls to the database at once, so a call never waits inside EclipseLink's
- * connection pool, which waits without limit when every connection is in use (docs/server-definition.md 5.6).
+ * connection pool, which waits without limit when every connection is in use (design/server-definition.md 5.6).
  * A call that finds no free connection within {@code pool.waitSeconds} is refused, and the agent gets a clear
  * {@code BUSY} error instead of a call that hangs.
  *

@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 
 /**
- * Reads JDBC metadata for the tables a {@link TableSelection} selects, and only those (docs/server-definition.md
+ * Reads JDBC metadata for the tables a {@link TableSelection} selects, and only those (design/server-definition.md
  * 7.3). Table lookups go to the database by exact name or by a LIKE pattern derived from a glob; only regex
  * patterns list the table names of a schema. Columns, keys and foreign keys are read per selected table.
  */

@@ -26,7 +26,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.tools.Json;
 
 /**
- * The change table (docs/server-definition.md 2.10): one row per successful write call, inserted on the write's
+ * The change table (design/server-definition.md 2.10): one row per successful write call, inserted on the write's
  * own connection in the same local transaction, so a change is never committed without its record and a rolled
  * back change leaves none. Rows are only inserted, and {@code id} increases, so the table is also an outbox an
  * exporter can copy from after commit.

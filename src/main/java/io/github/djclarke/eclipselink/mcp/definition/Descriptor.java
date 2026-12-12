@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The deployment descriptor, {@code eclipselink-mcp.yaml}. See docs/server-definition.md section 2.1.
+ * The deployment descriptor, {@code eclipselink-mcp.yaml}. See design/server-definition.md section 2.1.
  */
 public record Descriptor(
         String apiVersion,
@@ -234,7 +234,7 @@ public record Descriptor(
     }
 
     /**
-     * Evidence of what agents did (docs/server-definition.md 2.10, 5.5).
+     * Evidence of what agents did (design/server-definition.md 2.10, 5.5).
      *
      * @param changes table for change records, {@code schema.table} or {@code table}, in the server's own database;
      *                null for none
@@ -266,7 +266,7 @@ public record Descriptor(
     }
 
     /**
-     * Where each call's tenant comes from, for a model with multitenant entities (docs/server-definition.md 2.9).
+     * Where each call's tenant comes from, for a model with multitenant entities (design/server-definition.md 2.9).
      *
      * @param tenant the one tenant of every call, for stdio and desktop bundles (usually {@code ${env:TENANT_ID}});
      *               a convenience, not a security boundary: whoever configures the process chooses it

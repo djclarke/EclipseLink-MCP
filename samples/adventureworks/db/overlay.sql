@@ -132,7 +132,7 @@ GRANT UPDATE ON person.emailaddress TO mcp_adventureworks;
 GRANT USAGE ON SEQUENCE sales.salesorderheader_salesorderid_seq, sales.salesorderdetail_salesorderdetailid_seq
     TO mcp_adventureworks;
 
--- Change records (docs/server-definition.md 2.10): one row per write call, inserted by the server in the same
+-- Change records (design/server-definition.md 2.10): one row per write call, inserted by the server in the same
 -- transaction as the change. The table belongs to the database owner, not the server's account, which may
 -- insert and read rows but never update or delete them, so an agent cannot alter the trail.
 CREATE SCHEMA IF NOT EXISTS audit;

@@ -5,7 +5,7 @@ Every entity in a server definition has a **kind**. The kind answers one questio
 - whether the server may **cache** the rows, or must read the database on every call;
 - whether agents may **change** the rows through write tools.
 
-This page is the user guide. The implementer's rules are in [server definition 2.8](server-definition.md#28-entity-kinds-reference-external-and-writable).
+This page is the user guide. The implementer's rules are in [server definition 2.8](../design/server-definition.md#28-entity-kinds-reference-external-and-writable).
 
 ## The three kinds
 

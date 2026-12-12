@@ -34,7 +34,7 @@ import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 import io.github.djclarke.eclipselink.mcp.model.ConnectionGate;
 
 /**
- * Metrics for one server definition through the OpenTelemetry API (docs/server-definition.md 5.5.1): tool calls,
+ * Metrics for one server definition through the OpenTelemetry API (design/server-definition.md 5.5.1): tool calls,
  * connection pool use, and database time per entity. Names follow OpenTelemetry's semantic conventions for MCP
  * servers and database client connection pools where they exist. Never records argument values or SQL.
  *

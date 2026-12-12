@@ -44,7 +44,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Row history in the Chinook music store with history turned on (enable-history.sh; docs/server-definition.md
+ * Row history in the Chinook music store with history turned on (enable-history.sh; design/server-definition.md
  * 2.10): EclipseLink's HistoryPolicy keeps every version of each row agents change in {@code audit.<table>_hist}, in
  * the same transaction as the change and its change record in {@code audit.mcp_change}. Each test writes its own fresh H2 copy as mcp_store.
  */

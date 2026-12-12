@@ -42,7 +42,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Connection pool settings and admission (docs/server-definition.md 2.1, 5.6): defaults per transport, startup
+ * Connection pool settings and admission (design/server-definition.md 2.1, 5.6): defaults per transport, startup
  * checks, a clear BUSY error when every connection stays in use, and no call ever waiting inside EclipseLink's
  * pool.
  */

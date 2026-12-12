@@ -168,7 +168,7 @@ public final class Mappings {
     }
 
     /**
-     * JSON Schema for one basic attribute's value, following the fixed type contract (docs/server-definition.md
+     * JSON Schema for one basic attribute's value, following the fixed type contract (design/server-definition.md
      * 4.2.1): exact decimals are strings (format {@code decimal}), floating point values are numbers, and dates
      * and times are ISO-8601 strings; values without a zone are {@code local-*} formats.
      */

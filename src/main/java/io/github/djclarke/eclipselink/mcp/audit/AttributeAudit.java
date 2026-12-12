@@ -22,7 +22,7 @@ import io.github.djclarke.eclipselink.mcp.query.Mappings;
 
 /**
  * How the audit treats an attribute's values, from its mapping property {@code mcp.audit} (set with
- * {@code edit audit}, docs/server-definition.md 7.5):
+ * {@code edit audit}, design/server-definition.md 7.5):
  * <ul>
  * <li>{@code values}: its values may be logged in audit lines and recorded, old and new, in change records;</li>
  * <li>{@code confidential}: its values are never logged or recorded, not even as a key;</li>

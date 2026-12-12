@@ -2,7 +2,7 @@
 
 A server definition is generated from your database, then shaped with you until agents get the data they need in
 a form they understand. This page covers the three commands that do that, `init`, `edit` and `call`, and the Claude
-skill that drives them with you. The precise rules are in [server definition section 7](server-definition.md#7-generating-a-starter-definition-init).
+skill that drives them with you. The precise rules are in [server definition section 7](../design/server-definition.md#7-generating-a-starter-definition-init).
 
 The loop is:
 
@@ -73,7 +73,7 @@ Nothing is scanned unless you select it. You can select tables in these ways:
 `--max-tables` (default 200) fails rather than generating a huge model.
 
 For more than a couple of flags, put the selection in a `selection.yaml` and pass `--selection`. The format is in
-[spec 7.2](server-definition.md#72-choosing-tables). It can also name a key for a view or keyless table (`keys:`),
+[spec 7.2](../design/server-definition.md#72-choosing-tables). It can also name a key for a view or keyless table (`keys:`),
 which `init` otherwise skips with a warning, and a version column with a nonstandard name (`versions:`). The
 generated definition keeps a copy, so you can regenerate it later.
 
@@ -175,4 +175,4 @@ limits:
 - Relative paths resolve against the definition folder.
 - Unknown keys fail validation, so a typo is caught at startup.
 - `tools`, `transport`, `logging`, `audit` and `monitoring` are covered on the pages for those features. The full
-  descriptor is in [spec 2.1](server-definition.md#21-deployment-descriptor-eclipselink-mcpyaml).
+  descriptor is in [spec 2.1](../design/server-definition.md#21-deployment-descriptor-eclipselink-mcpyaml).

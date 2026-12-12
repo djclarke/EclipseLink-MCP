@@ -43,7 +43,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 import io.modelcontextprotocol.spec.McpSchema;
 
 /**
- * Named write operations with optimistic locking (docs/server-definition.md 2.7, 4.9) on the order-desk sample,
+ * Named write operations with optimistic locking (design/server-definition.md 2.7, 4.9) on the order-desk sample,
  * each test against its own fresh copy of the sample database.
  */
 class WriteToolsTest {

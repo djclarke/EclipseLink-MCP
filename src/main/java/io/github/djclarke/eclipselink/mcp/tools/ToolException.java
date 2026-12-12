@@ -17,7 +17,7 @@ import java.util.Map;
 
 /**
  * A tool call failed in a way the agent can act on. Returned to the client as a tool result with
- * {@code isError: true}; see docs/server-definition.md section 4.2 for the codes.
+ * {@code isError: true}; see design/server-definition.md section 4.2 for the codes.
  */
 public class ToolException extends RuntimeException {
 

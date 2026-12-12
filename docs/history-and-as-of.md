@@ -2,7 +2,7 @@
 
 Row history keeps every version of a row that agents change, in a history table in the same database. With it,
 agents and auditors can see how a row changed over time (`entity_history`) and read data as it was at any moment
-(`asOf`). The precise rules are in [server definition 2.10](server-definition.md#210-change-history-and-change-records),
+(`asOf`). The precise rules are in [server definition 2.10](../design/server-definition.md#210-change-history-and-change-records),
 and the [Chinook sample](../samples/chinook/README.md) walks through turning it on.
 
 History is off until you turn it on for an entity. The design-time skill recommends it for every
@@ -89,7 +89,7 @@ History keeps every mapped attribute, including those marked `confidential` with
 [`edit audit`](audit.md#what-an-audit-line-may-show). History is evidence of what a row was, so whoever reads it
 (auditors, `entity_history`, `asOf` reads) is expected to apply the data protection policies that govern that data.
 `confidential` still keeps values out of audit lines and change records. See the decision,
-[S13b](decisions.md#s13b-row-history-keeps-every-attribute).
+[S13b](../design/decisions.md#s13b-row-history-keeps-every-attribute).
 
 ## Protecting the history
 

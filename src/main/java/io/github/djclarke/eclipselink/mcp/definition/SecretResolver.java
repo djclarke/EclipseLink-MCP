@@ -16,7 +16,7 @@ import java.nio.file.Path;
 
 /**
  * Resolves secret references such as {@code ${env:DB_PASSWORD}} or {@code ${file:/run/secrets/db-password}} in a
- * server definition (docs/server-definition.md 5.3). The runtime has {@code env} and {@code file} built in;
+ * server definition (design/server-definition.md 5.3). The runtime has {@code env} and {@code file} built in;
  * more (OS keychain, cloud secret managers) are plugins found with {@link java.util.ServiceLoader}, so the core
  * runtime stays free of any cloud SDK.
  *

@@ -38,7 +38,7 @@ import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import io.github.djclarke.eclipselink.mcp.tools.Json;
 
 /**
- * Validates JWT access tokens with Nimbus JOSE+JWT (docs/server-definition.md 5.4.2): the signature against the
+ * Validates JWT access tokens with Nimbus JOSE+JWT (design/server-definition.md 5.4.2): the signature against the
  * issuer's published keys (JWKS, cached and refreshed when the issuer rotates them), {@code exp} and {@code nbf}
  * with a small clock skew, {@code iss} equal to the configured issuer, and {@code aud} containing this server's
  * resource URL, so a token issued for another service is refused.

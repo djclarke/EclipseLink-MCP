@@ -35,7 +35,7 @@ import io.github.djclarke.eclipselink.mcp.tools.Json;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
-/** The fixed JSON contract for decimals, floating point and dates/times (docs/server-definition.md 4.2.1). */
+/** The fixed JSON contract for decimals, floating point and dates/times (design/server-definition.md 4.2.1). */
 class TypeContractTest {
 
     static ModelRuntime model;

@@ -145,7 +145,7 @@ kinds and multitenancy design is proposed ([S12](open-questions.md#s12-entity-ki
 no entity gets a tenancy question. If it is, the skill asks once how the database keeps tenants apart, since a
 database almost always uses one mechanism for all its tenant tables while some entities are shared by every tenant,
 and then asks per entity only whether it belongs to a tenant. Mixing mechanisms in one model still works, with a
-warning. Built in K3 ([multitenancy](multitenancy.md)).
+warning. Built in K3 ([multitenancy](../docs/multitenancy.md)).
 
 ## Scope
 

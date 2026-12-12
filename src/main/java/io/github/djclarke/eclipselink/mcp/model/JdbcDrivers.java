@@ -37,7 +37,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
 
 /**
- * JDBC drivers supplied by the deployment rather than bundled in the runtime (docs/server-definition.md 3.3).
+ * JDBC drivers supplied by the deployment rather than bundled in the runtime (design/server-definition.md 3.3).
  *
  * <p>Every JAR in the drivers directory is loaded through a child classloader. {@link DriverManager} only hands
  * out drivers visible to the caller's classloader, so each discovered driver is registered through a small

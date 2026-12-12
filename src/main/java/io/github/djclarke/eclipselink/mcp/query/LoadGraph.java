@@ -28,7 +28,7 @@ import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 
 /**
  * The relationships a set of attribute paths needs loaded, applied to a query as EclipseLink batch reading
- * (docs/server-definition.md 4.8). With {@link BatchFetchType#IN} each relationship level costs one extra SQL
+ * (design/server-definition.md 4.8). With {@link BatchFetchType#IN} each relationship level costs one extra SQL
  * statement for the whole page, whatever the page size, and it stays correct with paging (unlike JOIN batch
  * fetching, which repeats the root query without its row limits).
  *

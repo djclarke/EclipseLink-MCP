@@ -47,7 +47,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Per-entity multitenancy (docs/server-definition.md 2.9, roadmap K3) on a copy of the order desk sample: customers,
+ * Per-entity multitenancy (design/server-definition.md 2.9, roadmap K3) on a copy of the order desk sample: customers,
  * orders and lines belong to a tenant, products are shared. The tests prove that one tenant never sees, finds,
  * reports on or writes another tenant's rows, with a tenant column and with a schema per tenant, and that the
  * relationship and kind rules are enforced by {@code edit} and at startup.

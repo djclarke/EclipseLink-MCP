@@ -70,7 +70,7 @@ import io.github.djclarke.eclipselink.mcp.query.NamedQuery;
 import io.github.djclarke.eclipselink.mcp.query.NamedReport;
 
 /**
- * The read-only MCP tools generated for one server definition (docs/server-definition.md 4.3). Each tool is a
+ * The read-only MCP tools generated for one server definition (design/server-definition.md 4.3). Each tool is a
  * {@link Tool}: metadata plus a handler from arguments to structured content. The MCP wiring lives in
  * {@code McpServerFactory}; this class has no MCP SDK dependency so it can be tested directly.
  */

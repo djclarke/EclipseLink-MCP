@@ -57,7 +57,7 @@ import io.modelcontextprotocol.server.McpStatelessSyncServer;
 import io.modelcontextprotocol.server.transport.HttpServletStatelessServerTransport;
 
 /**
- * The streamable HTTP endpoint on embedded Eclipse Jetty (docs/server-definition.md 5.4): stateless MCP at
+ * The streamable HTTP endpoint on embedded Eclipse Jetty (design/server-definition.md 5.4): stateless MCP at
  * {@code /mcp}, an OAuth 2.1 resource server in front of it, protected resource metadata (RFC 9728) and health
  * endpoints.
  *

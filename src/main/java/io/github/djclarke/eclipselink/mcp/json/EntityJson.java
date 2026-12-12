@@ -39,7 +39,7 @@ import io.github.djclarke.eclipselink.mcp.query.Mappings;
 /**
  * Converts dynamic entities to JSON-ready maps using the model's mapping metadata (the default JSON binding).
  *
- * <p>Rules (docs/server-definition.md 4.3):
+ * <p>Rules (design/server-definition.md 4.3):
  * <ul>
  * <li>Without a selection: every basic attribute, plus each to-one relationship, nested while depth remains and
  * otherwise as a reference holding only the target's key. To-many relationships are left out unless selected.</li>
@@ -246,7 +246,7 @@ public final class EntityJson {
     }
 
     /**
-     * The JSON value of a basic attribute, by the fixed type contract (docs/server-definition.md 4.2.1): exact
+     * The JSON value of a basic attribute, by the fixed type contract (design/server-definition.md 4.2.1): exact
      * decimals as plain-notation strings, as stored; floating point as numbers (non-finite values as strings);
      * dates and times as ISO-8601 strings, seconds always shown, offsets kept for zoned types; binary as base64.
      */

@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What one successful write changed, for the audit line and the change table (docs/server-definition.md 2.10).
+ * What one successful write changed, for the audit line and the change table (design/server-definition.md 2.10).
  *
  * @param action {@code create}, {@code update} or {@code delete}
  * @param entity the root entity of the write

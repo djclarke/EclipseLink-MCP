@@ -39,7 +39,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 
 /**
- * Per-entity multitenancy (docs/server-definition.md 2.9). An entity with EclipseLink's {@code <multitenant>}
+ * Per-entity multitenancy (design/server-definition.md 2.9). An entity with EclipseLink's {@code <multitenant>}
  * mapping is a <em>tenant entity</em>: its rows belong to one tenant, and EclipseLink scopes every statement on it
  * to the tenant set on the call's EntityManager ({@value #TENANT_PROPERTY}). Every other entity is <em>shared</em>.
  *

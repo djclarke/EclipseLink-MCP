@@ -13,7 +13,7 @@ only parameters and paging, never the filter, the joins or the shape.
 | Built on | A JPA query with batch loading | An EclipseLink `ReportQuery` |
 
 One query or report goes in each file, so reviews and diffs stay small. The precise rules are in
-[server definition 2.4 and 2.5](server-definition.md#24-named-reports-reportsyaml).
+[server definition 2.4 and 2.5](../design/server-definition.md#24-named-reports-reportsyaml).
 
 ## Named queries
 
@@ -140,4 +140,4 @@ break one (renaming an attribute a report uses) is refused until you update the 
 - `asOf` on named queries and reports. They read current data only. Use `find_entity` or `query_entities` for
   [as-of reads](history-and-as-of.md).
 - A per-query JSON binding file to rename or flatten attributes (option B in
-  [spec 4.8](server-definition.md#48-loading-related-data-and-json-shapes)).
+  [spec 4.8](../design/server-definition.md#48-loading-related-data-and-json-shapes)).

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A named entity query from {@code queries/*.yaml} (docs/server-definition.md 2.5): a fixed filter over one root
+ * A named entity query from {@code queries/*.yaml} (design/server-definition.md 2.5): a fixed filter over one root
  * entity plus the object graph to load and return. The graph is both the load plan (batch fetched, no lazy
  * loading per row) and the JSON shape of each item.
  *

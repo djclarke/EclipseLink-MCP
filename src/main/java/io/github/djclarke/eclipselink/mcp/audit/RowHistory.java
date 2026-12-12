@@ -49,7 +49,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.write.Lock;
 
 /**
- * Row history (docs/server-definition.md 2.10): every version of each row of an entity, kept by EclipseLink's
+ * Row history (design/server-definition.md 2.10): every version of each row of an entity, kept by EclipseLink's
  * {@link HistoryPolicy} in a history table of the same database, written on the write's own connection in the same
  * local transaction as the change.
  *

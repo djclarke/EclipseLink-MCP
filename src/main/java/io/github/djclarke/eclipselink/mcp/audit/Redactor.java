@@ -25,7 +25,7 @@ import io.github.djclarke.eclipselink.mcp.query.AttributePath;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 
 /**
- * Masks the values in a tool call's arguments before they are logged (docs/server-definition.md 5.5). Every
+ * Masks the values in a tool call's arguments before they are logged (design/server-definition.md 5.5). Every
  * value is masked unless it belongs to an attribute whose values may be logged ({@link AttributeAudit}): one
  * marked {@code mcp.audit: values}, or a key. Names, paths, operators, paging and versions are kept, so an auditor
  * can see what was asked without seeing the data that was used to ask it.

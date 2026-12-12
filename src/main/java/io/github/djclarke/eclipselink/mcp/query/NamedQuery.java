@@ -34,7 +34,7 @@ import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 
 /**
- * A named entity query checked against the model at startup (docs/server-definition.md 2.5, 4.3). It runs as a
+ * A named entity query checked against the model at startup (design/server-definition.md 2.5, 4.3). It runs as a
  * read-only EclipseLink {@link ReadAllQuery} whose {@link LoadGraph} batch reads every relationship in the
  * query's graph, so a page costs one statement for the roots plus one per relationship level, never one per
  * row. Callers supply parameter values and paging only.

@@ -18,7 +18,7 @@ import java.util.Map;
 import io.github.djclarke.eclipselink.mcp.tools.Json;
 
 /**
- * Where audit records go (docs/server-definition.md 5.5). The default writes one JSON object per line to stderr,
+ * Where audit records go (design/server-definition.md 5.5). The default writes one JSON object per line to stderr,
  * which stdio leaves free and a container platform collects. Change records go to the database as well (2.10).
  */
 @FunctionalInterface

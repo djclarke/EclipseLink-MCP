@@ -66,7 +66,7 @@
             <artifactId>jackson-dataformat-yaml</artifactId>
             <version>${jackson.version}</version>
         </dependency>
-        <!-- Streamable HTTP transport (docs/server-definition.md 5.4): Eclipse Jetty, Servlet 6.1 -->
+        <!-- Streamable HTTP transport (design/server-definition.md 5.4): Eclipse Jetty, Servlet 6.1 -->
         <dependency>
             <groupId>org.eclipse.jetty.ee11</groupId>
             <artifactId>jetty-ee11-servlet</artifactId>
@@ -78,7 +78,7 @@
             <artifactId>nimbus-jose-jwt</artifactId>
             <version>${nimbus.version}</version>
         </dependency>
-        <!-- Metrics (docs/server-definition.md 5.5.1): API and SDK, Prometheus text for /metrics, OTLP export -->
+        <!-- Metrics (design/server-definition.md 5.5.1): API and SDK, Prometheus text for /metrics, OTLP export -->
         <dependency>
             <groupId>io.opentelemetry</groupId>
             <artifactId>opentelemetry-sdk</artifactId>
@@ -148,7 +148,7 @@
             <plugin>
                 <!--
                   Puts a JDBC driver that is NOT on any classpath into target/test-drivers, so the tests can
-                  prove drivers load from a drivers directory (docs/server-definition.md 3.3).
+                  prove drivers load from a drivers directory (design/server-definition.md 3.3).
                 -->
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-dependency-plugin</artifactId>

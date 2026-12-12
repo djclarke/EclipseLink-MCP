@@ -41,7 +41,7 @@ import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.Multitenancy;
 
 /**
- * Structural edits to a definition's ORM XML (docs/server-definition.md 7.5), so the design-time skill never
+ * Structural edits to a definition's ORM XML (design/server-definition.md 7.5), so the design-time skill never
  * edits mappings as text. Each operation checks its preconditions and keeps the mapping consistent: renaming an
  * owning relationship updates the inverse's {@code mapped-by}, removing an entity turns references to it into
  * foreign key attributes. Comments and layout outside the edited elements are kept.

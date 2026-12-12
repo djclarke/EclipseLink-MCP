@@ -41,7 +41,7 @@ import io.modelcontextprotocol.spec.McpServerTransportProvider;
 
 /**
  * Wires a server definition's model and tools into an MCP Java SDK server: server info, generated
- * instructions, tools and resources (docs/server-definition.md section 4).
+ * instructions, tools and resources (design/server-definition.md section 4).
  */
 public final class McpServerFactory {
 

@@ -38,7 +38,7 @@ import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Named queries and load graphs (docs/server-definition.md 2.5, 4.8): the graph decides both what is loaded
+ * Named queries and load graphs (design/server-definition.md 2.5, 4.8): the graph decides both what is loaded
  * and the JSON returned, and a page costs a fixed number of SQL statements whatever its size.
  */
 class GraphLoadingTest {

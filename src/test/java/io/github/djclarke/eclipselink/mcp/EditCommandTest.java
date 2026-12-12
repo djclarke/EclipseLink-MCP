@@ -36,7 +36,7 @@ import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Validated model edits and tool previews (docs/server-definition.md 7.5) on a definition generated from the
+ * Validated model edits and tool previews (design/server-definition.md 7.5) on a definition generated from the
  * sample database: the simplification steps the design-time skill takes after {@code init}.
  */
 class EditCommandTest {

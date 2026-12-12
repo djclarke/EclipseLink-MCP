@@ -9,7 +9,7 @@ Most databases are not multitenant. If yours is not, you can skip this page: eve
 set nothing.
 
 This page is the user guide. The precise rules are in
-[server definition 2.9](server-definition.md#29-multitenancy) and requirements FR-58 to FR-61. EclipseLink MCP uses
+[server definition 2.9](../design/server-definition.md#29-multitenancy) and requirements FR-58 to FR-61. EclipseLink MCP uses
 EclipseLink's own multitenancy support, so the [EclipseLink documentation](#eclipselink-documentation) at the end of
 this page describes the same mappings in more depth.
 
@@ -86,7 +86,7 @@ own connection ([connections](connections-and-monitoring.md)). The model is not 
 Oracle Database can also keep tenants apart with a Virtual Private Database (VPD) policy: the database itself adds the
 tenant condition to every statement, so even SQL that does not come through EclipseLink sees only one tenant's rows.
 EclipseLink supports it, and EclipseLink MCP can, but it has not been built yet: the first releases support only
-features that work on every database. It is on the [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29)
+features that work on every database. It is on the [roadmap](../design/roadmap.md#oracle-specific-features-spec-server-definition-29)
 (O1) with the other Oracle-specific features. If you need it, [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) saying so; requests decide which
 comes first. A model that already has a VPD mapping is refused at startup, with a message, rather than half-supported.
 
@@ -134,7 +134,7 @@ tenant. Each user, or each tenant's configuration, sets `TENANT_ID` before the s
     never see another tenant's data needs a database account that cannot read it.
 
 Reading the tenant from each caller's OAuth token (`tenancy: { claim: tenant_id }`), so that one hosted server serves
-many tenants safely, is planned ([roadmap](roadmap.md) K4) and not built yet. The server refuses `claim` until then.
+many tenants safely, is planned ([roadmap](../design/roadmap.md) K4) and not built yet. The server refuses `claim` until then.
 
 The server refuses to start if a model has tenant entities and no `tenancy`, or sets `tenancy` with no tenant
 entities. `edit` only warns, so you can make the entities multitenant first and add `tenancy` next, but it is easier
@@ -197,7 +197,7 @@ never sees, finds, reports on or writes another tenant's rows.
 
 ## Not supported yet
 
-- **The tenant from each caller's token** (`tenancy.claim`), for hosted HTTP servers ([roadmap](roadmap.md) K4).
+- **The tenant from each caller's token** (`tenancy.claim`), for hosted HTTP servers ([roadmap](../design/roadmap.md) K4).
 - **Row history on tenant entities** ([history](history-and-as-of.md)): `edit` and startup refuse the combination.
 - **A tenant column that is part of the primary key or of a relationship's join columns.**
 - **Integer tenant columns:** the tenant is passed as a string.

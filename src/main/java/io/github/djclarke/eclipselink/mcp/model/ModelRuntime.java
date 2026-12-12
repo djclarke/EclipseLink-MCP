@@ -265,7 +265,7 @@ public final class ModelRuntime implements AutoCloseable {
 
     /**
      * An EntityManager whose every statement on a tenant entity is scoped to {@code tenant} by EclipseLink
-     * (docs/server-definition.md 2.9). The tenant is set when the EntityManager is created, as a table per tenant
+     * (design/server-definition.md 2.9). The tenant is set when the EntityManager is created, as a table per tenant
      * needs, and never changes for its life.
      *
      * @param tenant the call's tenant, or null in a model without tenant entities
