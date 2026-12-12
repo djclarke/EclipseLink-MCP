@@ -113,6 +113,25 @@ Versions travel in the JSON, so the server keeps no session between calls:
   "locked": { "entity": "Order", "id": 1002, "version": 3 } }
 ```
 
+### Every call is all or nothing
+
+One write call is one EclipseLink unit of work and one local database transaction, on one connection. Everything
+the call changes is in it:
+
+- the root row and any `items` children (`create_order` writes the order and all of its lines),
+- the parent's version increment and `recompute` totals, for a child locked through its parent (`add_order_line`),
+- [row history](history-and-as-of.md) rows and the [change record](audit.md#change-records), when they are on.
+
+The rows are flushed so the database checks every constraint and version, the change record is inserted on the same
+connection, and only then is the transaction committed. If anything fails on the way (a line the database refuses,
+another writer's change caught when the parent is written, a history or change record insert), the whole
+transaction rolls back and the call reports the error: no order without its lines, no line without its order's
+version increment, no change without its history. There are no distributed (XA) transactions, so history and change
+records must be in the same database as the data.
+
+The [audit line](audit.md#audit-lines) is the exception: it records every call, refused ones included, so it is
+written to stderr after the transaction ends, outside it.
+
 ## When a write conflicts
 
 A `CONFLICT` means someone else changed the row since the agent read it. **Nothing was changed, and the agent must
