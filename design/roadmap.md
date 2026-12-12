@@ -1,6 +1,6 @@
 # Roadmap: tracked future work
 
-Items agreed for later milestones, so they are not lost. Each one links to the spec section that describes it. When an item is scheduled, open a GitHub issue for it and link the issue here.
+Items agreed for later milestones, so they are not lost. Each one links to the spec section that describes it. When an item is scheduled (milestone *Next*), open a GitHub issue for it and link the issue here. *Later* and *On request* items stay here until they are scheduled.
 
 ## Credentials (spec: [server-definition 5.3](server-definition.md#53-secrets-and-credentials))
 
@@ -17,7 +17,7 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | C7 | `vault` resolver: HashiCorp Vault | Cloud packaging | Kubernetes or AppRole authentication. |
 | C8 | Token-based database login: RDS IAM, Azure AD (Azure SQL, PostgreSQL), Cloud SQL IAM | Cloud packaging | A token provider hook that fetches a fresh token as connections are opened. Also enables rotation without a restart. |
 | C9 | Oracle Wallet | Docs | The driver reads a wallet from the JDBC URL (`TNS_ADMIN`). Document it, and add a sample. |
-| C10 | Warn at startup when a `file` secret can be read by other users | Next | POSIX permissions check. |
+| C10 | Warn at startup when a `file` secret can be read by other users ([#73](https://github.com/djclarke/eclipselink-mcp/issues/73)) | Next | POSIX permissions check. |
 
 ## Packaging (spec: [server-definition 3.5](server-definition.md#35-building-packages-package))
 
@@ -30,8 +30,8 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | P5 | `package --as image` on an `eclipse-temurin` base image | HTTP milestone | **Done** (2026-12-12): build context plus `docker build` per Linux target, HTTP with OAuth on Eclipse Jetty (5.4). |
 | P6 | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
 | P7 | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
-| P8 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying EclipseLink MCP needs no clone or Maven build | Next | Proposed (2026-12-12). Today every path starts from a clone ([Getting started](../docs/getting-started.md)). |
-| P9 | Ship the design-time skill as an installable Claude Code plugin that fetches the released runtime JAR | Next, after P8 | Proposed (2026-12-12). Today Claude Code finds the skill through the clone's `.claude/skills/`. |
+| P8 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying EclipseLink MCP needs no clone or Maven build ([#74](https://github.com/djclarke/eclipselink-mcp/issues/74)) | Next | Proposed (2026-12-12). Today every path starts from a clone ([Getting started](../docs/getting-started.md)). |
+| P9 | Ship the design-time skill as an installable Claude Code plugin that fetches the released runtime JAR ([#77](https://github.com/djclarke/eclipselink-mcp/issues/77)) | Next, after P8 | Proposed (2026-12-12). Today Claude Code finds the skill through the clone's `.claude/skills/`. |
 
 ## HTTP and OAuth (spec: [server-definition 5.4](server-definition.md#54-http-endpoint-and-oauth))
 
@@ -63,7 +63,7 @@ Phases in order; sizes are rough working days.
 | # | Item | Milestone | Notes |
 |---|---|---|---|
 | L1 | Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes | Done (2026-12-10) | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
-| L2 | AdventureWorks or Chinook: one write on a version-less table using it | Next | Pick a table with no version column. The retrieval agent sample's `update_customer` already uses it (2026-12-10). |
+| L2 | AdventureWorks or Chinook: one write on a version-less table using it ([#75](https://github.com/djclarke/eclipselink-mcp/issues/75)) | Next | Pick a table with no version column. The retrieval agent sample's `update_customer` already uses it (2026-12-10). |
 
 ## Change history and evidence (spec: [server-definition 2.10](server-definition.md#210-change-history-and-change-records))
 
@@ -90,7 +90,7 @@ Phases in order; sizes are rough working days.
 | S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
 | S5 | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
 | S6 | AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write` | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
-| S7 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/eclipselink-mcp/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Still to do: record traces from real runs in the README; optionally the same over streamable HTTP, for both the LangChain4j agent and Theia (whose remote MCP settings take a URL and a token or OAuth), as listed in the [connectivity guide](../docs/connecting-clients.md). |
+| S7 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/eclipselink-mcp/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Still to do ([#68](https://github.com/djclarke/eclipselink-mcp/issues/68)): record traces from real runs in the README, check the Theia setup in real Theia, refresh the walkthrough for writes; optionally the same over streamable HTTP, for both the LangChain4j agent and Theia (whose remote MCP settings take a URL and a token or OAuth), as listed in the [connectivity guide](../docs/connecting-clients.md). |
 
 ## Connection pool and monitoring (spec: [server-definition 5.5.1, 5.6](server-definition.md#56-scaling-and-availability))
 
@@ -102,7 +102,7 @@ For HTTP deployments, where one pool and one database account serve every caller
 | M2 | OpenTelemetry metrics: tool call duration and errors per tool, pool gauges, wait time, `BUSY` count; Prometheus endpoint on its own port, or OTLP over HTTP | **Done** (2026-12-10) | [S15](decisions.md#s15-performance-monitoring). `MetricsTest`, including a fake OTLP collector. Off by default. |
 | M3 | EclipseLink `SessionProfiler` adapter: database time per entity and query kind, slow queries logged and counted without SQL | **Done** (2026-12-10) | `QueryProfiler`. |
 | M4 | External `DataSource` (HikariCP or JNDI) for idle timeout, max lifetime and test on borrow | Later | Admission stays in front of it. |
-| M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file | Next | Record results in the sample's README. |
+| M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file ([#76](https://github.com/djclarke/eclipselink-mcp/issues/76)) | Next | Record results in the sample's README. |
 | M6 | OTLP traces per tool call, with the audit `requestId` | Later | |
 
 ## Keys and sequencing (spec: [server-definition 4.3](server-definition.md#43-tools))
