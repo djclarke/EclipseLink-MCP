@@ -25,7 +25,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.query.Mappings;
 
 /**
- * How an entity is optimistically locked (docs/server-definition.md 4.9): by its own version attribute, through
+ * How an entity is optimistically locked (design/server-definition.md 4.9): by its own version attribute, through
  * an owning to-one relationship to an entity that has one (descriptor property {@code mcp.lock-through}), or by
  * the values of the attributes a write changes (EclipseLink's {@code <optimistic-locking type="CHANGED_COLUMNS"/>}).
  *

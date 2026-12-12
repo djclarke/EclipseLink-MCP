@@ -48,7 +48,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Audit records (docs/server-definition.md 5.5) and change records (2.10) on a copy of the order-desk sample:
+ * Audit records (design/server-definition.md 5.5) and change records (2.10) on a copy of the order-desk sample:
  * Order.status is marked {@code audit: values}, Customer.email {@code confidential}, and change records go to
  * AUDIT_CHANGE in the same database.
  */

@@ -3,7 +3,7 @@
 Over stdio, each user runs their own copy of the server. Over HTTP, you deploy one server and colleagues add it to
 Claude (web, desktop or mobile) as a custom connector, signing in through your organization's identity provider.
 Nothing is installed on their machines. The precise rules are in
-[server definition 5.4](server-definition.md#54-http-endpoint-and-oauth).
+[server definition 5.4](../design/server-definition.md#54-http-endpoint-and-oauth).
 
 The quickest way to see it working is the [AdventureWorks HTTP sample](../samples/adventureworks/http/README.md):
 one `docker compose up` starts the server, PostgreSQL and Keycloak with a ready-made realm and two test users.

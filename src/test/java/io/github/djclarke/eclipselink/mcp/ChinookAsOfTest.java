@@ -36,7 +36,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * As-of reads (docs/server-definition.md 4.3, roadmap E5): {@code find_entity} and {@code query_entities} with
+ * As-of reads (design/server-definition.md 4.3, roadmap E5): {@code find_entity} and {@code query_entities} with
  * {@code asOf} read the versions current at that time from row history, on the Chinook music store with history
  * turned on (enable-history.sh), where every entity agents change keeps history and Employee, Genre and MediaType
  * keep none.

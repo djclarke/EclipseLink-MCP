@@ -2,7 +2,7 @@
 
 Every server offers the same read tools over its model. Agents use them to learn the model, look up a row, and
 search with filters. This page shows what each tool takes and returns, and the conventions all tools share. The
-precise contract is in [server definition 4.2 and 4.3](server-definition.md#4-mcp-surface).
+precise contract is in [server definition 4.2 and 4.3](../design/server-definition.md#4-mcp-surface).
 
 Reads are always on. They return only what the model maps and what the server's database account can read.
 
@@ -104,7 +104,7 @@ Every server uses one fixed format for values. There are no options to change it
   the database means by it, and `describe_entity` says so.
 - An input in another format, such as `"23/11/2026"`, is refused with an example of the right one.
 
-The full table is in [spec 4.2.1](server-definition.md#421-numbers-dates-and-times).
+The full table is in [spec 4.2.1](../design/server-definition.md#421-numbers-dates-and-times).
 
 ## Errors
 

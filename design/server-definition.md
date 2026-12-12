@@ -302,7 +302,7 @@ Rules, checked by `edit` and at startup (6):
 
 ### 2.9 Multitenancy
 
-*Built 2026-12-12 (roadmap K3), except `claim` (K4).* The user guide is [Multitenancy](multitenancy.md).
+*Built 2026-12-12 (roadmap K3), except `claim` (K4).* The user guide is [Multitenancy](../docs/multitenancy.md).
 
 A model can mix **multitenant** entities, whose rows belong to one tenant, with **shared** entities that every tenant sees. Multitenancy is set per entity with EclipseLink's `<multitenant>` mapping, written by `edit multitenant` (7.5). Any entity without it is shared. Agents never see a tenant: the tenant column is not an attribute, does not appear in JSON, JSON Schema or `describe_entity`, and is not a write input.
 

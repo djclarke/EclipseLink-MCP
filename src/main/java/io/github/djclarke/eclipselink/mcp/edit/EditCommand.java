@@ -32,7 +32,7 @@ import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * {@code eclipselink-mcp edit}: one validated change to a definition's model (docs/server-definition.md 7.5).
+ * {@code eclipselink-mcp edit}: one validated change to a definition's model (design/server-definition.md 7.5).
  * The change is applied, then the whole definition is loaded and started against the database, reports and
  * queries included. If that fails, every file is restored and the error is reported, so the definition is
  * never left broken.

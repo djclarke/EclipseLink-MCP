@@ -36,7 +36,7 @@ import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 
 /**
- * The {@code entity_history} read tool (docs/server-definition.md 4.3): every version of one row from the entity's
+ * The {@code entity_history} read tool (design/server-definition.md 4.3): every version of one row from the entity's
  * row history table, oldest first, each with when it became current ({@code rowStart}) and when it was replaced or
  * deleted ({@code rowEnd}, null for the current version). Items have the shape {@code find_entity} returns at depth
  * 0, by the same type contract.

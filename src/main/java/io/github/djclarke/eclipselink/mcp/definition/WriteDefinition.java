@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A named write operation from {@code writes/*.yaml} (docs/server-definition.md 2.7): one create, update or
+ * A named write operation from {@code writes/*.yaml} (design/server-definition.md 2.7): one create, update or
  * delete of one root entity, with the attributes the caller may set, values the server sets, and a condition
  * the row must meet. Exposed as a tool only when the descriptor's {@code tools.writes} allows its action on its root.
  *

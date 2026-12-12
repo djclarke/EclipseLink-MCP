@@ -1,7 +1,7 @@
 # Connections, pool and monitoring
 
 This page covers how a server reaches its database (drivers and credentials), how it shares connections between
-calls, and how to watch it run. The precise rules are in [server definition 3.3, 5.3, 5.5 and 5.6](server-definition.md#5-hosting).
+calls, and how to watch it run. The precise rules are in [server definition 3.3, 5.3, 5.5 and 5.6](../design/server-definition.md#5-hosting).
 
 ## JDBC drivers
 
@@ -51,7 +51,7 @@ change the YAML's structure.
 
 On a desktop, prefer `${file:...}` with a file only you can read over putting the password in the MCP client's
 `env` block, which stores it in plain text. OS keychains and cloud secret managers are planned as plugins (see the
-[roadmap](roadmap.md)).
+[roadmap](../design/roadmap.md)).
 
 Use an account with only the grants the server needs: read-only for a read-only server, and only the tables and
 actions its write operations change otherwise. Any caller can read whatever this account can read.

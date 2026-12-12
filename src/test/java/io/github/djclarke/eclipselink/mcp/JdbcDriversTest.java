@@ -42,7 +42,7 @@ import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Drivers from a drivers directory (docs/server-definition.md 3.3). HSQLDB is used because it is not on the
+ * Drivers from a drivers directory (design/server-definition.md 3.3). HSQLDB is used because it is not on the
  * test classpath: Maven copies its JAR to {@code target/test-drivers} only.
  */
 class JdbcDriversTest {

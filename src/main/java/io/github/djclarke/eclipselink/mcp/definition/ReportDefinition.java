@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A named report, one file in {@code reports/}. See docs/server-definition.md section 2.4.
+ * A named report, one file in {@code reports/}. See design/server-definition.md section 2.4.
  *
  * @param filter filter tree in the shared filter grammar; leaves may use {@code param} instead of {@code value}
  */

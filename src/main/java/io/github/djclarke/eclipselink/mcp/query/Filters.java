@@ -25,7 +25,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 
 /**
  * The structured filter grammar shared by {@code query_entities} and named reports
- * (docs/server-definition.md section 4.3):
+ * (design/server-definition.md section 4.3):
  *
  * <pre>
  * node := { "and": [node...] } | { "or": [node...] } | { "not": node } | leaf

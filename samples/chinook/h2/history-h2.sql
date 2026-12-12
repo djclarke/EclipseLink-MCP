@@ -14,7 +14,7 @@
 -- after chinook-mcp-h2.sql. H2 has no column grants and no PL/pgSQL, so mcp_store can update whole history tables
 -- here (the server warns at startup), and nothing stops it changing a closed history row.
 
--- Evidence of every change agents make (docs/server-definition.md 2.10), in an audit schema of this database, written
+-- Evidence of every change agents make (design/server-definition.md 2.10), in an audit schema of this database, written
 -- by the server in the same transaction as the change:
 --   * row history: every version of each row of the tables agents change, kept by EclipseLink's HistoryPolicy.
 --     Each history table has the mapped columns (CREATE TABLE ... AS SELECT copies their types), row_start and

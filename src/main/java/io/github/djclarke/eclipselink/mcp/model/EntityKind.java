@@ -32,7 +32,7 @@ import org.eclipse.persistence.sessions.SessionCustomizer;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 
 /**
- * An entity's kind (docs/server-definition.md 2.8): who changes its rows, and so how the runtime may cache it.
+ * An entity's kind (design/server-definition.md 2.8): who changes its rows, and so how the runtime may cache it.
  *
  * <ul>
  * <li>{@link #REFERENCE}: nobody while the server runs (countries, categories). Read only, in the shared cache,

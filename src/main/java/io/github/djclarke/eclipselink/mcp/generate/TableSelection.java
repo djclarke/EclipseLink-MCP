@@ -27,7 +27,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 
 /**
- * Which tables a generated definition covers (docs/server-definition.md 7.2). Nothing is scanned wholesale:
+ * Which tables a generated definition covers (design/server-definition.md 7.2). Nothing is scanned wholesale:
  * the selection must name tables or patterns, and metadata is read only for what it selects.
  *
  * <pre>

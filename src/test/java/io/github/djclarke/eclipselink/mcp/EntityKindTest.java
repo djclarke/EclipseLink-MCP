@@ -39,7 +39,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Entity kinds (docs/server-definition.md 2.8, roadmap K1 and K2) on a copy of the order desk: what each kind does to
+ * Entity kinds (design/server-definition.md 2.8, roadmap K1 and K2) on a copy of the order desk: what each kind does to
  * EclipseLink's settings and to reads, and the startup rules.
  */
 class EntityKindTest {

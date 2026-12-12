@@ -31,7 +31,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * EclipseLink's profiling hook (docs/server-definition.md 5.5.1): times every query the session runs, by entity and
+ * EclipseLink's profiling hook (design/server-definition.md 5.5.1): times every query the session runs, by entity and
  * kind, and logs and counts slow ones. The numbers are EclipseLink's own, so a query answered from the cache is
  * timed as such. Never records SQL or parameter values.
  *

@@ -54,7 +54,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException.Code;
 
 /**
- * A named write operation checked against the model at startup (docs/server-definition.md 2.7, 4.3, 4.9). Each
+ * A named write operation checked against the model at startup (design/server-definition.md 2.7, 4.3, 4.9). Each
  * call is one transaction that changes one root entity, checks the caller's version against the entity's lock,
  * checks the operation's condition, and increments the version, so concurrent writers cannot overwrite each
  * other's changes. The server keeps no state between calls: versions travel in the JSON.

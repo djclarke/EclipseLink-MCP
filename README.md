@@ -32,10 +32,12 @@ compatibility guarantees yet. Feedback and experiments are welcome.
 Current state, a POC: a working MCP server over stdio, read-only by default, with opt-in named write operations that use optimistic locking. See:
 
 - the **[user guide](docs/README.md)** for how to build, run and use a server: getting started, building a definition, reading data, named queries and reports, [entity kinds](docs/entity-kinds.md), writes and optimistic locking, row history and as-of reads, audit, remote HTTP with OAuth, and connections and monitoring. It is also published, per version, at <https://djclarke.github.io/EclipseLink-MCP/>
-- [docs/requirements.md](docs/requirements.md) for goals, scope and functional/security requirements
-- [docs/server-definition.md](docs/server-definition.md) for the server definition: packaging, hosting and the full MCP surface (tools, resources, prompts)
-- [docs/decisions.md](docs/decisions.md) for design decisions made, with dates and reasons
-- [docs/open-questions.md](docs/open-questions.md) for questions still open
+- the **[design folder](design/README.md)** for the specs and planning behind it:
+  - [design/requirements.md](design/requirements.md) for goals, scope and functional/security requirements
+  - [design/server-definition.md](design/server-definition.md) for the server definition: packaging, hosting and the full MCP surface (tools, resources, prompts)
+  - [design/decisions.md](design/decisions.md) for design decisions made, with dates and reasons
+  - [design/open-questions.md](design/open-questions.md) for questions still open
+  - [design/roadmap.md](design/roadmap.md) for planned work
 
 ## Quick start
 
@@ -89,7 +91,7 @@ Use the full path of the JAR that `mvn package` built (`target/eclipselink-mcp-s
 
 ### JDBC drivers
 
-Only the H2 driver is bundled in the runtime JAR. For any other database, put its driver JAR in a `drivers/` folder inside the server definition, point `connection.drivers` in the descriptor at a directory, or pass `--drivers <dir>` on the command line (it wins over both). See [server definition 3.3](docs/server-definition.md#33-jdbc-drivers).
+Only the H2 driver is bundled in the runtime JAR. For any other database, put its driver JAR in a `drivers/` folder inside the server definition, point `connection.drivers` in the descriptor at a directory, or pass `--drivers <dir>` on the command line (it wins over both). See [server definition 3.3](design/server-definition.md#33-jdbc-drivers).
 
 ```sh
 java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar --definition ./hr-db --drivers ~/jdbc/postgresql
@@ -97,7 +99,7 @@ java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar --definition ./hr-db 
 
 ### Credentials
 
-The definition never holds a password. It refers to one: `${env:SALES_DB_PASSWORD}`, or `${file:/run/secrets/sales-db-password}` for a mounted secret. A literal password fails validation. Other sources, such as an OS keychain or a cloud secret manager, are planned as optional resolver plugins. See [spec 5.3](docs/server-definition.md#53-secrets-and-credentials) and the [roadmap](docs/roadmap.md).
+The definition never holds a password. It refers to one: `${env:SALES_DB_PASSWORD}`, or `${file:/run/secrets/sales-db-password}` for a mounted secret. A literal password fails validation. Other sources, such as an OS keychain or a cloud secret manager, are planned as optional resolver plugins. See [spec 5.3](design/server-definition.md#53-secrets-and-credentials) and the [roadmap](design/roadmap.md).
 
 ### Generate a definition from a database
 
@@ -109,7 +111,7 @@ DB_PW=reader java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar init \
   --table ORDERS --follow-fks 1 --fk-direction both --out /tmp/sales-gen
 ```
 
-It never scans a whole database unless asked (`--include '*'`). Tables come from names, glob or regex patterns, schemas, table types and foreign key expansion, on the command line or in a `selection.yaml`. See [spec section 7](docs/server-definition.md#7-generating-a-starter-definition-init).
+It never scans a whole database unless asked (`--include '*'`). Tables come from names, glob or regex patterns, schemas, table types and foreign key expansion, on the command line or in a `selection.yaml`. See [spec section 7](design/server-definition.md#7-generating-a-starter-definition-init).
 
 ### Refine it, with or without the skill
 
@@ -129,14 +131,14 @@ The Claude skill [`skills/configure-server-from-schema`](skills/configure-server
 The sample definition ([samples/sales-db](samples/sales-db)) is a descriptor, an ORM XML of dynamic entities, two named reports and one named query. From that the server exposes:
 
 - tools `list_entities`, `describe_entity`, `find_entity`, `query_entities` (structured filters, select paths, sorting, paging, optional count), and `report_sales_by_region` and `report_open_orders_by_customer` (EclipseLink `ReportQuery`, parameters and paging only), and `query_order_details` (orders with their customer and lines, loaded and shaped by the query's `graph`);
-- related data loaded by IN batch reads, one statement per relationship level per page, and to-one references read from foreign keys with no lazy loads ([spec 4.8](docs/server-definition.md#48-loading-related-data-and-json-shapes));
+- related data loaded by IN batch reads, one statement per relationship level per page, and to-one references read from foreign keys with no lazy loads ([spec 4.8](design/server-definition.md#48-loading-related-data-and-json-shapes));
 - resources `eclipselink://model`, `eclipselink://entity/{name}`, `eclipselink://report/{name}` and `eclipselink://query/{name}`;
 - generated server instructions, read-only and destructive tool annotations, agent-facing error codes and an audit log line per call (stderr);
-- a bounded connection pool (`connection.pool`) that answers `BUSY` rather than hanging when every connection is in use, and optional OpenTelemetry metrics (`monitoring`: Prometheus or OTLP) for tool latency and errors, pool use and database time ([spec 5.5.1, 5.6](docs/server-definition.md#551-performance-monitoring-built-2026-12-10)).
+- a bounded connection pool (`connection.pool`) that answers `BUSY` rather than hanging when every connection is in use, and optional OpenTelemetry metrics (`monitoring`: Prometheus or OTLP) for tool latency and errors, pool use and database time ([spec 5.5.1, 5.6](design/server-definition.md#551-performance-monitoring-built-2026-12-10)).
 
 ### Not in the POC yet
 
-Compared with [the spec](docs/server-definition.md): JSON is produced from the EclipseLink mappings directly, with the default shape, not yet through MOXy bindings (so `model.bindings` overrides are rejected); no prompts or completions; no `model.schema`; paging cursors are offsets; the HTTP transport has OAuth (JWT access tokens) but no TLS of its own, rate limits or dynamic client registration in the sample realm yet; only the first design-time skill (the sample ORM XML is hand-written; `init` generates a starter one).
+Compared with [the spec](design/server-definition.md): JSON is produced from the EclipseLink mappings directly, with the default shape, not yet through MOXy bindings (so `model.bindings` overrides are rejected); no prompts or completions; no `model.schema`; paging cursors are offsets; the HTTP transport has OAuth (JWT access tokens) but no TLS of its own, rate limits or dynamic client registration in the sample realm yet; only the first design-time skill (the sample ORM XML is hand-written; `init` generates a starter one).
 
 ## Stack
 

@@ -45,10 +45,13 @@ and a Dockerfile that builds that material into an image copies the notice into 
 
 ### Where docs live
 
-- **`docs/` in this repository is the source of truth** for everything tied to the code: the user guide
-  ([`docs/README.md`](docs/README.md) and the pages it lists) and the implementer's specs (`server-definition.md`,
-  `requirements.md`, `decisions.md`, `open-questions.md`, `roadmap.md`). Docs are versioned with the code, so the
-  skill, error messages and other docs can link to stable paths.
+- **`docs/` holds the user guide only** ([`docs/README.md`](docs/README.md) and the pages it lists), the source
+  of the published site.
+- **`design/` holds the specs and planning** ([`design/README.md`](design/README.md)): `server-definition.md`,
+  `requirements.md`, `decisions.md`, `open-questions.md` and `roadmap.md`. It is not published as site pages; the
+  guide links to it on GitHub. Settled decisions go in `decisions.md` with their date and reason, and only
+  unsettled items stay in `open-questions.md`.
+- Both are versioned with the code, so the skill, error messages and other docs can link to stable paths.
 - **The GitHub wiki** holds only short overviews and material not tied to a release, such as the compliance and
   EclipseLink 6 feature pages.
 - **Sample READMEs** stay with their samples. The guide links to them for worked examples.
@@ -58,11 +61,12 @@ and a Dockerfile that builds that material into an image copies the notice into 
 - A PR that adds or changes a user-visible feature updates the user guide page that covers it, in the same PR. A
   new feature with no page gets one, added to `docs/README.md` and to `nav` in `mkdocs.yml`.
 - The guide documents only what is built. Anything specified but not built goes under the page's "Not built yet",
-  or stays in `server-definition.md`, `open-questions.md` and the roadmap.
+  or stays in `design/` (`server-definition.md`, `open-questions.md` and the roadmap).
 - Keep the incubator wording ("independent, not an official Eclipse Foundation or EclipseLink project") where a page
   introduces the project.
 - Markdown links within `docs/` are relative (`writes-and-locking.md#choosing-a-lock`). Links to other files in the
-  repository are relative too (`../samples/chinook/README.md`), and the site turns them into GitHub links at the
+  repository, including `design/`, are relative too (`../samples/chinook/README.md`,
+  `../design/server-definition.md#49-optimistic-locking`), and the site turns them into GitHub links at the
   published version.
 - Check the site builds before you push. Pull requests that touch the docs run the same check, which fails on a
   broken link or anchor:

@@ -36,7 +36,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
  * {@code eclipselink-mcp init}: generates a starter server definition from selected tables
- * (docs/server-definition.md 7). The password is read from an environment variable, never from an argument,
+ * (design/server-definition.md 7). The password is read from an environment variable, never from an argument,
  * so it does not show in process listings or shell history.
  */
 public final class InitCommand {

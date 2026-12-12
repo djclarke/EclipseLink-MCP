@@ -35,7 +35,7 @@ import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 
 /**
- * An as-of read (docs/server-definition.md 4.3): {@code find_entity} and {@code query_entities} with an
+ * An as-of read (design/server-definition.md 4.3): {@code find_entity} and {@code query_entities} with an
  * {@code asOf} time read the versions current at that time from the entities' row history (2.10), through
  * EclipseLink's {@link AsOfClause} on a historical session, so related entities loaded for the answer are read as of
  * the same time.

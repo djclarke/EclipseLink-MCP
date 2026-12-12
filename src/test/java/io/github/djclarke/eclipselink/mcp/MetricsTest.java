@@ -47,7 +47,7 @@ import io.opentelemetry.sdk.metrics.data.LongPointData;
 import io.opentelemetry.sdk.metrics.data.MetricData;
 import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader;
 
-/** OpenTelemetry metrics (docs/server-definition.md 5.5.1): tool calls, pool use, database time. */
+/** OpenTelemetry metrics (design/server-definition.md 5.5.1): tool calls, pool use, database time. */
 class MetricsTest {
 
     @TempDir

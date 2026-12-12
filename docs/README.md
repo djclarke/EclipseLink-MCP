@@ -6,7 +6,7 @@ EclipseLink project, so formats and tool names can still change between commits.
 
 The pages are written for the people who set up a server (data owners, DBAs, developers) and for anyone who wants
 to know what an agent can and cannot do with it. The precise rules for implementers are in
-[server-definition.md](server-definition.md), and each page links to the sections it summarizes.
+[server-definition.md](../design/server-definition.md), and each page links to the sections it summarizes.
 
 ## Start here
 
@@ -38,14 +38,15 @@ to know what an agent can and cannot do with it. The precise rules for implement
 
 These are specified or proposed but not available. Don't rely on them yet:
 
-- **Prompts and completions:** `prompts/*.md` and the built-in `explore_data` prompt ([spec 4.5](server-definition.md#45-prompts)).
+- **Prompts and completions:** `prompts/*.md` and the built-in `explore_data` prompt ([spec 4.5](../design/server-definition.md#45-prompts)).
 - **The tenant from each caller's token** (`tenancy.claim`, roadmap K4); [multitenancy](multitenancy.md) with one tenant per process is built.
-- **Packaging:** the `package` command, desktop bundles and container images ([spec 3.5](server-definition.md#35-building-packages-package)).
+- **Packaging:** the `package` command, desktop bundles and container images ([spec 3.5](../design/server-definition.md#35-building-packages-package)).
 - **MOXy JSON bindings:** JSON follows the mappings' default shape, and `model.bindings` is rejected.
 - **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
   supports them and EclipseLink MCP can, but they are not built yet. See the
-  [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29), and [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) to ask for one.
+  [roadmap](../design/roadmap.md#oracle-specific-features-spec-server-definition-29), and [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) to ask for one.
 - **Per-caller security** (row filters, field visibility): any caller can read what the server's database account can read.
 
-What is still being decided is in [open-questions.md](open-questions.md), and what has been decided, with dates and
-reasons, is in [decisions.md](decisions.md). Planned work is in the [roadmap](roadmap.md).
+What is still being decided is in [open-questions.md](../design/open-questions.md), and what has been decided, with dates and
+reasons, is in [decisions.md](../design/decisions.md). Planned work is in the [roadmap](../design/roadmap.md). These
+specs and plans live in the repository's [design folder](../design/README.md), not in this guide.

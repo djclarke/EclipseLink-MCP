@@ -5,8 +5,8 @@ A server is **read-only by default**. You can let agents make specific changes, 
 create, update or delete tools. Each write is a named operation you design and review, and every write is checked
 with optimistic locking so no agent overwrites a change it hasn't seen.
 
-The precise rules are in [server definition 2.7](server-definition.md#27-named-write-operations-writesyaml) and
-[4.9](server-definition.md#49-optimistic-locking). The `samples/order-desk` definition is a complete example.
+The precise rules are in [server definition 2.7](../design/server-definition.md#27-named-write-operations-writesyaml) and
+[4.9](../design/server-definition.md#49-optimistic-locking). The `samples/order-desk` definition is a complete example.
 
 ## Turning writes on
 

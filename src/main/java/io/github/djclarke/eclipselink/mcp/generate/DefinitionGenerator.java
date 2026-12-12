@@ -29,7 +29,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
 
 /**
- * Writes a starter server definition from a {@link SchemaModel} (docs/server-definition.md 7.4): the descriptor,
+ * Writes a starter server definition from a {@link SchemaModel} (design/server-definition.md 7.4): the descriptor,
  * {@code model/eclipselink-orm.xml} with one VIRTUAL entity per table and relationships from foreign keys, the
  * {@code selection.yaml} it came from, and a README. JSON uses the default bindings, so no OXM file is written.
  * The output is a starting point for the design-time session, which renames and trims.

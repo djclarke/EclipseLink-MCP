@@ -57,7 +57,7 @@ import io.github.djclarke.eclipselink.mcp.tools.Json;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * The streamable HTTP endpoint with OAuth (docs/server-definition.md 5.4.6): the 401 challenge and metadata,
+ * The streamable HTTP endpoint with OAuth (design/server-definition.md 5.4.6): the 401 challenge and metadata,
  * token validation, reads for every caller, write tools hidden and refused without the write scope, the Origin
  * check, health, and a CONFLICT between two server instances writing the same row.
  */

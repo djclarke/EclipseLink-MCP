@@ -44,7 +44,7 @@ import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Every combination of entity kinds across a relationship (docs/server-definition.md 2.8): which ones the startup
+ * Every combination of entity kinds across a relationship (design/server-definition.md 2.8): which ones the startup
  * rules accept, and, for those, where each side of a read comes from (the shared cache or the database) after
  * another application changes the rows.
  *

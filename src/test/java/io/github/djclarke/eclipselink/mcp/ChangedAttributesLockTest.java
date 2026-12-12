@@ -43,7 +43,7 @@ import io.github.djclarke.eclipselink.mcp.tools.ToolException;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
 
 /**
- * Changed-attributes locking (docs/server-definition.md 4.9, roadmap L1): the order desk with Customer's version
+ * Changed-attributes locking (design/server-definition.md 4.9, roadmap L1): the order desk with Customer's version
  * column taken away and {@code <optimistic-locking type="CHANGED_COLUMNS"/>} in its place, as a legacy table with
  * no version would have.
  */

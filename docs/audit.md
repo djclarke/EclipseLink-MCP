@@ -8,8 +8,8 @@ Every server keeps two kinds of evidence of what agents did:
 | **Change record** | One row per successful write: who, which tool, which row, versions, and the attributes changed | A table in the same database, in the write's transaction | No |
 
 Together with [row history](history-and-as-of.md), these let an auditor answer who changed what, when, through which
-tool, and what it was before. The precise rules are in [server definition 5.5](server-definition.md#55-health-logging-and-monitoring)
-and [2.10](server-definition.md#210-change-history-and-change-records).
+tool, and what it was before. The precise rules are in [server definition 5.5](../design/server-definition.md#55-health-logging-and-monitoring)
+and [2.10](../design/server-definition.md#210-change-history-and-change-records).
 
 ## Audit lines
 
@@ -39,7 +39,7 @@ Failed calls and calls to unknown tools are logged too. The token itself is neve
 set `logging.audit: false` in the descriptor.
 
 Lines go to stderr, because stdout carries MCP messages on stdio. A container platform, or the MCP client's own log,
-collects them. Other sinks are an [open question](open-questions.md#q12-audit-sink).
+collects them. Other sinks are an [open question](../design/open-questions.md#q12-audit-sink).
 
 ## What an audit line may show
 
