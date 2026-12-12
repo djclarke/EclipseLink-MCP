@@ -1190,6 +1190,9 @@ settings instead: use <code>${env:...}</code> for the password.</p>
 a <code>release</code> file; on macOS, the folder or its <code>Contents/Home</code>). It is copied as is. Building a trimmed runtime with a
 JDK's <code>jlink</code> (<code>--jdk</code>) is not built yet. GraalVM native images are not supported.</p>
 <p>To install, open the <code>.mcpb</code> file (double click) with Claude Desktop installed, and fill in the form.</p>
+<p>A bundle with a required setting that has no default, such as the database password, installs switched off: Claude
+Desktop does not start an extension until its required settings are filled in. After filling in the form, check
+that the extension is on in <strong>Settings → Extensions</strong>, and start a new chat so it picks up the tools.</p>
 <h2 id="container-image">Container image<a class="headerlink" href="#container-image" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--as<span class="w"> </span>image<span class="w"> </span>--target<span class="w"> </span>linux-x64
 docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:8080<span class="w"> </span>-e<span class="w"> </span><span class="nv">DB_URL</span><span class="o">=</span>...<span class="w"> </span>-e<span class="w"> </span><span class="nv">DB_PASSWORD</span><span class="o">=</span>...<span class="w"> </span>my-server:1.0.0
