@@ -57,6 +57,7 @@ import io.github.djclarke.eclipselink.mcp.definition.ReportDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.model.ConnectionGate;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
+import io.github.djclarke.eclipselink.mcp.model.KeyGeneration;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
 import io.github.djclarke.eclipselink.mcp.model.Multitenancy;
 import io.github.djclarke.eclipselink.mcp.query.AsOf;
@@ -305,11 +306,45 @@ public final class ToolService {
             }
             RowHistory.check(em, model.entities().values(), account(d));
             trailWarnings(em);
+            checkCreatedKeys();
         } finally {
             em.close();
         }
         if (multitenant) {
             Multitenancy.checkTables(model, configuredTenant, warnings);
+        }
+    }
+
+    /**
+     * Startup check of the keys that write operations create (roadmap G4): a sequence that is missing or whose
+     * increment differs from the allocation size, an identity mapping on a column the database does not fill in, a
+     * sequence table without its counter row, or a UUID in a column too short for one fails startup, before any
+     * call can insert a duplicate or empty key. A caller-supplied key on a column the database fills in is a
+     * warning, since inserting it may be intended.
+     */
+    private void checkCreatedKeys() {
+        Map<String, ClassDescriptor> created = new LinkedHashMap<>();
+        for (NamedWrite w : writes.values()) {
+            if (w.action() != NamedWrite.Action.CREATE) {
+                continue;
+            }
+            created.put(w.root().getAlias(), w.root());
+            for (String items : w.definition().items().keySet()) {
+                ClassDescriptor child = w.root().getMappingForAttributeName(items).getReferenceDescriptor();
+                created.put(child.getAlias(), child);
+            }
+        }
+        List<String> errors = new ArrayList<>();
+        for (ClassDescriptor c : created.values()) {
+            if (c.getMultitenantPolicy() instanceof org.eclipse.persistence.descriptors.TablePerMultitenantPolicy) {
+                continue; // its tables depend on the tenant
+            }
+            KeyGeneration generation = KeyGeneration.of(c);
+            KeyGeneration.Check check = KeyGeneration.withConnection(model, conn -> generation.check(conn, c));
+            (generation.generated() ? errors : warnings).addAll(check.problems());
+        }
+        if (!errors.isEmpty()) {
+            throw new DefinitionException("A create write would fail or reuse keys:\n" + String.join("\n", errors));
         }
     }
 
@@ -712,6 +747,7 @@ public final class ToolService {
         // An agent can tell whether a re-read can change: reference rows are cached and change only by release.
         out.put("kind", EntityKind.of(d, model.entities().values()).label());
         out.put("key", Mappings.keyAttributes(d));
+        out.put("keyGeneration", KeyGeneration.of(d).describe());
         Lock lock = locks.get(d.getAlias());
         if (lock != null) {
             out.put("lock", lock.describe());

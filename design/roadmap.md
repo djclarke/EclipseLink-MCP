@@ -107,18 +107,20 @@ For HTTP deployments, where one pool and one database account serve every caller
 
 ## Keys and sequencing (spec: [server-definition 4.3](server-definition.md#43-tools))
 
-Today `init` marks a single-column key as generated (`IDENTITY`) when the driver reports it as auto-increment, and
-every other key is caller input on create. Nothing shows the user that choice or asks them to confirm it. EclipseLink
-can also use database sequences, a sequence table or UUIDs, each with settings such as the allocation size, and none
-of these can be mapped yet. A wrong guess fails late, on the first create: a key the caller cannot know, or duplicate
-keys when the allocation size does not match the sequence's `INCREMENT BY` (Doug, 2026-12-12).
+Before G1 to G4, `init` marked a single-column key as generated (`IDENTITY`) when the driver reported it as
+auto-increment, and every other key was caller input on create, with nothing shown to the user. A wrong guess failed
+late, on the first create: a key the caller cannot know, or duplicate keys when the allocation size does not match
+the sequence's `INCREMENT BY` (Doug, 2026-12-12). Now `init` reports each key's generation and basis, `edit key` maps
+sequences, sequence tables and UUIDs checked against the database, and startup checks every key a create write makes
+([guide](../docs/building-a-definition.md#keys-on-create)).
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
-| G1 | Report each entity's key generation in `init` output, the definition README and `describe_entity`: database identity, sequence, or caller input, and the evidence (auto-increment flag, column default such as `nextval('...')`) | Next | Proposed (2026-12-12). Detects sequence defaults that the driver does not flag as auto-increment. |
-| G2 | `edit key <Entity> identity\|sequence <name> [allocation <n>]\|table\|uuid\|caller` (`<generated-value>` and `<sequence-generator>` in the ORM), validated against the database and rolled back on failure | Next | Proposed (2026-12-12). Checks that the sequence exists and that its increment matches the allocation size; preallocation default 1 unless the user picks more. |
-| G3 | Skill step: confirm key generation with the user for every entity before enabling a `create` write, showing what `init` found | Next, with G1 and G2 | Proposed (2026-12-12). The skill asks rather than assumes, as it does for kinds and tenancy. |
-| G4 | Startup check: a `create` write on an entity with a caller-supplied key, or a sequence whose increment does not match its allocation size, gives a clear warning or error before any call | With G2 | Proposed (2026-12-12). |
+| G1 | Report each entity's key generation in `init` output, the definition README and `describe_entity`: database identity, sequence, or caller input, and the evidence (auto-increment flag, column default such as `nextval('...')`) ([#79](https://github.com/djclarke/eclipselink-mcp/issues/79)) | Done | Built 2026-12-12. Detects sequence defaults that the driver does not flag, and maps them with the sequence's increment as the allocation size. Keys that are not numbers, and composite keys, are reported as caller input with no sequencing. |
+| G2 | `edit key <Entity> identity\|sequence <name> [allocation <n>]\|table <TABLE> [allocation <n>]\|uuid\|caller` (`<generated-value>` with `<sequence-generator>` or `<table-generator>` in the ORM), validated against the database and rolled back on failure ([#80](https://github.com/djclarke/eclipselink-mcp/issues/80)) | Done | Built 2026-12-12. Checks that the sequence exists and that its increment matches the allocation size (left out, the allocation is the increment: decisions G); a sequence table's counter row exists and is at or above the highest key; an identity column is filled in by the database; a UUID column holds 36 characters. Composite and non-numeric keys accept only `caller` (and `uuid` for character keys). With no strategy it shows the key and the database's evidence. |
+| G3 | Skill step: confirm key generation with the user for every entity before enabling a `create` write, showing what `init` found ([#81](https://github.com/djclarke/eclipselink-mcp/issues/81)) | Done | Built 2026-12-12. The skill shows the choice and its basis for entities that get a create write, and asks only when the choice is unclear (a numeric caller key, a candidate sequence). |
+| G4 | Startup check: a `create` write on an entity with a caller-supplied key, or a sequence whose increment does not match its allocation size, gives a clear warning or error before any call ([#82](https://github.com/djclarke/eclipselink-mcp/issues/82)) | Done | Built 2026-12-12 with G2: every entity a create write makes is checked as `edit key` checks it, so startup fails on a missing or mismatched sequence; a caller-supplied key on a column the database fills in is a warning. |
+| G5 | Sequence tables with other column names, a check that a sequence's next value is above the existing keys, and keys of the database's own UUID type | Later | Proposed (2026-12-12). The UUID type needs a decided JSON shape in the fixed type contract (4.2). |
 
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
 

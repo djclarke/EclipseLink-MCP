@@ -27,6 +27,7 @@ import java.util.stream.Stream;
 
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
+import io.github.djclarke.eclipselink.mcp.model.KeyGeneration;
 
 /**
  * Writes a starter server definition from a {@link SchemaModel} (design/server-definition.md 7.4): the descriptor,
@@ -47,7 +48,7 @@ public final class DefinitionGenerator {
 
     /** What was written, for the command's summary. */
     public record Result(Path directory, Map<String, String> entities, List<String> relationships,
-                         List<String> warnings) {
+                         Map<String, String> keys, List<String> warnings) {
     }
 
     private final SchemaModel schema;
@@ -55,6 +56,8 @@ public final class DefinitionGenerator {
     private final Options options;
     private final List<String> warnings = new ArrayList<>();
     private final List<String> versionNotes = new ArrayList<>();
+    /** Entity to how its key is generated and why, for the README and the command's summary (G1). */
+    private final Map<String, String> keyNotes = new LinkedHashMap<>();
 
     public DefinitionGenerator(SchemaModel schema, TableSelection selection, Options options) {
         this.schema = schema;
@@ -79,7 +82,7 @@ public final class DefinitionGenerator {
             Files.writeString(dir.resolve(TableSelection.FILE), "# Tables this definition was generated from. "
                     + "Re-run init with --selection " + TableSelection.FILE + " to regenerate.\n" + selection.toYaml());
             Files.writeString(dir.resolve("README.md"), readme(mapping));
-            return new Result(dir, mapping.entityTables(), mapping.relationships(), List.copyOf(warnings));
+            return new Result(dir, mapping.entityTables(), mapping.relationships(), keyNotes, List.copyOf(warnings));
         } catch (IOException e) {
             throw new DefinitionException("Cannot write " + dir + ": " + e.getMessage(), e);
         }
@@ -200,8 +203,10 @@ public final class DefinitionGenerator {
                     xml.append(" precision=\"").append(c.size()).append("\" scale=\"").append(c.scale()).append('"');
                 }
                 xml.append("/>");
-                if (key && c.autoIncrement() && t.primaryKey().size() == 1) {
-                    xml.append("<generated-value strategy=\"IDENTITY\"/>");
+                if (key) {
+                    KeyPlan plan = keyPlan(t, c, type, p.entity());
+                    xml.append(plan.xml());
+                    keyNotes.put(p.entity(), plan.note());
                 }
                 if (c.remarks() != null) {
                     xml.append("\n                <property name=\"mcp.description\" value=\"").append(esc(c.remarks()))
@@ -235,6 +240,72 @@ public final class DefinitionGenerator {
             throw new DefinitionException("None of the selected tables has a primary key; give keys in the selection");
         }
         return new Mapping(orm.toString(), entityTables, relationships);
+    }
+
+    /** How a key is generated: the elements inside {@code <id>} after the column, and the note on why. */
+    private record KeyPlan(String xml, String note) {
+    }
+
+    /**
+     * The best default for a key's generation (roadmap G1), from what the database reports. A single numeric key
+     * the driver flags as auto-increment is an identity; one whose default draws from a sequence the driver does
+     * not flag maps that sequence, with the allocation size equal to its increment; any other key is caller input.
+     * A composite key, or one that is not a number, is always caller input. {@code edit key} changes the choice.
+     */
+    private KeyPlan keyPlan(SchemaModel.Table t, SchemaModel.Column c, String type, String entity) {
+        String column = t.qualifiedName() + "." + c.name();
+        if (t.primaryKey().size() > 1) {
+            return new KeyPlan("", "caller: composite key (" + String.join(", ", t.primaryKey())
+                    + "), so the caller supplies every part on create");
+        }
+        boolean number = "Integer".equals(type) || "Long".equals(type) || "java.math.BigDecimal".equals(type);
+        if (!number) {
+            String note = "caller: " + c.typeName() + " key " + column + " is not a number, so no sequence or "
+                    + "identity column applies; the caller supplies it on create";
+            if ("String".equals(type) && (c.size() == 0 || c.size() >= 36)) {
+                note += ". If new keys should be UUIDs the server makes, run: edit key " + entity + " uuid";
+            }
+            return new KeyPlan("", note);
+        }
+        String sequence = KeyGeneration.sequenceInDefault(c.defaultValue());
+        if (sequence != null && !qualifySequences() && sequence.lastIndexOf('.') > 0) {
+            // Like the tables, the sequence is found in the connection's schema unless schemas were selected.
+            sequence = sequence.substring(sequence.lastIndexOf('.') + 1);
+        }
+        if (c.autoIncrement()) {
+            return new KeyPlan("<generated-value strategy=\"IDENTITY\"/>", "identity: the driver reports " + column
+                    + " as auto-increment" + (c.defaultValue() != null ? " (default " + c.defaultValue() + ")" : ""));
+        }
+        if (sequence != null) {
+            SchemaModel.Sequence found = schema.sequence(sequence);
+            long increment = found == null ? 1 : found.increment();
+            if (found == null) {
+                warnings.add(column + " draws from sequence " + sequence + ", whose increment could not be read; "
+                        + "mapped with allocation 1. Check it with: edit key " + entity + " sequence " + sequence);
+            }
+            String generator = entity + "Key";
+            return new KeyPlan("<generated-value strategy=\"SEQUENCE\" generator=\"" + esc(generator) + "\"/>"
+                    + "<sequence-generator name=\"" + esc(generator) + "\" sequence-name=\"" + esc(sequence)
+                    + "\" allocation-size=\"" + increment + "\"/>",
+                    "sequence " + sequence + ": the default of " + column + " is " + c.defaultValue()
+                            + ", which the driver does not report as auto-increment; allocation " + increment
+                            + (found == null ? " (increment not found)" : ", the sequence's increment"));
+        }
+        String note = "caller: " + column + " is neither auto-increment nor filled by a sequence default, so the "
+                + "caller supplies it on create";
+        List<String> candidates = schema.sequences().stream()
+                .filter(q -> q.name().toLowerCase(Locale.ROOT).contains(t.name().toLowerCase(Locale.ROOT)))
+                .map(q -> q.schema() == null || !qualifySequences() ? q.name() : q.schema() + "." + q.name())
+                .toList();
+        if (!candidates.isEmpty()) {
+            note += ". Sequence " + String.join(", ", candidates) + " may be meant for it: edit key " + entity
+                    + " sequence " + candidates.get(0);
+        }
+        return new KeyPlan("", note);
+    }
+
+    private boolean qualifySequences() {
+        return !selection.schemas().isEmpty();
     }
 
     /** Column names recognized as an optimistic lock version (spec 7.4), compared case-insensitively. */
@@ -356,6 +427,12 @@ public final class DefinitionGenerator {
         if (!m.relationships().isEmpty()) {
             r.append("\nRelationships from foreign keys:\n\n");
             m.relationships().forEach(rel -> r.append("- ").append(rel).append('\n'));
+        }
+        if (!keyNotes.isEmpty()) {
+            r.append("\nKey generation (how a create gets its key; change it with `edit key <Entity> identity | "
+                    + "sequence <name> | table <TABLE> | uuid | caller`):\n\n| Entity | Generation and basis |\n|---|---|\n");
+            keyNotes.forEach((e, n) -> r.append("| ").append(e).append(" | ").append(n.replace("|", "\\|"))
+                    .append(" |\n"));
         }
         r.append("\nOptimistic lock versions: ").append(versionNotes.isEmpty() ? "none found"
                 : String.join(", ", versionNotes)).append(". The server is read-only; write operations need a "

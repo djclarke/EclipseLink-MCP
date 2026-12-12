@@ -11,7 +11,7 @@ Reads are always on. They return only what the model maps and what the server's 
 | Tool | Use it to |
 |---|---|
 | `list_entities` | See every entity with its description, key and relationships |
-| `describe_entity` | Get one entity's attributes, types, relationships, [kind](entity-kinds.md), lock and JSON Schema |
+| `describe_entity` | Get one entity's attributes, types, relationships, [kind](entity-kinds.md), lock, [key generation](building-a-definition.md#keys-on-create) and JSON Schema |
 | `find_entity` | Read one row by key, with related entities if asked |
 | `query_entities` | Search one entity with filters, sorting and paging |
 | `entity_history` | Read every version of a row. Offered only when an entity keeps [row history](history-and-as-of.md) |

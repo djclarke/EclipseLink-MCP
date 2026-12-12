@@ -41,6 +41,22 @@ Relationships from foreign keys:
 - Track.invoiceLines -> InvoiceLine (many)
 - Track.playlistTracks -> PlaylistTrack (many)
 
+Key generation (how a create gets its key; change it with `edit key <Entity> identity | sequence <name> | table <TABLE> | uuid | caller`):
+
+| Entity | Generation and basis |
+|---|---|
+| Album | identity: the driver reports public.album.album_id as auto-increment |
+| Artist | identity: the driver reports public.artist.artist_id as auto-increment |
+| Customer | identity: the driver reports public.customer.customer_id as auto-increment |
+| Employee | caller: public.employee.employee_id is neither auto-increment nor filled by a sequence default, so the caller supplies it on create |
+| Genre | caller: public.genre.genre_id is neither auto-increment nor filled by a sequence default, so the caller supplies it on create |
+| Invoice | identity: the driver reports public.invoice.invoice_id as auto-increment |
+| InvoiceLine | identity: the driver reports public.invoice_line.invoice_line_id as auto-increment |
+| MediaType | caller: public.media_type.media_type_id is neither auto-increment nor filled by a sequence default, so the caller supplies it on create |
+| Playlist | identity: the driver reports public.playlist.playlist_id as auto-increment |
+| PlaylistTrack | caller: composite key (playlist_id, track_id), so the caller supplies every part on create |
+| Track | identity: the driver reports public.track.track_id as auto-increment |
+
 Optimistic lock versions: Album.version (public.album.version), Artist.version (public.artist.version), Customer.version (public.customer.version), Playlist.version (public.playlist.version), Track.version (public.track.version). The server is read-only; write operations need a version on the entity they change, or a lock through a relationship (spec 4.9).
 
 Environment: `CHINOOK_DB_URL` and `CHINOOK_DB_USER` override the defaults in the descriptor. The password comes from `CHINOOK_DB_PASSWORD`.

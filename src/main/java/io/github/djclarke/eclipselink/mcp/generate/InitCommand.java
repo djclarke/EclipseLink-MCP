@@ -186,6 +186,8 @@ public final class InitCommand {
                 out.println("  entities: " + String.join(", ", model.entities().keySet()));
                 out.println("  relationships: " + result.relationships().size());
                 out.println("  tools: " + tools.tools().size());
+                out.println("  key generation (how a create gets each key; check before enabling creates):");
+                result.keys().forEach((e, n) -> out.println("    " + e + ": " + n));
             }
             if (!copiedDrivers.isEmpty()) {
                 out.println("  drivers: " + String.join(", ", copiedDrivers) + " copied to "
