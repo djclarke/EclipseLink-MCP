@@ -1068,6 +1068,8 @@ skill that drives them with you. The precise rules are in <a href="https://githu
 </ol>
 <p><code>samples/sales-db-generated</code> and <code>samples/sales-db</code> show both ends of this loop for the sample database.</p>
 <h2 id="use-the-skill">Use the skill<a class="headerlink" href="#use-the-skill" title="Permanent link">&para;</a></h2>
+<p><img alt="You talk to Claude Code; the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents" src="../media/skill-flow.png" /></p>
+<p><a href="https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be">Watch the conversation</a> (video, 3:48): what you say, what the skill asks and runs, and an agent using the result.</p>
 <p>The Claude skill <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/skills/configure-server-from-schema/SKILL.md"><code>skills/configure-server-from-schema</code></a> walks you
 through the whole loop in conversation. It asks what the server is for, picks tables, runs <code>init</code>, proposes
 simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
