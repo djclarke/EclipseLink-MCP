@@ -144,6 +144,9 @@ public final class RowHistory {
                         + lock.holder().getAlias() + ", which keeps none. Keep history for both (edit history "
                         + lock.holder().getAlias() + "), so they can be read as of the same time");
             }
+            if (em == null) {
+                continue; // checked without the database (package): the table is checked at startup
+            }
             List<String> columns = new ArrayList<>(columns(d));
             columns.add(START);
             columns.add(END);

@@ -105,3 +105,14 @@ java -jar "$JAR" --definition samples/adventureworks/definition --transport http
 
 Without `AW_OAUTH_ISSUER` the server runs with no OAuth, bound to 127.0.0.1 only, for trying it with MCP
 Inspector on one machine.
+
+## An image for your own definition
+
+The demo's `Dockerfile` builds the server from this checkout. For your own definition, `package --as image` builds
+the same layout on `eclipse-temurin:21-jre` from the built JAR ([packaging](../../../docs/packaging.md)). For this
+sample, once the PostgreSQL driver is in `samples/adventureworks/drivers` ([sample README](../README.md)):
+
+```sh
+java -jar "$JAR" package --definition samples/adventureworks/definition --as image --target linux-x64
+docker run -p 8080:8080 -e AW_DB_URL=... -e AW_DB_PASSWORD=... -e AW_OAUTH_ISSUER=... adventureworks:0.1.0
+```

@@ -454,7 +454,7 @@ The generated `README.md` in each definition includes these snippets with the ri
 
 ### 3.5 Building packages: `package`
 
-*Decided (2026-11-25), not yet built.* This section describes the experience of turning a finished definition into something a data owner hands to colleagues.
+*Decided (2026-11-25); built 2026-12-12 (`--as jar`, `mcpb` and `image`, `--runtime`; `--jdk` is not built yet, roadmap P3). User guide: [packaging](../docs/packaging.md).* This section describes the experience of turning a finished definition into something a data owner hands to colleagues.
 
 #### 3.5.1 Audience and principles
 
@@ -470,12 +470,15 @@ eclipselink-mcp-server.jar package
   --definition <dir>             definition to package (checked offline first)
   --as jar|mcpb|image            package form (3.1); repeatable
   --target <os>-<arch>[,...]     platforms for mcpb and image: macos-aarch64, macos-x64,
-                                 windows-x64, linux-x64, linux-aarch64 (required for mcpb)
+                                 windows-x64, linux-x64, linux-aarch64 (required for both;
+                                 image takes the Linux targets)
   --jdk <target>=<dir>           build that target's runtime with this JDK's jlink (3.5.3)
   --runtime <target>=<dir>       use this Java runtime image for that target as is (3.5.3)
   --drivers <dir>                JDBC driver JARs to include (default: as for running, 3.3)
   --out <dir>                    output directory (default: target/packages)
   --validate-against <url>       optional: also run the full startup validation (6) against this database
+  --author <name>                author a desktop client shows (default: the current user)
+  --no-build                     image: write the build context only, without docker build
 ```
 
 Example: a data owner packages `order-desk` for colleagues on Apple silicon Macs and Windows.
@@ -487,7 +490,7 @@ java -jar eclipselink-mcp-server.jar package --definition samples/order-desk \
 # target/packages/order-desk-0.1.0-windows-x64.mcpb
 ```
 
-`package` checks the definition's files, model and writes without a database, since the build machine often cannot reach it; `--validate-against` adds the full check. The developer names the target platforms. `package` never guesses them from the build machine, because the people installing a bundle are usually on different machines.
+`package` checks the definition's files, model and writes without a database, since the build machine often cannot reach it; `--validate-against` adds the full check. The offline check resolves every `${...}` reference to its default (or a placeholder) without reading the environment or any secret, and deploys the mappings against an empty in-memory H2 database: entities, kinds, locks, queries, reports, writes and history settings are checked, tables are not. `server.version` must be set (a version such as `1.0.0`), and a `${file:...}` secret stored inside the definition is refused, since it would ship in every package. The developer names the target platforms. `package` never guesses them from the build machine, because the people installing a bundle are usually on different machines.
 
 #### 3.5.3 Choosing the Java runtime
 
@@ -495,7 +498,7 @@ A desktop bundle and a container image carry their own Java runtime, so the pers
 
 | For each target | Runtime used |
 |---|---|
-| Neither `--jdk` nor `--runtime` given (**default**) | The **Eclipse Temurin JRE 21** for that target, downloaded from the Adoptium API, checked against its published SHA-256 checksum, cached locally (`~/.eclipselink-mcp/runtimes`) and bundled **unchanged**. |
+| Neither `--jdk` nor `--runtime` given (**default**) | The **Eclipse Temurin JRE 21** for that target, downloaded from the Adoptium API, checked against its published SHA-256 checksum, cached locally (`~/.eclipselink-mcp/runtimes`, or `ECLIPSELINK_MCP_RUNTIMES`) and bundled **unchanged**. When the API cannot be reached, the newest cached runtime for the target is used, with a warning. `ECLIPSELINK_MCP_ADOPTIUM_API` points at another copy of the API (a mirror, or a test stand-in). |
 | `--jdk <target>=<dir>` | Any JDK 21 or later from any vendor. `package` runs that JDK's `jlink` to build a runtime with only the modules the server needs. `jlink` can link for another platform from that platform's JDK, so one machine can build every target. |
 | `--runtime <target>=<dir>` | An existing Java runtime image (for example one a team has already vetted), copied as is. `package` checks that it is Java 21 or later, matches the target and has the modules the server needs. |
 
@@ -512,7 +515,7 @@ The bundled JAR (`--as jar`) carries no Java runtime and uses whatever Java 21 o
 
 A package carries no secrets (5.3). The settings the definition refers to with `${env:...}` become install-time settings:
 
-- **Desktop bundle:** each `${env:NAME}` reference in `connection` becomes a `user_config` field in the bundle's manifest, which the client shows as a form at install. A reference in `password`, or any `${file:...}` secret, becomes a field marked `sensitive`, which the client keeps in the operating system's credential store instead of in a config file. A `${env:NAME:-default}` reference supplies the field's default. This removes the clear-text password that a hand-written `env` block leaves in the client config (3.4), without the `keychain` resolver.
+- **Desktop bundle:** each `${env:NAME}` reference in the descriptor (`connection`, `tenancy.tenant` and any other) becomes a `user_config` field in the bundle's manifest, which the client shows as a form at install, and the bundle's `mcp_config.env` sets `NAME` from it. A reference in `password`, or one whose name looks like a secret (`PASSWORD`, `SECRET`, `TOKEN`, `CREDENTIAL`, `API_KEY`), becomes a field marked `sensitive`, which the client keeps in the operating system's credential store instead of in a config file. A `${env:NAME:-default}` reference supplies the field's default, and a reference without one is a required field. *As built (2026-12-12):* a `${file:...}` secret cannot be supplied at install, so a definition that uses one is refused for `--as mcpb` with a hint to use `${env:...}`; the spec's earlier wording (any `${file:...}` becomes a sensitive field) would need the definition rewritten, which packaging never does. This removes the clear-text password that a hand-written `env` block leaves in the client config (3.4), without the `keychain` resolver.
 - **Container image:** settings stay `${env:...}` and `${file:...}` references, supplied by the orchestrator as environment variables or mounted secrets (5.3).
 - **Bundled JAR:** as for the runtime JAR (3.4).
 
@@ -524,7 +527,7 @@ A package is read-only unless its definition enables writes (`tools.writes`, 2.7
 
 - **The definition's `tools.writes` is a ceiling.** A package can expose those writes or fewer, never more. Nothing at install or run time can add an entity or an action.
 - **Desktop bundles ask, defaulting to off.** A bundle whose definition has writes adds an *Allow changes* setting (`user_config`, boolean, default `false`) that lists the write tools in its description. Off, the server starts read-only and the write tools are not registered.
-- **Runtime option** `--writes none|definition` (default `definition` when run directly, `none` in a bundle until the setting is turned on). *Proposed later:* a subset form (`--writes Order:update`), checked against the definition at startup; anything outside the definition fails startup.
+- **Runtime option** `--writes none|definition` (default `definition` when run directly, `none` in a bundle until the setting is turned on). The bundle passes the setting as `--allow-changes ${user_config.allow_changes}`, which takes `true` (`definition`) or `false` (`none`), since a boolean field substitutes as `true` or `false`. *Proposed later:* a subset form (`--writes Order:update`), checked against the definition at startup; anything outside the definition fails startup.
 - **The database account is still the enforcement.** The install-time setting narrows what the agent is offered; the account the colleague connects with decides what the database allows (requirements 5.0). A read-only colleague should be given a read-only account.
 
 #### 3.5.6 What is in a package
@@ -538,14 +541,19 @@ order-desk-0.1.0-macos-aarch64.mcpb     # a zip
 ├── runtime/             # Java runtime for the target (3.5.3); absent in --as jar
 ├── server/
 │   └── eclipselink-mcp-server.jar
-├── definition/          # the validated definition, unchanged; drivers/ included
-└── package.json         # package metadata: definition name and version, runtime version,
-                         #   Java runtime vendor, version, target and checksum, build time
+├── definition/          # the validated definition, unchanged (hidden files left out); its drivers/
+├── drivers/             # only for drivers given with --drivers or kept outside the definition
+├── package.json         # package metadata: form, definition name, version and fingerprint, server JAR
+│                        #   SHA-256, driver JARs, Java runtime vendor, version, target, archive and
+│                        #   checksum, the write tools, build time
+└── NOTICE.md            # what the package holds and under which licenses (Temurin: GPLv2 + CE)
 ```
 
 - The bundle's tool list is the definition's read tools, plus its write tools marked as needing *Allow changes*, so the client can show them before install.
 - The bundle's version is the definition's `server.version`. A new definition version means a new package.
-- The container image uses the same `server/` and `definition/` layout under `/opt/eclipselink-mcp`, on an `eclipse-temurin` base image for the target, with `transport` set to `http` (5.4).
+- The container image uses the same `server/` and `definition/` layout under `/opt/eclipselink-mcp`, on an `eclipse-temurin` base image for the target, with `transport` set to `http` (5.4). *As built:* `package` writes a build context (`<out>/<name>-<version>-image/` with a `Dockerfile`) and runs `docker build --platform` per Linux target when Docker is on the `PATH`, tagging `<name>:<version>` (one target) or `<name>:<version>-<target>`. The definition must have `transport.http.auth`, since without OAuth the server binds to loopback only, which nothing outside the container reaches. The image runs as a system user `mcp`.
+- *As built:* the bundled JAR is the server JAR with the package under `eclipselink-mcp-package/`. Started without `--definition`, it unpacks that folder once into `~/.eclipselink-mcp/packages/<name>-<version>-<hash>` (the temporary folder when the home folder is not writable) and runs from there, since JDBC drivers load from files. The hash covers `package.json`, so a rebuilt package never reuses an old folder.
+- *As built:* a bundle is written as MCPB's own tools write one: files only (no folder entries), each with its Unix mode, so `runtime/bin/java` stays executable. `mcp_config.command` is `${__dirname}/runtime/bin/java` on every platform (Windows runs `java.exe`), and `compatibility.platforms` names the target's platform.
 
 ## 4. MCP surface
 

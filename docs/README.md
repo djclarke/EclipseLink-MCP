@@ -31,6 +31,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 
 | Page | What it covers |
 |---|---|
+| [Packaging a server for others](packaging.md) | `package`: a bundled JAR, a desktop bundle (`.mcpb`) with its own Java runtime, or a container image; install-time settings and what a package holds |
 | [Remote HTTP with OAuth](remote-http-oauth.md) | Streamable HTTP on Jetty, JWT access tokens, read and write access by token, and the Keycloak sample |
 | [Connections, pool and monitoring](connections-and-monitoring.md) | JDBC drivers, credentials, the connection pool and `BUSY`, health checks, and OpenTelemetry metrics |
 
@@ -40,7 +41,8 @@ These are specified or proposed but not available. Don't rely on them yet:
 
 - **Prompts and completions:** `prompts/*.md` and the built-in `explore_data` prompt ([spec 4.5](../design/server-definition.md#45-prompts)).
 - **The tenant from each caller's token** (`tenancy.claim`, roadmap K4); [multitenancy](multitenancy.md) with one tenant per process is built.
-- **Packaging:** the `package` command, desktop bundles and container images ([spec 3.5](../design/server-definition.md#35-building-packages-package)).
+- **Packaging extras:** a runtime linked with a JDK's `jlink` (`--jdk`), a subset of writes (`--writes Order:update`)
+  and published releases of the runtime JAR. The `package` command itself is built ([packaging](packaging.md)).
 - **MOXy JSON bindings:** JSON follows the mappings' default shape, and `model.bindings` is rejected.
 - **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
   supports them and EclipseLink MCP can, but they are not built yet. See the

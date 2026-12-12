@@ -87,6 +87,7 @@ go to stderr, because stdout carries MCP messages.
 | `--port <n>` | HTTP port |
 | `--drivers <dir\|jar>` | JDBC driver JAR, or a folder of them, when the definition has no `drivers/` folder ([Connections](connections-and-monitoring.md#jdbc-drivers)) |
 | `--writes none\|definition` | `none` serves the definition read-only, even if it enables writes. The default is `definition` |
+| `--allow-changes true\|false` | The same as `--writes definition` or `none`: what a desktop bundle's *Allow changes* setting passes ([packaging](packaging.md)) |
 
 ## Connect Claude
 

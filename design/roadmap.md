@@ -23,11 +23,11 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
-| P1 | `package --as jar`: bundled JAR with runtime, definition and drivers | Packaging | No Java runtime included. |
-| P2 | `package --as mcpb --target ...`: desktop bundle per platform, default Eclipse Temurin JRE 21 unchanged | Packaging | Connection settings as `user_config`; passwords `sensitive`. |
-| P3 | `--jdk <target>=<dir>` (jlink) and `--runtime <target>=<dir>` overrides | Packaging | Any vendor, Java 21 or later. No GraalVM. |
-| P4 | `--writes none\|definition` and the bundle's *Allow changes* setting, default off | Packaging | Narrows the definition's writes, never widens them. |
-| P5 | `package --as image` on an `eclipse-temurin` base image | HTTP milestone | Built in H4, with the HTTP transport on Eclipse Jetty (5.4). |
+| P1 | `package --as jar`: bundled JAR with runtime, definition and drivers | Packaging | **Done** (2026-12-12). No Java runtime included; unpacks its definition on first start. See [packaging](../docs/packaging.md). |
+| P2 | `package --as mcpb --target ...`: desktop bundle per platform, default Eclipse Temurin JRE 21 unchanged | Packaging | **Done** (2026-12-12). Connection settings as `user_config`; passwords `sensitive`. Install in Claude Desktop still to be tried on each platform. |
+| P3 | `--jdk <target>=<dir>` (jlink) and `--runtime <target>=<dir>` overrides | Packaging | Any vendor, Java 21 or later. No GraalVM. **`--runtime` done** (2026-12-12, with P2); `--jdk` still to do. |
+| P4 | `--writes none\|definition` and the bundle's *Allow changes* setting, default off | Packaging | Narrows the definition's writes, never widens them. **Done** (2026-12-12, with P2): the setting passes `--allow-changes`. |
+| P5 | `package --as image` on an `eclipse-temurin` base image | HTTP milestone | **Done** (2026-12-12): build context plus `docker build` per Linux target, HTTP with OAuth on Eclipse Jetty (5.4). |
 | P6 | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
 | P7 | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
 | P8 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying EclipseLink MCP needs no clone or Maven build | Next | Proposed (2026-12-12). Today every path starts from a clone ([Getting started](../docs/getting-started.md)). |
@@ -42,7 +42,7 @@ Phases in order; sizes are rough working days.
 | H1 | Stateless streamable HTTP on embedded Jetty, health endpoints, Origin check, localhost-only without auth | 2 to 3 | **Done** (2026-12-10). Usable with MCP Inspector locally. |
 | H2 | OAuth resource server: protected resource metadata, `401`/`403` challenges, JWT validation (Nimbus), audience, write scope per caller, caller in the audit | about 5 | **Done** (2026-12-10): `HttpTransportTest` with in-test keys; write claim can be a nested role claim. The audit record's shape is the audit work (A1 to A3). |
 | H3 | Writable entities never shared-cached; two-instance `CONFLICT` test | 1 | **Done** (2026-12-10). Startup check in `ToolService`; today every entity is uncached (shared cache mode `NONE`). |
-| H4 | `package --as image` (P5) and a Compose sample with Keycloak realm import and PostgreSQL | 3 to 4 | **Compose sample done** (2026-12-10) as `samples/adventureworks/http`, with a Dockerfile that builds the server from the checkout and `demo.sh`. `package --as image` still to do. |
+| H4 | `package --as image` (P5) and a Compose sample with Keycloak realm import and PostgreSQL | 3 to 4 | **Compose sample done** (2026-12-10) as `samples/adventureworks/http`, with a Dockerfile that builds the server from the checkout and `demo.sh`. **`package --as image` done** (2026-12-12, P5). |
 | H5 | Claude custom connector end to end; setup pages for Entra ID, Okta, Auth0, Keycloak | about 2 | Longer if a provider needs workarounds. |
 | H6 | Later: opaque tokens (introspection), metrics (M2), per-caller row filters and multitenancy (security model) | | |
 
@@ -54,7 +54,7 @@ Phases in order; sizes are rough working days.
 | K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules came with K3. |
 | K3 | `edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules | **Built** (2026-12-12) | `MultitenancyTest` runs the order desk with a `TENANT_ID` column (PRODUCT shared) and with a schema per tenant, and proves one tenant never sees, finds, reports on or writes another's rows. User guide: [multitenancy.md](../docs/multitenancy.md). Not yet: row history on tenant entities, a tenant column in the key, integer tenant columns. The AdventureWorks sample (S1) waits for K4, so its HTTP deployment can take the tenant from the token. |
 | K4 | `tenancy.claim` from the validated token | With H2 (OAuth) | The OAuth resource server is built (H2). The call context already carries a tenant, and `ModelRuntime.createEntityManager(tenant)` sets it per call, so a single-table model needs only the claim read and checked. A table per tenant initializes its descriptors for one tenant, so it will need a runtime (EntityManagerFactory) per tenant, created on first use. |
-| K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | |
+| K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | **Done** (2026-12-12): a `${env:...}` in `tenancy.tenant` becomes the *Tenant* field. |
 | K6 | Skill step: classify each entity's kind and tenancy | **Built** (2026-12-12) | Step 5 asks once whether the database is multitenant, and asks nothing more about tenancy if it is not. If it is, it asks once how tenants are kept apart, adds `tenancy`, then asks per entity whether it belongs to a tenant or is shared. |
 
 ## Locking (spec: [server-definition 4.9](server-definition.md#49-optimistic-locking))

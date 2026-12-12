@@ -86,5 +86,6 @@ nav:
       - history-and-as-of.md
       - audit.md
   - Running a server for others:
+      - packaging.md
       - remote-http-oauth.md
       - connections-and-monitoring.md
