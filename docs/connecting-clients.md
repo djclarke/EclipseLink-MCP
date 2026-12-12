@@ -20,7 +20,7 @@ can connect to a database anywhere the laptop can reach.
 
 | Route | Transport | What you hand out | Clients | Status |
 |---|---|---|---|---|
-| Desktop bundle | stdio | A `.mcpb` per platform, with its own Java runtime (`package --as mcpb`) | Claude Desktop and other [MCP Bundle](https://github.com/modelcontextprotocol/mcpb) clients | Works |
+| Desktop bundle (Claude Desktop extension) | stdio | A `.mcpb` per platform, with its own Java runtime (`package --as mcpb`) | Claude Desktop and other [MCP Bundle](https://github.com/modelcontextprotocol/mcpb) clients | Works |
 | Client config with a JAR | stdio | The bundled JAR (`package --as jar`), or the runtime JAR plus a definition folder | Claude Code, Claude Desktop, Eclipse Theia, MCP Inspector, your own agent, any stdio client | Works. Needs Java 21 on the user's machine |
 | Hosted server, token in a header | Streamable HTTP | A URL and a way to get a token (`package --as image`) | Claude Code, MCP Inspector, any client that can send an `Authorization` header | Works. Tried end to end with the [AdventureWorks HTTP sample](../samples/adventureworks/http/README.md) |
 | Hosted server, local, no sign-in | Streamable HTTP | Nothing: the server listens on `127.0.0.1` only | MCP Inspector or Claude Code on the same machine | Works, for testing only |
@@ -28,8 +28,8 @@ can connect to a database anywhere the laptop can reach.
 
 ## Which one to choose
 
-- **A few people, often the data owner, using Claude Desktop:** the desktop bundle. Each person installs it with
-  a double click and enters their own database settings. The password stays in their system's credential store.
+- **A few people, often the data owner, using Claude Desktop:** the desktop bundle. Each person installs it as a
+  Claude Desktop extension and enters their own database settings. The password stays in their system's credential store.
   No hosting and no identity provider.
 - **Developers using Claude Code, an IDE, or their own agent:** a client config that starts the bundled JAR. It is
   one file to share, and the config can be checked into a project.
@@ -42,10 +42,13 @@ server?", and shows how to build each package.
 
 ## Claude Desktop
 
-**Desktop bundle.** Open the `.mcpb` file with Claude Desktop installed and fill in the form: the database URL,
-user and password, and *Allow changes* when the definition has writes. A bundle with a required setting that has
-no default, such as the password, installs switched off. Check that it is on in **Settings → Extensions**, then
-start a new chat. See [Desktop bundle](packaging.md#desktop-bundle-mcpb).
+**Desktop bundle, installed as an extension.** Claude Desktop installs a `.mcpb` as a desktop extension. In
+**Settings → Extensions** (in newer versions, **Settings → Desktop app**, then **Manage** next to **Extensions**),
+click **Advanced settings**, then **Install Extension…**, choose the file and fill in the form: the database URL,
+user and password, and *Allow changes* when the definition has writes. A bundle with a required setting that has no
+default, such as the password, installs switched off, so check that it is on, then start a new chat. The extension
+stays on that page, where the user changes its settings later. See
+[Install it in Claude Desktop as an extension](packaging.md#install-it-in-claude-desktop-as-an-extension).
 
 **Config file.** Without a bundle, add the server to the `mcpServers` section of `claude_desktop_config.json`,
 with `java` as the command and the bundled JAR as its argument, as in [Bundled JAR](packaging.md#bundled-jar).
