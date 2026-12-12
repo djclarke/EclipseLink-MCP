@@ -564,6 +564,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../writes-and-locking/" class="md-nav__link">
         
   
@@ -2712,7 +2740,7 @@
 <span class="w">    </span><span class="nt">Customer</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">create</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">update</span><span class="p p-Indicator">]</span><span class="w">      </span><span class="c1"># create-only needs no lock. Exposes the writes/ operations</span>
 <span class="w">                                    </span><span class="c1"># whose root and action are allowed (2.7)</span>
 <span class="c1"># tenancy:                          # required when the model has multitenant entities (2.9)</span>
-<span class="c1">#   tenant: ${env:TENANT_ID}        # stdio: one tenant per process; or claim: tenant_id (HTTP)</span>
+<span class="c1">#   tenant: ${env:TENANT_ID}        # one tenant per process; claim: tenant_id (HTTP) is not built yet (K4)</span>
 
 <span class="nt">limits</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">defaultPageSize</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">50</span>
@@ -2968,10 +2996,11 @@ from open orders if relevant.
 <li>A write operation reads its <code>copy</code> sources (an order line's product price) from the database, not the cache, so a snapshot never takes a stale value from a <code>reference</code> entity.</li>
 </ul>
 <p><strong>Choosing between <code>reference</code> and <code>external</code>.</strong> The question to ask is "can these rows change while the server is running, other than by a new release?" Product names and prices in the order desk are a judgment call: <code>reference</code> when prices change only with a catalogue release (restart the server, or set a TTL), <code>external</code> when a back-end pricing system changes them during the day. When in doubt, <code>external</code> is always correct; <code>reference</code> is only faster.</p>
-<p><em>Later:</em> EclipseLink cache coordination or database change notification could invalidate <code>reference</code> entities when they change, instead of a TTL or restart. Not planned (database change notification is Oracle-specific).</p>
+<p><em>Later:</em> EclipseLink cache coordination or database change notification could invalidate <code>reference</code> entities when they change, instead of a TTL or restart. Database change notification is Oracle-specific: not built yet, and on the <a href="../roadmap/#oracle-specific-features-spec-server-definition-29">roadmap</a> (O3) on request.</p>
 <h3 id="29-multitenancy">2.9 Multitenancy<a class="headerlink" href="#29-multitenancy" title="Permanent link">&para;</a></h3>
+<p><em>Built 2026-12-12 (roadmap K3), except <code>claim</code> (K4).</em> The user guide is <a href="../multitenancy/">Multitenancy</a>.</p>
 <p>A model can mix <strong>multitenant</strong> entities, whose rows belong to one tenant, with <strong>shared</strong> entities that every tenant sees. Multitenancy is set per entity with EclipseLink's <code>&lt;multitenant&gt;</code> mapping, written by <code>edit multitenant</code> (7.5). Any entity without it is shared. Agents never see a tenant: the tenant column is not an attribute, does not appear in JSON, JSON Schema or <code>describe_entity</code>, and is not a write input.</p>
-<p><strong>Mechanisms.</strong> The skill asks which one each tenant entity uses:</p>
+<p><strong>Mechanisms.</strong> The skill first asks whether the database is multitenant at all; if not, it asks nothing more about tenancy. If it is, it asks once how the database keeps tenants apart (a database almost always uses one mechanism for all its tenant tables), then which entities belong to a tenant, and marks them in one edit (<code>edit multitenant Customer,Order,OrderLine single-table TENANT_ID</code>). Mixing mechanisms in one model works, with a warning:</p>
 <table>
 <thead>
 <tr>
@@ -2984,7 +3013,7 @@ from open orders if relevant.
 <tbody>
 <tr>
 <td><strong>Single table</strong> (<code>SINGLE_TABLE</code>)</td>
-<td>One table for all tenants, with a tenant column (<code>TENANT_ID</code>), or several columns</td>
+<td>One table for all tenants, with a character tenant column (<code>TENANT_ID</code>)</td>
 <td><code>edit multitenant Order single-table TENANT_ID</code></td>
 <td>Adds <code>TENANT_ID = :tenant</code> to every query on the entity, relationship loads and reports included, and sets the column on insert</td>
 </tr>
@@ -3002,13 +3031,13 @@ from open orders if relevant.
 </tr>
 </tbody>
 </table>
-<p>Oracle VPD is not offered: it is Oracle-specific (see the differentiation roadmap's Oracle section). A database per tenant needs no mapping: it is one deployment per tenant, each with its own connection (5.2).</p>
+<p>Oracle VPD is not built yet. It is Oracle-specific, and the first releases use only features that work on every database; it can be added on request (<a href="../roadmap/#oracle-specific-features-spec-server-definition-29">roadmap</a> O1), and until then a VPD mapping is refused at startup. A database per tenant needs no mapping: it is one deployment per tenant, each with its own connection (5.2).</p>
 <p><strong>Where the tenant comes from.</strong> A definition with any multitenant entity must say, in the descriptor:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">tenancy</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">tenant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${env:TENANT_ID}</span><span class="w">          </span><span class="c1"># stdio and desktop bundles: one tenant per process</span>
 <span class="w">  </span><span class="c1"># claim: tenant_id                # HTTP (5.4): read from each caller's validated token</span>
 </code></pre></div>
-<p>The runtime sets the tenant as an EntityManager property (<code>eclipselink.tenant-id</code>) on every call's EntityManager. With <code>tenant</code>, every call uses the same tenant; a desktop bundle asks for it in <code>user_config</code>. With <code>claim</code>, every call uses the tenant in the caller's token, and a token without the claim is refused (<code>403</code>). Startup fails if the model has tenant entities and neither is set, or if a definition with no tenant entities sets one.</p>
+<p>The runtime sets the tenant as an EntityManager property (<code>eclipselink.tenant-id</code>) on every call's EntityManager, when it is created; with <code>tenant</code> it is also set on the persistence unit, so EclipseLink initializes table-per-tenant entities for that tenant's tables (a table per tenant therefore needs <code>tenant</code>, for <code>edit</code> too). With <code>tenant</code>, every call uses the same tenant; a desktop bundle will ask for it in <code>user_config</code> (K5). With a table per tenant the tenant becomes part of SQL identifiers, so it must be a letter followed by letters, digits and <code>_</code> (up to 63); with a tenant column it is a bound value of up to 255 characters. Each runtime has its own EclipseLink session (a unique session name), so two runtimes in one JVM for different tenants never share descriptors, cache or pool. With <code>claim</code> (<em>not built, K4</em>; the loader refuses it), every call will use the tenant in the caller's token, and a token without the claim will be refused (<code>403</code>). Startup fails if the model has tenant entities and neither is set, or if a definition with no tenant entities sets one; <code>edit</code> reports both as warnings, so the descriptor can be changed in the next step.</p>
 <p>The tenant is a security boundary only when it comes from a token. In a stdio process, whoever configures the process chooses the tenant, so the database account (requirements 5.0) is still the boundary there; a desktop user who must not see other tenants needs an account that cannot.</p>
 <p><strong>Rules</strong>, checked by <code>edit</code> and at startup (6):</p>
 <ul>
@@ -3016,6 +3045,9 @@ from open orders if relevant.
 <li>Tenant entities are <code>external</code> or <code>writable</code> (2.8), never <code>reference</code>, so no tenant's rows are ever in the shared cache. Per-tenant reference data, such as a tenant's own price list, is <code>external</code>.</li>
 <li>In a definition with tenancy, shared entities are <code>reference</code> or <code>external</code> (<em>decided 2026-11-25</em>). A shared entity cannot be <code>writable</code>, because one tenant's agent would change rows every tenant sees.</li>
 <li>An entity locked through another (<code>lock-through</code>) has the same multitenancy as its lock holder.</li>
+<li>The tenant column is never mapped by an attribute: <code>edit multitenant</code> removes a basic attribute that maps it, and refuses a column that is part of the key, the version or a relationship.</li>
+<li>Row history (2.10) on a tenant entity is not supported yet, so <code>edit</code> and startup refuse it.</li>
+<li>Startup and <code>edit</code> read one row of each tenant entity as the configured <code>tenant</code>, so a missing tenant column, or a tenant whose tables do not exist, fails there (naming the entity, table and tenant) rather than on an agent's first call.</li>
 <li>For table per tenant, startup checks the tables of the configured <code>tenant</code>. With <code>claim</code>, a tenant whose tables are missing gets an error on its first call (<code>NOT_FOUND</code>, naming the tenant but no table).</li>
 </ul>
 <p>Write operations need no change: EclipseLink sets the tenant column on insert, and updates and deletes match only the caller's tenant's rows, so another tenant's row is <code>NOT_FOUND</code>. Paging cursors, the <code>refresh</code> hint and <code>CONFLICT</code> details carry no tenant.</p>
@@ -3052,7 +3084,7 @@ from open orders if relevant.
 <p>The runtime checks at startup that the table and its columns exist and can be read; if not, startup fails and prints the <code>CREATE TABLE</code> and <code>GRANT</code> statements for the DBA (H2 and PostgreSQL syntax). The AdventureWorks sample creates <code>audit.mcp_change</code> in <code>db/overlay.sql</code>. A failed write, or a dry run (<code>call</code> without <code>--commit</code>), leaves no record, because the record is rolled back with the change.</p>
 <p><strong>Same database, same transaction</strong> (<em>decided 2026-12-04</em>). Both records are written by the write call's own connection, in the same local transaction as the change, so a change is never committed without its record and a rolled-back change leaves none. They may live in another schema of the same database (<code>audit.salesorderheader_hist</code>), which needs no distributed transaction. A separate database joined with XA is not supported: a JTA transaction manager needs a recovery log on disk, which a stateless server does not have, and two-phase commit adds failure modes (in-doubt transactions holding locks) to every write. A deployment that must keep evidence outside the database copies change records out after commit (the table is an outbox: rows are only ever inserted, with an increasing <code>id</code> an exporter can resume from), or captures them from the database log with its own change data capture.</p>
 <p><strong>Row history</strong> (<em>built 2026-12-10</em>). <code>edit history Customer audit.customer_hist</code> adds the entity property <code>mcp.history</code> with the history table (without a table: <code>&lt;TABLE&gt;_HIST</code> beside the entity's table, lower case for a lower-case table). EclipseLink's history support is not in ORM XML, so the runtime applies a <code>HistoryPolicy</code> to the descriptor before login: each history row holds the entity's mapped columns plus <code>row_start</code> and <code>row_end</code> (<code>TIMESTAMP WITH TIME ZONE</code>), and the current version's row has no <code>row_end</code>. An update closes the open row and inserts the new version with the same time; a delete closes it. The times are the database's clock (<code>CURRENT_TIMESTAMP</code>, read on the write's connection), so several server instances agree on the order of changes. Entities mapped to one table without inheritance are supported.</p>
-<p><code>edit history</code> does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (<code>CREATE TABLE ... AS SELECT ... WHERE 1 = 0</code>, for H2 and PostgreSQL), add the two times and a key of the entity's key plus <code>row_start</code>, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (<code>OrderLine</code> through <code>Order</code>) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column.</p>
+<p><code>edit history</code> does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (<code>CREATE TABLE ... AS SELECT ... WHERE 1 = 0</code>, for H2 and PostgreSQL), add the two times and a key of the entity's key plus <code>row_start</code>, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (<code>OrderLine</code> through <code>Order</code>) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity is not supported yet (2.9).</p>
 <p>Row history keeps every mapped attribute, including those marked <code>confidential</code> (<code>edit audit</code>): whoever reads history applies the data protection policies (<em>decided 2026-12-11, <a href="../decisions/#s13b-row-history-keeps-every-attribute">S13b</a></em>). <code>confidential</code> keeps values out of logs and change records only. Agents read it with <code>entity_history</code> (4.3), and read the data as it was at a time with <code>asOf</code> on <code>find_entity</code> and <code>query_entities</code> (4.3, <em>built 2026-12-10</em>), which is why row history must be reachable on the same connection.</p>
 <p>Row history records only changes made through EclipseLink, that is, through this server. When other applications also write the table (2.8), the skill points this out: a complete history then needs the database's own mechanism (triggers or temporal tables), and the change records still cover every change agents made.</p>
 <p><strong>Change records</strong> carry attribute names, not values: values are in the row history, where the database's grants protect them, and stay out of logs and of any copy made from the change table (FR-65). An auditor who needs the values joins a change record to its history row by entity, key and <code>version_after</code>, so seeing values stays a database permission. Attributes the user marks <code>values</code> with <code>edit audit</code> (a status, a quantity) also have their old and new values in the record; an attribute marked <code>confidential</code> never can (<em>decided 2026-12-10</em>). The mark is the mapping property <code>mcp.audit</code> (<code>values</code> or <code>confidential</code>), which also decides what audit lines may show (5.5). The table's columns are fixed:</p>
@@ -4090,16 +4122,16 @@ Output: <code>{ "query": "order_details", "entity": "Order", "items": [ { "id": 
 <td><em>Built.</em> Sets the entity's kind (2.8). Several entities, comma separated, change in one validated edit, so entities that refer to each other (a category and its subcategories) can become <code>reference</code> together. <code>--ttl</code> (<code>30m</code>, <code>1h</code>, <code>1d</code>) applies to <code>reference</code> only. Refused for <code>reference</code> while the entity refers to a non-reference entity or is multitenant, and for anything but <code>writable</code> while <code>tools.writes</code> lists it</td>
 </tr>
 <tr>
-<td><code>multitenant &lt;Entity&gt; single-table &lt;COLUMN&gt;[,&lt;COLUMN&gt;...]</code></td>
-<td>Makes the entity multitenant with tenant column(s) (2.9). The columns stop being attributes. Refused if a report, query or write uses them, or the entity is <code>reference</code></td>
+<td><code>multitenant &lt;Entity&gt;[,&lt;Entity&gt;...] single-table &lt;COLUMN&gt;</code></td>
+<td><em>Built.</em> Makes the entities multitenant with a tenant column (2.9), in one validated edit. A basic attribute mapping the column is removed. Refused if a report, query or write uses that attribute, if the column is part of the key, version or a relationship, if the column cannot be read, or if an entity is <code>reference</code></td>
 </tr>
 <tr>
-<td><code>multitenant &lt;Entity&gt; table-per-tenant schema\|prefix\|suffix</code></td>
-<td>Makes the entity multitenant with a table per tenant (2.9)</td>
+<td><code>multitenant &lt;Entity&gt;[,&lt;Entity&gt;...] table-per-tenant schema\|prefix\|suffix</code></td>
+<td><em>Built.</em> Makes the entities multitenant with a table per tenant (2.9). Needs <code>tenancy.tenant</code>, whose tables are checked</td>
 </tr>
 <tr>
-<td><code>multitenant &lt;Entity&gt; none</code></td>
-<td>Makes the entity shared again. Refused while a shared entity would then refer to a tenant entity</td>
+<td><code>multitenant &lt;Entity&gt;[,&lt;Entity&gt;...] none</code></td>
+<td><em>Built.</em> Makes the entities shared again. Refused while a shared entity would then refer to a tenant entity, or be writable</td>
 </tr>
 <tr>
 <td><code>history &lt;Entity&gt; [&lt;schema.table&gt;]</code></td>

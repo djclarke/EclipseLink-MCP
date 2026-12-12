@@ -564,6 +564,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../writes-and-locking/" class="md-nav__link">
         
   
@@ -1891,7 +1919,7 @@
 <li>FR-55: Three entity kinds. <strong>Reference</strong> entities do not change while the server runs (or only by release); they are read-only to agents and use EclipseLink's shared cache, optionally with a time to live. <strong>External</strong> entities are changed by other applications or back-end systems but never through MCP; they are read-only to agents and read from the database on every call. <strong>Writable</strong> entities are changed by the server's write operations (4.10); they are never in the shared cache (server-definition 5.6).</li>
 <li>FR-56: Safe default. An entity the user has not classified is external, so caching is only ever turned on by an explicit choice. Only writable entities can be listed in <code>tools.writes</code>.</li>
 <li>FR-57: Cache integrity. A reference entity refers only to other reference entities, and is never multitenant, so nothing in the shared cache can be stale or belong to one tenant.</li>
-<li>FR-58: Per-entity multitenancy. The skill asks for each entity whether its rows belong to a tenant, and if so which mechanism: a tenant column in a shared table (EclipseLink <code>SINGLE_TABLE</code>) or a table per tenant by schema, prefix or suffix (<code>TABLE_PER_TENANT</code>). Oracle VPD is not offered for now. Entities without multitenancy are shared across tenants.</li>
+<li>FR-58: Per-entity multitenancy. The skill asks once whether the database is multitenant; if it is not, it asks nothing more about tenancy. If it is, it asks once which mechanism the database uses, and for each entity whether its rows belong to a tenant. Mechanisms: a tenant column in a shared table (EclipseLink <code>SINGLE_TABLE</code>) or a table per tenant by schema, prefix or suffix (<code>TABLE_PER_TENANT</code>). Oracle VPD is not offered for now. Entities without multitenancy are shared across tenants.</li>
 <li>FR-59: Shared reference data. Tenant entities may refer to shared entities (an order line to a product, a customer to a country). Shared entities may not refer to tenant entities. In a multitenant definition, shared entities are read-only to agents (<em>decided 2026-11-25</em>), since a change would reach every tenant.</li>
 <li>FR-60: Invisible tenant. The tenant is never an attribute, JSON field or tool input. Every query (relationship loads and reports included) and every write is scoped to the call's tenant by EclipseLink.</li>
 <li>FR-61: Tenant source. A stdio deployment serves one tenant, set in the descriptor (usually from the environment). An HTTP deployment reads the tenant from a claim in each caller's validated token (5.1, SR-2), and refuses tokens without it.</li>

@@ -696,6 +696,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../writes-and-locking/" class="md-nav__link">
         
   
@@ -1231,7 +1259,7 @@ skill that drives them with you. The precise rules are in <a href="../server-def
 <ol>
 <li><strong>Select</strong> the tables the server is for, and generate a starter definition with <code>init</code>.</li>
 <li><strong>Simplify</strong> the model with <code>edit</code>: rename, remove what agents don't need, add descriptions.</li>
-<li><strong>Classify</strong> each entity's <a href="../entity-kinds/">kind</a>: what may be cached, and what agents may change.</li>
+<li><strong>Classify</strong> each entity's <a href="../entity-kinds/">kind</a>: what may be cached, and what agents may change. If the database is <a href="../multitenancy/">multitenant</a>, say first how it keeps tenants apart and which entities belong to a tenant.</li>
 <li><strong>Add</strong> named queries and reports for the questions agents will answer (<a href="../queries-and-reports/">Named queries and reports</a>).</li>
 <li><strong>Optionally enable writes</strong> for specific scenarios (<a href="../writes-and-locking/">Writes and optimistic locking</a>), with row
    history and change records (<a href="../history-and-as-of/">Row history</a>, <a href="../audit/">Audit</a>).</li>
@@ -1377,6 +1405,10 @@ report uses until you update the report, so simplify the model before writing re
 <tr>
 <td><code>set-kind &lt;Entity&gt;[,...] reference\|external\|writable [--ttl &lt;d&gt;]</code></td>
 <td>Sets the <a href="../entity-kinds/">entity kind</a></td>
+</tr>
+<tr>
+<td><code>multitenant &lt;Entity&gt;[,...] single-table &lt;COLUMN&gt;\|table-per-tenant schema\|prefix\|suffix\|none</code></td>
+<td>Makes entities belong to a tenant, or shared again (<a href="../multitenancy/">multitenancy</a>)</td>
 </tr>
 <tr>
 <td><code>set-version &lt;Entity&gt; &lt;attr&gt;</code> / <code>unset-version &lt;Entity&gt;</code></td>

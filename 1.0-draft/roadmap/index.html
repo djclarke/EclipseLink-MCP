@@ -562,6 +562,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../writes-and-locking/" class="md-nav__link">
         
   
@@ -1082,6 +1110,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#oracle-specific-features-spec-server-definition-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Oracle-specific features (spec: server-definition 2.9)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#other-later-milestones" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1216,6 +1255,17 @@
     <span class="md-ellipsis">
       
         Connection pool and monitoring (spec: server-definition 5.5.1, 5.6)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oracle-specific-features-spec-server-definition-29" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Oracle-specific features (spec: server-definition 2.9)
       
     </span>
   </a>
@@ -1455,19 +1505,19 @@
 <td>K2</td>
 <td>Startup and <code>edit</code> rules: <code>tools.writes</code> only on writable entities; reference entities refer only to reference entities; <code>copy</code> reads its source from the database</td>
 <td><strong>Built</strong> (2026-12-10)</td>
-<td><code>copy</code> sources were already read with a refresh. The multitenancy rules wait for K3.</td>
+<td><code>copy</code> sources were already read with a refresh. The multitenancy rules came with K3.</td>
 </tr>
 <tr>
 <td>K3</td>
 <td><code>edit multitenant</code> (single table, table per tenant) and descriptor <code>tenancy.tenant</code> for stdio, with the relationship rules</td>
-<td>After K1</td>
-<td>Samples: a tenant column added to the order desk, with PRODUCT shared; in AdventureWorks, <code>tenant_id</code> on customers, orders and lines per territory group (S1). Tests prove one tenant never sees, or writes, another's rows.</td>
+<td><strong>Built</strong> (2026-12-12)</td>
+<td><code>MultitenancyTest</code> runs the order desk with a <code>TENANT_ID</code> column (PRODUCT shared) and with a schema per tenant, and proves one tenant never sees, finds, reports on or writes another's rows. User guide: <a href="../multitenancy/">multitenancy.md</a>. Not yet: row history on tenant entities, a tenant column in the key, integer tenant columns. The AdventureWorks sample (S1) waits for K4, so its HTTP deployment can take the tenant from the token.</td>
 </tr>
 <tr>
 <td>K4</td>
 <td><code>tenancy.claim</code> from the validated token</td>
 <td>With H2 (OAuth)</td>
-<td>Needs the OAuth resource server.</td>
+<td>The OAuth resource server is built (H2). The call context already carries a tenant, and <code>ModelRuntime.createEntityManager(tenant)</code> sets it per call, so a single-table model needs only the claim read and checked. A table per tenant initializes its descriptors for one tenant, so it will need a runtime (EntityManagerFactory) per tenant, created on first use.</td>
 </tr>
 <tr>
 <td>K5</td>
@@ -1478,8 +1528,8 @@
 <tr>
 <td>K6</td>
 <td>Skill step: classify each entity's kind and tenancy</td>
-<td>With K1</td>
-<td>Written; <code>set-kind</code> built, <code>multitenant</code> lands with K3.</td>
+<td><strong>Built</strong> (2026-12-12)</td>
+<td>Step 5 asks once whether the database is multitenant, and asks nothing more about tenancy if it is not. If it is, it asks once how tenants are kept apart, adds <code>tenancy</code>, then asks per entity whether it belongs to a tenant or is shared.</td>
 </tr>
 </tbody>
 </table>
@@ -1595,8 +1645,8 @@
 <tr>
 <td>S1</td>
 <td>AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared</td>
-<td>With K3</td>
-<td><code>db/overlay.sql</code> adds and fills the column; <code>shape.sh</code> adds <code>edit multitenant</code>.</td>
+<td>With K4</td>
+<td><code>db/overlay.sql</code> adds and fills the column; <code>shape.sh</code> adds <code>edit multitenant</code>. Waits for K4: the sample's HTTP deployment would otherwise serve every caller as one tenant.</td>
 </tr>
 <tr>
 <td>S2</td>
@@ -1683,6 +1733,65 @@
 <td>OTLP traces per tool call, with the audit <code>requestId</code></td>
 <td>Later</td>
 <td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="oracle-specific-features-spec-server-definition-29">Oracle-specific features (spec: <a href="../server-definition/#29-multitenancy">server-definition 2.9</a>)<a class="headerlink" href="#oracle-specific-features-spec-server-definition-29" title="Permanent link">&para;</a></h2>
+<p>EclipseLink supports several features that work only on Oracle Database. EclipseLink MCP can support them, but has not
+built them yet: the first releases use only features that work on every database, and the samples use PostgreSQL. None
+of these is scheduled. If you need one, <a href="https://github.com/djclarke/EclipseLink-MCP/issues">open an issue</a> that says which feature and what you would use it for;
+requests decide which comes first. Oracle features are validated in CI on Oracle's supported database versions through Oracle Test Pilot (O0).</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Milestone</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O1</td>
+<td>Oracle Virtual Private Database (VPD) multitenancy: <code>edit multitenant &lt;Entity&gt; vpd &lt;COLUMN&gt;</code></td>
+<td>On request</td>
+<td>EclipseLink's <code>VPD</code> multitenant type. The database adds the tenant predicate through a VPD policy, so rows stay isolated even for SQL that does not come through EclipseLink. Needs the tenant set on each connection (a session context), and a DBA to create the policy. Today the runtime refuses a VPD mapping with a message. Can be built and tested on Oracle Database 23ai Free, which includes VPD (<a href="https://docs.oracle.com/en/database/oracle/oracle-database/23/dblic/Licensing-Information.html">licensing information</a>, Security table), as EclipseLink's own tests use.</td>
+</tr>
+<tr>
+<td>O2</td>
+<td>Oracle Flashback for as-of reads</td>
+<td>On request</td>
+<td><code>asOf</code> on entities without history tables, through EclipseLink's <code>AsOfClause</code> and Flashback Query. Limited by the database's undo retention, so not a replacement for row history as compliance evidence (2.10).</td>
+</tr>
+<tr>
+<td>O3</td>
+<td>Database change notification for <code>reference</code> entities</td>
+<td>On request</td>
+<td>EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8).</td>
+</tr>
+<tr>
+<td>O4</td>
+<td>PL/SQL procedures, records and collections as tools</td>
+<td>On request</td>
+<td>EclipseLink's <code>PLSQLStoredProcedureCall</code>. Would come after stored-procedure tools in general.</td>
+</tr>
+<tr>
+<td>O5</td>
+<td>Oracle proxy authentication</td>
+<td>On request</td>
+<td>Each call runs as the caller's own database user through one pooled account, so the database enforces per-caller privileges (relates to Q13a, the security model).</td>
+</tr>
+<tr>
+<td>O0</td>
+<td>Oracle CI through <a href="https://testpilot.oracle.com/">Oracle Test Pilot</a></td>
+<td>Before O1</td>
+<td>Oracle's free program for open-source GitHub projects: existing GitHub Actions tests run against Oracle Base Database Service 19c, 21c and 26ai (including 26ai RAC) and Autonomous AI Database 19c and 26ai, on runners Oracle provides. Projects are nominated, then reviewed and onboarded; Hibernate ORM, Micronaut Data, Quarkus and Django use it. Steps: an Oracle test profile (the driver fetched in CI, never shipped, 3.3) that runs the type contract, kinds, multitenancy and write tests on Oracle Database 23ai Free locally, then nominate the repository and run the same profile through Test Pilot on every supported version. It validates portable features on Oracle first, and each O item adds its own tests there.</td>
+</tr>
+<tr>
+<td>O6</td>
+<td>Oracle-specific types (<code>XMLType</code>, spatial <code>SDO_GEOMETRY</code>)</td>
+<td>On request</td>
+<td>The type contract (4.2) is fixed, so each would need a decided JSON shape.</td>
 </tr>
 </tbody>
 </table>

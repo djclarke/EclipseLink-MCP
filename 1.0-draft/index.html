@@ -653,6 +653,34 @@
   
   
     <li class="md-nav__item">
+      <a href="multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="writes-and-locking/" class="md-nav__link">
         
   
@@ -1189,6 +1217,10 @@ to know what an agent can and cannot do with it. The precise rules for implement
 <td>Reference, external and writable entities: what the server caches and what agents may change</td>
 </tr>
 <tr>
+<td><a href="multitenancy/">Multitenancy</a></td>
+<td>Data that belongs to tenants: a tenant column or a table per tenant, shared entities, and where the tenant comes from</td>
+</tr>
+<tr>
 <td><a href="writes-and-locking/">Writes and optimistic locking</a></td>
 <td>Opt-in named write tools, the lock choices, and what to do on a <code>CONFLICT</code></td>
 </tr>
@@ -1225,9 +1257,12 @@ to know what an agent can and cannot do with it. The precise rules for implement
 <p>These are specified or proposed but not available. Don't rely on them yet:</p>
 <ul>
 <li><strong>Prompts and completions:</strong> <code>prompts/*.md</code> and the built-in <code>explore_data</code> prompt (<a href="server-definition/#45-prompts">spec 4.5</a>).</li>
-<li><strong>Multitenancy:</strong> <code>edit multitenant</code> and <code>tenancy</code> in the descriptor (<a href="server-definition/#29-multitenancy">spec 2.9</a>).</li>
+<li><strong>The tenant from each caller's token</strong> (<code>tenancy.claim</code>, roadmap K4); <a href="multitenancy/">multitenancy</a> with one tenant per process is built.</li>
 <li><strong>Packaging:</strong> the <code>package</code> command, desktop bundles and container images (<a href="server-definition/#35-building-packages-package">spec 3.5</a>).</li>
 <li><strong>MOXy JSON bindings:</strong> JSON follows the mappings' default shape, and <code>model.bindings</code> is rejected.</li>
+<li><strong>Oracle-specific features</strong> such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
+  supports them and EclipseLink MCP can, but they are not built yet. See the
+  <a href="roadmap/#oracle-specific-features-spec-server-definition-29">roadmap</a>, and <a href="https://github.com/djclarke/EclipseLink-MCP/issues">open an issue</a> to ask for one.</li>
 <li><strong>Per-caller security</strong> (row filters, field visibility): any caller can read what the server's database account can read.</li>
 </ul>
 <p>What is still being decided is in <a href="open-questions/">open-questions.md</a>, and what has been decided, with dates and

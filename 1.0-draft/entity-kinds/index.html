@@ -16,7 +16,7 @@
         <link rel="prev" href="../queries-and-reports/">
       
       
-        <link rel="next" href="../writes-and-locking/">
+        <link rel="next" href="../multitenancy/">
       
       
         
@@ -675,10 +675,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#not-built-yet" class="md-nav__link">
+  <a href="#kinds-and-multitenancy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Not built yet
+        Kinds and multitenancy
       
     </span>
   </a>
@@ -689,6 +689,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1203,10 +1231,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#not-built-yet" class="md-nav__link">
+  <a href="#kinds-and-multitenancy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Not built yet
+        Kinds and multitenancy
       
     </span>
   </a>
@@ -1352,7 +1380,12 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
 <tr>
 <td>A <code>reference</code> entity cannot be multitenant</td>
 <td>The cache is shared by every caller</td>
-<td>Keep tenant data <code>external</code> or <code>writable</code></td>
+<td>Keep tenant data <code>external</code> or <code>writable</code> (<a href="../multitenancy/">multitenancy</a>)</td>
+</tr>
+<tr>
+<td>In a multitenant model, a shared entity cannot be <code>writable</code></td>
+<td>One tenant's agent would change rows every tenant sees</td>
+<td>Make it <code>reference</code> or <code>external</code> (<a href="../multitenancy/">multitenancy</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -1398,8 +1431,35 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
 <li>It removed the list of products from ProductSubcategory, because a cached subcategory may not refer to uncached products. Products still refer to their subcategory.</li>
 <li>It made ProductCategory and ProductSubcategory <code>reference</code> in one edit, because they refer to each other.</li>
 </ul>
-<h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
-<p>Per-entity multitenancy (<a href="../server-definition/">spec 2.9</a>, <a href="../roadmap/">roadmap</a> K3) will add rules for tenant-owned and shared entities. Until then every entity is shared by all callers.</p>
+<h2 id="kinds-and-multitenancy">Kinds and multitenancy<a class="headerlink" href="#kinds-and-multitenancy" title="Permanent link">&para;</a></h2>
+<p>In a <a href="../multitenancy/">multitenant</a> model, the kind and the tenancy of each entity go together:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Tenant entity (rows belong to one tenant)</th>
+<th>Shared entity (every tenant sees it)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reference</code></td>
+<td>Never: the cache is shared by every caller</td>
+<td>Yes: a catalogue or lookup table cached for all tenants</td>
+</tr>
+<tr>
+<td><code>external</code></td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>writable</code></td>
+<td>Yes</td>
+<td>Never: a change would reach every tenant</td>
+</tr>
+</tbody>
+</table>
+<p>A model that is not multitenant has only shared entities, and any kind is allowed.</p>
 
 
 
@@ -1452,13 +1512,13 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
         
         
           
-          <a href="../writes-and-locking/" class="md-footer__link md-footer__link--next" aria-label="Next: Writes and optimistic locking">
+          <a href="../multitenancy/" class="md-footer__link md-footer__link--next" aria-label="Next: Multitenancy: data that belongs to tenants">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Writes and optimistic locking
+                Multitenancy: data that belongs to tenants
               </div>
             </div>
             <div class="md-footer__button md-icon">

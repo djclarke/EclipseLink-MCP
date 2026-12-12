@@ -564,6 +564,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../writes-and-locking/" class="md-nav__link">
         
   
@@ -1140,6 +1168,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#q19-database-specific-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Q19. Database-specific features
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#s11-http-and-oauth" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1587,6 +1626,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#q19-database-specific-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Q19. Database-specific features
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#s11-http-and-oauth" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1832,6 +1882,13 @@ plain Jetty. Micrometer was the alternative.</p>
 <h3 id="q13a-multi-caller-database-identity">Q13a. Multi-caller database identity<a class="headerlink" href="#q13a-multi-caller-database-identity" title="Permanent link">&para;</a></h3>
 <p><em>Decided for now, 2026-11-23.</em> One shared database account; any authenticated user can read whatever that account can
 access (<a href="../requirements/">requirements 5.0</a>). Per-caller identity or policy is deferred to the security model.</p>
+<h3 id="q19-database-specific-features">Q19. Database-specific features<a class="headerlink" href="#q19-database-specific-features" title="Permanent link">&para;</a></h3>
+<p><em>Decided 2026-12-12.</em> The first releases use only features that work on every supported database, and samples use
+free databases such as PostgreSQL. Oracle-specific features that EclipseLink supports (VPD multitenancy, Flashback,
+change notification, PL/SQL types, proxy authentication) are not excluded: EclipseLink MCP can support them, they are
+listed on the <a href="../roadmap/#oracle-specific-features-spec-server-definition-29">roadmap</a> as "on request", and the user
+guide says where each would fit and asks users to request what they need. A mapping that uses one is refused with a
+message, never half-supported.</p>
 <h3 id="s11-http-and-oauth">S11. HTTP and OAuth<a class="headerlink" href="#s11-http-and-oauth" title="Permanent link">&para;</a></h3>
 <p><em>Decided 2026-11-25; built 2026-12-10.</em> Stateless streamable HTTP on Eclipse Jetty. An OAuth 2.1 resource server with
 JWT validation by Nimbus JOSE+JWT and audience = <code>publicUrl</code>. One shared account, and any authenticated caller reads;
@@ -1842,6 +1899,11 @@ library.</p>
 <h3 id="s12-part-shared-entities-in-a-multitenant-definition">S12 (part). Shared entities in a multitenant definition<a class="headerlink" href="#s12-part-shared-entities-in-a-multitenant-definition" title="Permanent link">&para;</a></h3>
 <p><em>Decided 2026-11-25.</em> Shared (non-tenant) entities are read-only in a multitenant definition. The rest of the entity
 kinds and multitenancy design is proposed (<a href="../open-questions/#s12-entity-kinds-and-multitenancy">S12</a>).</p>
+<p><em>Decided 2026-12-12.</em> The design-time skill asks once, up front, whether the database is multitenant. If it is not,
+no entity gets a tenancy question. If it is, the skill asks once how the database keeps tenants apart, since a
+database almost always uses one mechanism for all its tenant tables while some entities are shared by every tenant,
+and then asks per entity only whether it belongs to a tenant. Mixing mechanisms in one model still works, with a
+warning. Built in K3 (<a href="../multitenancy/">multitenancy</a>).</p>
 <h2 id="scope">Scope<a class="headerlink" href="#scope" title="Permanent link">&para;</a></h2>
 <h3 id="q15-report-queries-in-milestone-1">Q15. Report queries in milestone 1<a class="headerlink" href="#q15-report-queries-in-milestone-1" title="Permanent link">&para;</a></h3>
 <p><em>Decided 2026-11-23.</em> Named reports only; no ad hoc reports from MCP callers (<a href="../requirements/">requirements 4.5</a>).</p>
