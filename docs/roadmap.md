@@ -102,6 +102,22 @@ For HTTP deployments, where one pool and one database account serve every caller
 | M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file | Next | Record results in the sample's README. |
 | M6 | OTLP traces per tool call, with the audit `requestId` | Later | |
 
+## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
+
+EclipseLink supports several features that work only on Oracle Database. EclipseLink MCP can support them, but has not
+built them yet: the first releases use only features that work on every database, and the samples use PostgreSQL. None
+of these is scheduled. If you need one, [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) that says which feature and what you would use it for;
+requests decide which comes first.
+
+| # | Item | Milestone | Notes |
+|---|---|---|---|
+| O1 | Oracle Virtual Private Database (VPD) multitenancy: `edit multitenant <Entity> vpd <COLUMN>` | On request | EclipseLink's `VPD` multitenant type. The database adds the tenant predicate through a VPD policy, so rows stay isolated even for SQL that does not come through EclipseLink. Needs the tenant set on each connection (a session context), and a DBA to create the policy. Today the runtime refuses a VPD mapping with a message. Can be built and tested on Oracle Database 23ai Free, which includes VPD ([licensing information](https://docs.oracle.com/en/database/oracle/oracle-database/23/dblic/Licensing-Information.html), Security table), as EclipseLink's own tests use. |
+| O2 | Oracle Flashback for as-of reads | On request | `asOf` on entities without history tables, through EclipseLink's `AsOfClause` and Flashback Query. Limited by the database's undo retention, so not a replacement for row history as compliance evidence (2.10). |
+| O3 | Database change notification for `reference` entities | On request | EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8). |
+| O4 | PL/SQL procedures, records and collections as tools | On request | EclipseLink's `PLSQLStoredProcedureCall`. Would come after stored-procedure tools in general. |
+| O5 | Oracle proxy authentication | On request | Each call runs as the caller's own database user through one pooled account, so the database enforces per-caller privileges (relates to Q13a, the security model). |
+| O6 | Oracle-specific types (`XMLType`, spatial `SDO_GEOMETRY`) | On request | The type contract (4.2) is fixed, so each would need a decided JSON shape. |
+
 ## Other later milestones
 
 See [requirements 4.6](requirements.md#46-later-milestones): writes beyond named write operations, multi-definition hosting, composite persistence units, HTTP transport, change notifications, and the security model (section 5). See [server-definition 4.8](server-definition.md#48-loading-related-data-and-json-shapes) for MOXy rendering of named query graphs, plus opt-in per-query binding sets. XML output (the same MOXy model serialized as XML) is deferred; payloads are JSON only for now (requirements [4.2](requirements.md#42-json-binding)).

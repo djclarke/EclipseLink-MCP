@@ -42,6 +42,9 @@ These are specified or proposed but not available. Don't rely on them yet:
 - **The tenant from each caller's token** (`tenancy.claim`, roadmap K4); [multitenancy](multitenancy.md) with one tenant per process is built.
 - **Packaging:** the `package` command, desktop bundles and container images ([spec 3.5](server-definition.md#35-building-packages-package)).
 - **MOXy JSON bindings:** JSON follows the mappings' default shape, and `model.bindings` is rejected.
+- **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
+  supports them and EclipseLink MCP can, but they are not built yet. See the
+  [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29), and [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) to ask for one.
 - **Per-caller security** (row filters, field visibility): any caller can read what the server's database account can read.
 
 What is still being decided is in [open-questions.md](open-questions.md), and what has been decided, with dates and

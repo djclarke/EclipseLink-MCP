@@ -298,7 +298,7 @@ Rules, checked by `edit` and at startup (6):
 
 **Choosing between `reference` and `external`.** The question to ask is "can these rows change while the server is running, other than by a new release?" Product names and prices in the order desk are a judgment call: `reference` when prices change only with a catalogue release (restart the server, or set a TTL), `external` when a back-end pricing system changes them during the day. When in doubt, `external` is always correct; `reference` is only faster.
 
-*Later:* EclipseLink cache coordination or database change notification could invalidate `reference` entities when they change, instead of a TTL or restart. Not planned (database change notification is Oracle-specific).
+*Later:* EclipseLink cache coordination or database change notification could invalidate `reference` entities when they change, instead of a TTL or restart. Database change notification is Oracle-specific: not built yet, and on the [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29) (O3) on request.
 
 ### 2.9 Multitenancy
 
@@ -314,7 +314,7 @@ A model can mix **multitenant** entities, whose rows belong to one tenant, with 
 | **Table per tenant** (`TABLE_PER_TENANT`) | One table per tenant, told apart by schema (`ACME.ORDERS`), or by a table name prefix or suffix (`ACME_ORDERS`) | `edit multitenant Order table-per-tenant schema` (or `prefix`, `suffix`) | Resolves the table name from the tenant for every statement |
 | None (shared) | One table, no tenant | `edit multitenant Order none` | Nothing |
 
-Oracle VPD is not offered: it is Oracle-specific (see the differentiation roadmap's Oracle section). A database per tenant needs no mapping: it is one deployment per tenant, each with its own connection (5.2).
+Oracle VPD is not built yet. It is Oracle-specific, and the first releases use only features that work on every database; it can be added on request ([roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29) O1), and until then a VPD mapping is refused at startup. A database per tenant needs no mapping: it is one deployment per tenant, each with its own connection (5.2).
 
 **Where the tenant comes from.** A definition with any multitenant entity must say, in the descriptor:
 

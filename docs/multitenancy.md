@@ -81,7 +81,14 @@ multitenancy.
 If each tenant has a database of its own, no mapping is needed: run one deployment per tenant database, each with its
 own connection ([connections](connections-and-monitoring.md)). The model is not multitenant.
 
-Oracle Virtual Private Database (VPD) is not offered, since it works only on Oracle.
+### Oracle Virtual Private Database (not built yet)
+
+Oracle Database can also keep tenants apart with a Virtual Private Database (VPD) policy: the database itself adds the
+tenant condition to every statement, so even SQL that does not come through EclipseLink sees only one tenant's rows.
+EclipseLink supports it, and EclipseLink MCP can, but it has not been built yet: the first releases support only
+features that work on every database. It is on the [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29)
+(O1) with the other Oracle-specific features. If you need it, [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) saying so; requests decide which
+comes first. A model that already has a VPD mapping is refused at startup, with a message, rather than half-supported.
 
 ## What `edit multitenant` writes
 
@@ -194,6 +201,7 @@ never sees, finds, reports on or writes another tenant's rows.
 - **Row history on tenant entities** ([history](history-and-as-of.md)): `edit` and startup refuse the combination.
 - **A tenant column that is part of the primary key or of a relationship's join columns.**
 - **Integer tenant columns:** the tenant is passed as a string.
+- **Oracle VPD** (roadmap O1, on request).
 
 ## EclipseLink documentation
 

@@ -99,9 +99,9 @@ public final class Multitenancy {
             return null;
         }
         if (p instanceof VPDMultitenantPolicy) {
-            throw new DefinitionException(d.getAlias() + " uses Oracle VPD multitenancy, which is not supported; "
-                    + "use a tenant column (edit multitenant " + d.getAlias() + " single-table <COLUMN>) or a table "
-                    + "per tenant");
+            throw new DefinitionException(d.getAlias() + " uses Oracle VPD multitenancy, which is not built yet "
+                    + "(roadmap O1; open an issue to ask for it). Use a tenant column (edit multitenant "
+                    + d.getAlias() + " single-table <COLUMN>) or a table per tenant");
         }
         if (p instanceof SingleTableMultitenantPolicy) {
             return Mechanism.SINGLE_TABLE;
