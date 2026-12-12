@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://djclarke.github.io/EclipseLink-MCP/1.0-draft/remote-http-oauth/">
       
       
-        <link rel="prev" href="../packaging/">
+        <link rel="prev" href="../connecting-clients/">
       
       
         <link rel="next" href="../connections-and-monitoring/">
@@ -762,6 +762,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../connecting-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connecting agents and clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -1167,7 +1195,10 @@ balancer doesn't drop a busy instance and push its load onto the others. See
 scope or role, and a client for each MCP client, then copy the issuer URL into the descriptor.</p>
 <h2 id="adding-it-to-claude">Adding it to Claude<a class="headerlink" href="#adding-it-to-claude" title="Permanent link">&para;</a></h2>
 <p>Add a custom connector with the server's <code>publicUrl</code>. Claude discovers the identity provider from the server's
-metadata and asks the user to sign in.</p>
+metadata and asks the user to sign in. Claude connects from Anthropic's servers, so the server and the identity
+provider must be reachable at public HTTPS addresses, and the provider must let Claude register as a client. This
+has not been tried end to end yet (roadmap H5). <a href="../connecting-clients/">Connecting agents and clients</a> covers this and
+the other ways to connect, such as Claude Code with a token in a header.</p>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>TLS served from a keystore, maximum concurrent calls, and per-caller rate limits.</li>
@@ -1211,7 +1242,7 @@ metadata and asks the user to sign in.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../packaging/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Packaging a server for others">
+          <a href="../connecting-clients/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Connecting agents and clients">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1221,7 +1252,7 @@ metadata and asks the user to sign in.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Packaging a server for others
+                Connecting agents and clients
               </div>
             </div>
           </a>
