@@ -36,6 +36,7 @@ import javax.sql.DataSource;
 
 import org.eclipse.persistence.config.PersistenceUnitProperties;
 import org.eclipse.persistence.descriptors.ClassDescriptor;
+import org.eclipse.persistence.descriptors.TablePerMultitenantPolicy;
 import org.eclipse.persistence.dynamic.DynamicClassLoader;
 import org.eclipse.persistence.dynamic.DynamicClassWriter;
 import org.eclipse.persistence.internal.jpa.metadata.MetadataDynamicClassWriter;
@@ -161,6 +162,17 @@ public final class ModelRuntime implements AutoCloseable {
             history.customize(session);
         });
 
+        // EclipseLink shares one deployed session between factories with the same unit name and connection
+        // settings. Each runtime owns its own (class comment), so two runtimes over the same database, such as
+        // two tenants with a table per tenant each, never share descriptors, cache or pool.
+        props.put(PersistenceUnitProperties.SESSION_NAME, d.server().name() + "-" + java.util.UUID.randomUUID());
+        // A process with one tenant (tenancy.tenant, docs 2.9) sets it on the persistence unit, so EclipseLink
+        // initializes a table per tenant for that tenant's tables; each EntityManager sets it again.
+        String tenant = d.tenancy().tenant();
+        if (tenant != null) {
+            props.put(PersistenceUnitProperties.MULTITENANT_PROPERTY_DEFAULT, tenant);
+        }
+
         Path root = definition.directory();
         String mappingFile = root.relativize(definition.mappingsFile()).toString().replace('\\', '/');
         UnitInfo info = new UnitInfo(definition.descriptor().server().name(), mappingFile, toUrl(root), dcl);
@@ -189,6 +201,16 @@ public final class ModelRuntime implements AutoCloseable {
             emf.close();
             closeQuietly(resourceLoader);
             throw new DefinitionException(mappingFile + " defines no entities");
+        }
+        String tablesPerTenant = tenant != null ? null : entities.values().stream()
+                .filter(e -> e.getMultitenantPolicy() instanceof TablePerMultitenantPolicy)
+                .map(ClassDescriptor::getAlias).reduce((x, y) -> x + ", " + y).orElse(null);
+        if (tablesPerTenant != null) {
+            emf.close();
+            closeQuietly(resourceLoader);
+            throw new DefinitionException(tablesPerTenant + " use a table per tenant, so the descriptor must name "
+                    + "the tenant (tenancy: { tenant: ${env:TENANT_ID} }): EclipseLink maps those entities to one "
+                    + "tenant's tables, and the server and edit need them");
         }
         ConnectionGate gate = new ConnectionGate(pool);
         Telemetry telemetry;
@@ -236,8 +258,28 @@ public final class ModelRuntime implements AutoCloseable {
         return telemetry;
     }
 
+    /** An EntityManager for the descriptor's tenant ({@code tenancy.tenant}), if it sets one. */
     public EntityManager createEntityManager() {
-        return emf.createEntityManager();
+        return createEntityManager(definition.descriptor().tenancy().tenant());
+    }
+
+    /**
+     * An EntityManager whose every statement on a tenant entity is scoped to {@code tenant} by EclipseLink
+     * (docs/server-definition.md 2.9). The tenant is set when the EntityManager is created, as a table per tenant
+     * needs, and never changes for its life.
+     *
+     * @param tenant the call's tenant, or null in a model without tenant entities
+     */
+    public EntityManager createEntityManager(String tenant) {
+        if (tenant == null) {
+            return emf.createEntityManager();
+        }
+        return emf.createEntityManager(Map.of(Multitenancy.TENANT_PROPERTY, tenant));
+    }
+
+    /** True when any entity's rows belong to a tenant (2.9). */
+    public boolean multitenant() {
+        return Multitenancy.any(entities.values());
     }
 
     public EntityManagerFactory entityManagerFactory() {

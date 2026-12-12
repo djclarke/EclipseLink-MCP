@@ -1,6 +1,6 @@
 ---
 name: configure-server-from-schema
-description: Build an EclipseLink MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, classify each entity's kind and tenancy, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking and change history for compliance evidence, checking the agent-facing JSON after every step.
+description: Build an EclipseLink MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, ask once whether the database is multitenant (and only then which entities belong to a tenant), classify each entity's kind, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking and change history for compliance evidence, checking the agent-facing JSON after every step.
 ---
 
 # Configure an EclipseLink MCP server from a schema
@@ -82,13 +82,38 @@ After each edit, show the command's output, and when the shape changed, a `call`
 
 Do the model edits before writing reports and queries. A report that uses an attribute blocks renaming or removing it, until you update the report's YAML.
 
-## 5. Entity kinds and tenancy
+## 5. Tenancy and entity kinds
 
-With the model simplified, go through the entities **one at a time** and settle two things with the user. Both decide what the server may cache (spec 2.8 and 2.9). Ask in the user's terms, not EclipseLink's. If the user wants to read more, point them to the user guide, `docs/entity-kinds.md`.
+With the model simplified, settle two things with the user: whether the database is multitenant, and who changes each entity's data. Both decide what the server may cache (spec 2.8 and 2.9). Ask in the user's terms, not EclipseLink's. If the user wants to read more, point them to the user guide pages `docs/multitenancy.md` and `docs/entity-kinds.md`.
 
-`set-kind` is built. `multitenant` and the descriptor's `tenancy` are specified but not built yet (roadmap K3). If `edit` reports an unknown operation, record the user's answers in the definition's `README.md` under "Entity kinds and tenancy", tell the user they take effect once the runtime supports them, and carry on: until then every entity is shared.
+**a. Is the database multitenant? Ask once, for the whole database.** Ask: "Does this database hold data for several customers, companies or organizations (tenants) in the same tables or schemas, where each should see only its own rows?"
 
-**a. Who changes this data?** Ask: "Can rows of Product change while the server is running? If so, by whom?"
+- **No** (the usual case): every entity is shared. Skip the rest of this part: ask nothing about tenancy for any entity, add no `tenancy` to the descriptor, and go to b.
+- **Yes**: settle the three questions below, in this order.
+
+1. *How does the database keep tenants apart?* A database almost always does it one way for all its tenant tables, so ask once:
+
+   | Database layout | Mechanism | Command form |
+   |---|---|---|
+   | A column such as `TENANT_ID` in tables that all tenants share | Single table | `single-table TENANT_ID` |
+   | The same tables in a schema per tenant (`ACME.ORDERS`) | Table per tenant, by schema | `table-per-tenant schema` |
+   | Tables named per tenant (`ACME_ORDERS`, or `ORDERS_ACME`) | Table per tenant, by prefix or suffix | `table-per-tenant prefix` (or `suffix`) |
+   | A separate database per tenant | No mapping: one deployment per tenant database, each with its own connection | none; stop here, the model is not multitenant |
+
+   For a tenant column, look for candidates (`TENANT_ID`, `TENANT`, `ORG_ID`, `COMPANY_ID`) in `describe_entity` and suggest them, but let the user confirm, and check it is a character column. Do not offer Oracle VPD.
+
+2. *Where does the tenant come from?* Add `tenancy` to the descriptor before the first `multitenant` edit, so the edit can be checked against a tenant's rows or tables. A local (stdio) server serves one tenant per process: `tenancy:` with `tenant: ${env:TENANT_ID}`, and the user exports the variable (for `edit` too). Tell the user that in a local server the tenant is a convenience, not a security boundary: whoever starts the process picks the tenant, so the database account still decides what can be read. Reading the tenant from each caller's OAuth token (`claim`) is not built yet (roadmap K4).
+
+3. *Which entities belong to a tenant?* Go through the entities and ask for each one: "Does each Order belong to one tenant, or is it shared by all of them (like a product catalogue or a list of countries)?" Then make all the tenant entities multitenant in one edit, with the mechanism from 1: `edit multitenant Customer,Order,OrderLine single-table TENANT_ID`. Explain what follows, and settle it with the user:
+
+   - The tenant column disappears from the JSON (`edit` removes the attribute that mapped it); agents never see or pass a tenant. Every read, report and write is limited to the process's tenant, and new rows get it.
+   - Shared entities can be referred to by tenant entities (a line to its product), but a shared entity must not refer to a tenant entity. `edit` refuses that and names the relationship; it is usually a reverse one-to-many to remove (`remove-attribute Product orderLines`), or the entity is really a tenant entity too.
+   - Tenant entities are never `reference`. In a multitenant definition shared entities are `reference` or `external`, never writable, because a change would reach every tenant.
+   - Row history (step 8) is not supported on tenant entities yet.
+
+   Show a `call` result for one tenant entity to show the tenant column gone and the rows limited to the tenant.
+
+**b. Who changes this data?** Go through the entities **one at a time** and ask: "Can rows of Product change while the server is running? If so, by whom?"
 
 | Answer | Kind | Command |
 |---|---|---|
@@ -96,25 +121,7 @@ With the model simplified, go through the entities **one at a time** and settle 
 | Other applications or back-end systems change it, but agents should not | `external`: read-only, read from the database every call | `edit set-kind Product external` (the default; set it anyway so the choice is recorded) |
 | Agents should change it through this server | `writable`: settled in step 8 | Leave it until step 8, which sets it |
 
-When unsure, choose `external`: it is always correct, and `reference` is only faster. A `reference` entity can refer only to other `reference` entities; if `set-kind` is refused, it names the relationship, which is usually a reverse one-to-many to remove (`remove-attribute Product orderLines`). Entities that refer to each other become `reference` together: `set-kind ProductCategory,ProductSubcategory reference`.
-
-**b. Does each row belong to one tenant?** Ask only if the database serves several customers, companies or organizations ("tenants") in the same tables or schemas. If it does, ask for each entity whether its rows belong to a tenant or are shared by all of them, and then how the database keeps tenants apart:
-
-| Database layout | Mechanism | Command |
-|---|---|---|
-| A column such as `TENANT_ID` in a shared table | Single table | `edit multitenant Order single-table TENANT_ID` |
-| Separate tables per tenant, in a schema per tenant (`ACME.ORDERS`) | Table per tenant, by schema | `edit multitenant Order table-per-tenant schema` |
-| Separate tables named per tenant (`ACME_ORDERS`) | Table per tenant, by prefix or suffix | `edit multitenant Order table-per-tenant prefix` |
-| A separate database per tenant | No mapping: one server definition per database | none |
-
-Look for candidate columns (`TENANT_ID`, `TENANT`, `ORG_ID`, `COMPANY_ID`) in `describe_entity` and suggest them, but let the user confirm. Do not offer Oracle VPD. Then explain what follows, and settle it with the user:
-
-- The tenant column disappears from the JSON; agents never see or pass a tenant.
-- Shared entities (products, countries) can be referred to by tenant entities, but a shared entity must not refer to a tenant entity. `edit` refuses that and names the relationship to remove.
-- Tenant entities are never `reference`, and in a multitenant definition shared entities are `reference` or `external`, never writable, because a change would reach every tenant.
-- Add `tenancy` to the descriptor. For a local (stdio) server, one tenant per process: `tenancy:` with `tenant: ${env:TENANT_ID}`, with the user exporting the variable. Tell the user that in a local server the tenant is a convenience, not a security boundary: the database account still decides what can be read. A hosted HTTP server reads the tenant from each caller's token instead (`tenancy:` with `claim: tenant_id`).
-
-After each change, show a `call` result to show the tenant column gone and the rows limited to the tenant. Validate, and read back the summary, which lists each entity with its kind and tenancy.
+When unsure, choose `external`: it is always correct, and `reference` is only faster. A `reference` entity can refer only to other `reference` entities; if `set-kind` is refused, it names the relationship, which is usually a reverse one-to-many to remove (`remove-attribute Product orderLines`). Entities that refer to each other become `reference` together: `set-kind ProductCategory,ProductSubcategory reference`. In a multitenant model, tenant entities are `external` or `writable`.
 
 ## 6. Named queries: entities with the right amount of the graph
 

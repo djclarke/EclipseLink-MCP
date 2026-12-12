@@ -28,7 +28,8 @@ public record Descriptor(
         Transport transport,
         Logging logging,
         Audit audit,
-        Monitoring monitoring) {
+        Monitoring monitoring,
+        Tenancy tenancy) {
 
     public static final String API_VERSION = "eclipselink-mcp/v1";
 
@@ -39,16 +40,22 @@ public record Descriptor(
         logging = logging == null ? new Logging(null, null) : logging;
         audit = audit == null ? new Audit(null, null) : audit;
         monitoring = monitoring == null ? new Monitoring(null, null, null, null) : monitoring;
+        tenancy = tenancy == null ? new Tenancy(null, null) : tenancy;
+    }
+
+    public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
+                      Limits limits, Transport transport, Logging logging, Audit audit, Monitoring monitoring) {
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, audit, monitoring, null);
     }
 
     public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
                       Limits limits, Transport transport, Logging logging, Audit audit) {
-        this(apiVersion, server, connection, model, tools, limits, transport, logging, audit, null);
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, audit, null, null);
     }
 
     public Descriptor(String apiVersion, Server server, Connection connection, Model model, Tools tools,
                       Limits limits, Transport transport, Logging logging) {
-        this(apiVersion, server, connection, model, tools, limits, transport, logging, null, null);
+        this(apiVersion, server, connection, model, tools, limits, transport, logging, null, null, null);
     }
 
     public record Server(String name, String title, String version, String instructions) {
@@ -255,6 +262,26 @@ public record Descriptor(
             prometheusHost = prometheusHost == null || prometheusHost.isBlank() ? "127.0.0.1" : prometheusHost;
             prometheusPort = prometheusPort == null ? 9464 : prometheusPort;
             slowQueryMillis = slowQueryMillis == null ? 1000 : slowQueryMillis;
+        }
+    }
+
+    /**
+     * Where each call's tenant comes from, for a model with multitenant entities (docs/server-definition.md 2.9).
+     *
+     * @param tenant the one tenant of every call, for stdio and desktop bundles (usually {@code ${env:TENANT_ID}});
+     *               a convenience, not a security boundary: whoever configures the process chooses it
+     * @param claim  the claim of each caller's validated token that names its tenant (HTTP with OAuth); not
+     *               built yet (roadmap K4)
+     */
+    public record Tenancy(String tenant, String claim) {
+        public Tenancy {
+            tenant = blankToNull(tenant);
+            claim = blankToNull(claim);
+        }
+
+        /** True when the descriptor names a tenant source. */
+        public boolean configured() {
+            return tenant != null || claim != null;
         }
     }
 }

@@ -132,6 +132,12 @@ library.
 *Decided 2026-11-25.* Shared (non-tenant) entities are read-only in a multitenant definition. The rest of the entity
 kinds and multitenancy design is proposed ([S12](open-questions.md#s12-entity-kinds-and-multitenancy)).
 
+*Decided 2026-12-12.* The design-time skill asks once, up front, whether the database is multitenant. If it is not,
+no entity gets a tenancy question. If it is, the skill asks once how the database keeps tenants apart, since a
+database almost always uses one mechanism for all its tenant tables while some entities are shared by every tenant,
+and then asks per entity only whether it belongs to a tenant. Mixing mechanisms in one model still works, with a
+warning. Built in K3 ([multitenancy](multitenancy.md)).
+
 ## Scope
 
 ### Q15. Report queries in milestone 1

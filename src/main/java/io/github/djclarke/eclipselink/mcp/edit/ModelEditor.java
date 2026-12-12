@@ -38,6 +38,7 @@ import io.github.djclarke.eclipselink.mcp.audit.AttributeAudit;
 import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
+import io.github.djclarke.eclipselink.mcp.model.Multitenancy;
 
 /**
  * Structural edits to a definition's ORM XML (docs/server-definition.md 7.5), so the design-time skill never
@@ -269,6 +270,146 @@ public final class ModelEditor {
             case WRITABLE -> entity + " is writable: write operations may change it; never cached";
         });
     }
+
+    /**
+     * Makes an entity's rows belong to a tenant (spec 2.9), with EclipseLink's {@code <multitenant>} mapping:
+     * {@code single-table COLUMN} (a tenant column in one table shared by all tenants), {@code table-per-tenant
+     * schema|prefix|suffix} (a table per tenant), or {@code none} (shared by every tenant). A basic attribute that
+     * maps the tenant column is removed, since the tenant is never an attribute. The rules that need the whole
+     * model (shared entities never lead to tenant entities, and are read only) are checked when the edited
+     * definition is validated.
+     */
+    public void multitenant(String entity, String mechanism, String argument) {
+        Element e = entity(entity);
+        Element existing = first(e, MULTITENANT);
+        if (mechanism.equals("none")) {
+            if (argument != null) {
+                throw new DefinitionException("multitenant " + entity + " none takes no other argument");
+            }
+            if (existing != null) {
+                remove(existing);
+            }
+            changes.add(entity + " is shared: every tenant sees all its rows"
+                    + (existing != null ? " (a removed tenant column attribute is not put back; map it again "
+                    + "with init if agents should see it)" : ""));
+            return;
+        }
+        Element m = doc.createElementNS(e.getNamespaceURI(), MULTITENANT);
+        if (e.getPrefix() != null) {
+            m.setPrefix(e.getPrefix());
+        }
+        String change;
+        switch (mechanism) {
+            case "single-table" -> {
+                if (argument == null || !Pattern.matches("[A-Za-z_][A-Za-z0-9_$#]*", argument)) {
+                    throw new DefinitionException("multitenant " + entity + " single-table needs the tenant column "
+                            + "name, such as TENANT_ID");
+                }
+                String removed = hideColumn(e, entity, argument);
+                m.setAttribute("type", "SINGLE_TABLE");
+                Element column = doc.createElementNS(e.getNamespaceURI(), "tenant-discriminator-column");
+                if (e.getPrefix() != null) {
+                    column.setPrefix(e.getPrefix());
+                }
+                column.setAttribute("name", argument);
+                column.setAttribute("context-property", Multitenancy.TENANT_PROPERTY);
+                m.appendChild(column);
+                change = entity + " is multitenant: one table for every tenant, rows told apart by " + argument
+                        + " (hidden from agents; set on insert)" + (removed == null ? ""
+                        : "; removed attribute " + removed + ", which mapped it");
+            }
+            case "table-per-tenant" -> {
+                if (argument == null || !List.of("schema", "prefix", "suffix").contains(argument)) {
+                    throw new DefinitionException("multitenant " + entity + " table-per-tenant needs schema, prefix "
+                            + "or suffix");
+                }
+                m.setAttribute("type", "TABLE_PER_TENANT");
+                Element table = doc.createElementNS(e.getNamespaceURI(), "tenant-table-discriminator");
+                if (e.getPrefix() != null) {
+                    table.setPrefix(e.getPrefix());
+                }
+                table.setAttribute("type", argument.toUpperCase(Locale.ROOT));
+                table.setAttribute("context-property", Multitenancy.TENANT_PROPERTY);
+                m.appendChild(table);
+                Element t = first(e, "table");
+                String name = t == null || t.getAttribute("name").isEmpty() ? entity.toUpperCase(Locale.ROOT)
+                        : t.getAttribute("name");
+                change = entity + " is multitenant: a table per tenant, " + switch (argument) {
+                    case "schema" -> "in the tenant's schema (<tenant>." + name + ")";
+                    case "prefix" -> "named <tenant>_" + name;
+                    default -> "named " + name + "_<tenant>";
+                };
+            }
+            default -> throw new DefinitionException("multitenant takes single-table <COLUMN>, table-per-tenant "
+                    + "schema|prefix|suffix, or none; not '" + mechanism + "'");
+        }
+        if (existing != null) {
+            e.replaceChild(m, existing);
+        } else {
+            insertInOrder(e, m, List.of("description", "access-methods"));
+        }
+        changes.add(change);
+    }
+
+    /** Removes the basic attribute that maps {@code column}, if any; refuses a key, version or join column. */
+    private String hideColumn(Element e, String entity, String column) {
+        String removed = null;
+        for (Element a : attributesOf(e)) {
+            List<String> columns = new ArrayList<>();
+            for (String child : List.of("column", "join-column")) {
+                for (Element c : children(a, child)) {
+                    columns.add(c.getAttribute("name"));
+                }
+            }
+            if (columns.isEmpty() && (a.getLocalName().equals("basic") || a.getLocalName().equals("id"))) {
+                columns.add(a.getAttribute("name")); // the default column is the attribute's name
+            }
+            if (columns.stream().noneMatch(column::equalsIgnoreCase)) {
+                continue;
+            }
+            if (!a.getLocalName().equals("basic")) {
+                throw new DefinitionException(entity + "." + a.getAttribute("name") + " (" + a.getLocalName()
+                        + ") uses " + column + "; a tenant column that is part of the key, the version or a "
+                        + "relationship is not supported");
+            }
+            removed = a.getAttribute("name");
+            remove(a);
+        }
+        return removed;
+    }
+
+    /** Inserts {@code node} as the first child of {@code e} that may follow the elements named in {@code before}. */
+    private void insertInOrder(Element e, Element node, List<String> before) {
+        Element after = null;
+        Element firstChild = null;
+        NodeList nodes = e.getChildNodes();
+        for (int i = 0; i < nodes.getLength(); i++) {
+            if (nodes.item(i) instanceof Element el) {
+                firstChild = firstChild == null ? el : firstChild;
+                if (before.contains(el.getLocalName())) {
+                    after = el;
+                }
+            }
+        }
+        Element next = null;
+        if (after != null) {
+            for (Node n = after.getNextSibling(); n != null; n = n.getNextSibling()) {
+                if (n instanceof Element el) {
+                    next = el;
+                    break;
+                }
+            }
+        } else {
+            next = firstChild;
+        }
+        if (next != null) {
+            insertBefore(node, next);
+        } else {
+            e.appendChild(node);
+        }
+    }
+
+    private static final String MULTITENANT = "multitenant";
 
     /** Sets or (with a null value) removes a {@code <property>} of {@code Entity} or {@code Entity.attribute}. */
     private void setProperty(String target, String name, String value) {

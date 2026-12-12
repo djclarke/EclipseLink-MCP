@@ -76,7 +76,7 @@ tools:
     Customer: [create, update]      # create-only needs no lock. Exposes the writes/ operations
                                     # whose root and action are allowed (2.7)
 # tenancy:                          # required when the model has multitenant entities (2.9)
-#   tenant: ${env:TENANT_ID}        # stdio: one tenant per process; or claim: tenant_id (HTTP)
+#   tenant: ${env:TENANT_ID}        # one tenant per process; claim: tenant_id (HTTP) is not built yet (K4)
 
 limits:
   defaultPageSize: 50
@@ -302,13 +302,15 @@ Rules, checked by `edit` and at startup (6):
 
 ### 2.9 Multitenancy
 
+*Built 2026-12-12 (roadmap K3), except `claim` (K4).* The user guide is [Multitenancy](multitenancy.md).
+
 A model can mix **multitenant** entities, whose rows belong to one tenant, with **shared** entities that every tenant sees. Multitenancy is set per entity with EclipseLink's `<multitenant>` mapping, written by `edit multitenant` (7.5). Any entity without it is shared. Agents never see a tenant: the tenant column is not an attribute, does not appear in JSON, JSON Schema or `describe_entity`, and is not a write input.
 
-**Mechanisms.** The skill asks which one each tenant entity uses:
+**Mechanisms.** The skill first asks whether the database is multitenant at all; if not, it asks nothing more about tenancy. If it is, it asks once how the database keeps tenants apart (a database almost always uses one mechanism for all its tenant tables), then which entities belong to a tenant, and marks them in one edit (`edit multitenant Customer,Order,OrderLine single-table TENANT_ID`). Mixing mechanisms in one model works, with a warning:
 
 | Mechanism | Database layout | `edit` | What EclipseLink does |
 |---|---|---|---|
-| **Single table** (`SINGLE_TABLE`) | One table for all tenants, with a tenant column (`TENANT_ID`), or several columns | `edit multitenant Order single-table TENANT_ID` | Adds `TENANT_ID = :tenant` to every query on the entity, relationship loads and reports included, and sets the column on insert |
+| **Single table** (`SINGLE_TABLE`) | One table for all tenants, with a character tenant column (`TENANT_ID`) | `edit multitenant Order single-table TENANT_ID` | Adds `TENANT_ID = :tenant` to every query on the entity, relationship loads and reports included, and sets the column on insert |
 | **Table per tenant** (`TABLE_PER_TENANT`) | One table per tenant, told apart by schema (`ACME.ORDERS`), or by a table name prefix or suffix (`ACME_ORDERS`) | `edit multitenant Order table-per-tenant schema` (or `prefix`, `suffix`) | Resolves the table name from the tenant for every statement |
 | None (shared) | One table, no tenant | `edit multitenant Order none` | Nothing |
 
@@ -322,7 +324,7 @@ tenancy:
   # claim: tenant_id                # HTTP (5.4): read from each caller's validated token
 ```
 
-The runtime sets the tenant as an EntityManager property (`eclipselink.tenant-id`) on every call's EntityManager. With `tenant`, every call uses the same tenant; a desktop bundle asks for it in `user_config`. With `claim`, every call uses the tenant in the caller's token, and a token without the claim is refused (`403`). Startup fails if the model has tenant entities and neither is set, or if a definition with no tenant entities sets one.
+The runtime sets the tenant as an EntityManager property (`eclipselink.tenant-id`) on every call's EntityManager, when it is created; with `tenant` it is also set on the persistence unit, so EclipseLink initializes table-per-tenant entities for that tenant's tables (a table per tenant therefore needs `tenant`, for `edit` too). With `tenant`, every call uses the same tenant; a desktop bundle will ask for it in `user_config` (K5). With a table per tenant the tenant becomes part of SQL identifiers, so it must be a letter followed by letters, digits and `_` (up to 63); with a tenant column it is a bound value of up to 255 characters. Each runtime has its own EclipseLink session (a unique session name), so two runtimes in one JVM for different tenants never share descriptors, cache or pool. With `claim` (*not built, K4*; the loader refuses it), every call will use the tenant in the caller's token, and a token without the claim will be refused (`403`). Startup fails if the model has tenant entities and neither is set, or if a definition with no tenant entities sets one; `edit` reports both as warnings, so the descriptor can be changed in the next step.
 
 The tenant is a security boundary only when it comes from a token. In a stdio process, whoever configures the process chooses the tenant, so the database account (requirements 5.0) is still the boundary there; a desktop user who must not see other tenants needs an account that cannot.
 
@@ -332,6 +334,9 @@ The tenant is a security boundary only when it comes from a token. In a stdio pr
 - Tenant entities are `external` or `writable` (2.8), never `reference`, so no tenant's rows are ever in the shared cache. Per-tenant reference data, such as a tenant's own price list, is `external`.
 - In a definition with tenancy, shared entities are `reference` or `external` (*decided 2026-11-25*). A shared entity cannot be `writable`, because one tenant's agent would change rows every tenant sees.
 - An entity locked through another (`lock-through`) has the same multitenancy as its lock holder.
+- The tenant column is never mapped by an attribute: `edit multitenant` removes a basic attribute that maps it, and refuses a column that is part of the key, the version or a relationship.
+- Row history (2.10) on a tenant entity is not supported yet, so `edit` and startup refuse it.
+- Startup and `edit` read one row of each tenant entity as the configured `tenant`, so a missing tenant column, or a tenant whose tables do not exist, fails there (naming the entity, table and tenant) rather than on an agent's first call.
 - For table per tenant, startup checks the tables of the configured `tenant`. With `claim`, a tenant whose tables are missing gets an error on its first call (`NOT_FOUND`, naming the tenant but no table).
 
 Write operations need no change: EclipseLink sets the tenant column on insert, and updates and deletes match only the caller's tenant's rows, so another tenant's row is `NOT_FOUND`. Paging cursors, the `refresh` hint and `CONFLICT` details carry no tenant.
@@ -357,7 +362,7 @@ The runtime checks at startup that the table and its columns exist and can be re
 
 **Row history** (*built 2026-12-10*). `edit history Customer audit.customer_hist` adds the entity property `mcp.history` with the history table (without a table: `<TABLE>_HIST` beside the entity's table, lower case for a lower-case table). EclipseLink's history support is not in ORM XML, so the runtime applies a `HistoryPolicy` to the descriptor before login: each history row holds the entity's mapped columns plus `row_start` and `row_end` (`TIMESTAMP WITH TIME ZONE`), and the current version's row has no `row_end`. An update closes the open row and inserts the new version with the same time; a delete closes it. The times are the database's clock (`CURRENT_TIMESTAMP`, read on the write's connection), so several server instances agree on the order of changes. Entities mapped to one table without inheritance are supported.
 
-`edit history` does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (`CREATE TABLE ... AS SELECT ... WHERE 1 = 0`, for H2 and PostgreSQL), add the two times and a key of the entity's key plus `row_start`, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (`OrderLine` through `Order`) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity carries the tenant column.
+`edit history` does not create tables (the server's account has no DDL rights): while the table is missing it changes nothing and prints the statements for the DBA, and startup fails the same way. The statements copy the mapped columns' types (`CREATE TABLE ... AS SELECT ... WHERE 1 = 0`, for H2 and PostgreSQL), add the two times and a key of the entity's key plus `row_start`, insert a first version of every existing row (so the first change keeps the values from before), and grant the account its privileges. An entity locked through another (`OrderLine` through `Order`) needs history on the lock holder too, or startup fails, so an order and its lines can be read as of the same time. History of a multitenant entity is not supported yet (2.9).
 
 Row history keeps every mapped attribute, including those marked `confidential` (`edit audit`): whoever reads history applies the data protection policies (*decided 2026-12-11, [S13b](decisions.md#s13b-row-history-keeps-every-attribute)*). `confidential` keeps values out of logs and change records only. Agents read it with `entity_history` (4.3), and read the data as it was at a time with `asOf` on `find_entity` and `query_entities` (4.3, *built 2026-12-10*), which is why row history must be reachable on the same connection.
 
@@ -1140,9 +1145,9 @@ java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <
 | `lock-through <Entity> <relationship>` | Locks the entity through an owning to-one relationship whose target has a version (`lock-through OrderLine order`). An empty relationship (`""`) removes it |
 | `lock-changed <Entity> [none]` | Locks an entity that has no version and no lock-through by the values of the attributes each write changes (adds `<optimistic-locking type="CHANGED_COLUMNS"/>`, 4.9). Refused when the entity has a version or `lock-through`, or (when the definition is validated) a write operation on it changes an attribute that cannot be compared exactly. `none` removes it. `set-version` and `lock-through` are refused while it is set |
 | `set-kind <Entity>[,<Entity>...] reference\|external\|writable [--ttl <duration>]` | *Built.* Sets the entity's kind (2.8). Several entities, comma separated, change in one validated edit, so entities that refer to each other (a category and its subcategories) can become `reference` together. `--ttl` (`30m`, `1h`, `1d`) applies to `reference` only. Refused for `reference` while the entity refers to a non-reference entity or is multitenant, and for anything but `writable` while `tools.writes` lists it |
-| `multitenant <Entity> single-table <COLUMN>[,<COLUMN>...]` | Makes the entity multitenant with tenant column(s) (2.9). The columns stop being attributes. Refused if a report, query or write uses them, or the entity is `reference` |
-| `multitenant <Entity> table-per-tenant schema\|prefix\|suffix` | Makes the entity multitenant with a table per tenant (2.9) |
-| `multitenant <Entity> none` | Makes the entity shared again. Refused while a shared entity would then refer to a tenant entity |
+| `multitenant <Entity>[,<Entity>...] single-table <COLUMN>` | *Built.* Makes the entities multitenant with a tenant column (2.9), in one validated edit. A basic attribute mapping the column is removed. Refused if a report, query or write uses that attribute, if the column is part of the key, version or a relationship, if the column cannot be read, or if an entity is `reference` |
+| `multitenant <Entity>[,<Entity>...] table-per-tenant schema\|prefix\|suffix` | *Built.* Makes the entities multitenant with a table per tenant (2.9). Needs `tenancy.tenant`, whose tables are checked |
+| `multitenant <Entity>[,<Entity>...] none` | *Built.* Makes the entities shared again. Refused while a shared entity would then refer to a tenant entity, or be writable |
 | `history <Entity> [<schema.table>]` | *Built (2.10).* Keeps row history for the entity in the named table (default `<TABLE>_HIST` beside the entity's table). When the table or one of its columns is missing, it changes nothing and prints the `CREATE TABLE` and `GRANT` statements for the DBA; run it again once they have been applied. `history <Entity> none` removes it |
 
 Every edit is **validated and atomic**. The change is written, and then the whole definition is loaded and started against the database, reports and queries included. If anything fails, the ORM file and every report and query file are restored, and the error is printed ("Edit not applied: Report 'by_region': ... region"). A definition is therefore never left broken. One consequence is that renaming or removing an attribute that a report or query uses is refused until that YAML is updated. The skill therefore simplifies the model before writing reports and queries.

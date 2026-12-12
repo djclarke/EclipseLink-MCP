@@ -80,6 +80,7 @@ nav:
       - reading-data.md
       - queries-and-reports.md
       - entity-kinds.md
+      - multitenancy.md
       - writes-and-locking.md
       - history-and-as-of.md
       - audit.md

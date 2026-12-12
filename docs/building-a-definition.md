@@ -8,7 +8,7 @@ The loop is:
 
 1. **Select** the tables the server is for, and generate a starter definition with `init`.
 2. **Simplify** the model with `edit`: rename, remove what agents don't need, add descriptions.
-3. **Classify** each entity's [kind](entity-kinds.md): what may be cached, and what agents may change.
+3. **Classify** each entity's [kind](entity-kinds.md): what may be cached, and what agents may change. If the database is [multitenant](multitenancy.md), say first how it keeps tenants apart and which entities belong to a tenant.
 4. **Add** named queries and reports for the questions agents will answer ([Named queries and reports](queries-and-reports.md)).
 5. **Optionally enable writes** for specific scenarios ([Writes and optimistic locking](writes-and-locking.md)), with row
    history and change records ([Row history](history-and-as-of.md), [Audit](audit.md)).
@@ -111,6 +111,7 @@ report uses until you update the report, so simplify the model before writing re
 | `remove-entity <Entity>` | Drops an entity. References to it become key attributes |
 | `describe <Entity>[.<attr>] <text>` | Sets the description agents see. Empty text removes it |
 | `set-kind <Entity>[,...] reference\|external\|writable [--ttl <d>]` | Sets the [entity kind](entity-kinds.md) |
+| `multitenant <Entity>[,...] single-table <COLUMN>\|table-per-tenant schema\|prefix\|suffix\|none` | Makes entities belong to a tenant, or shared again ([multitenancy](multitenancy.md)) |
 | `set-version <Entity> <attr>` / `unset-version <Entity>` | Makes an integer attribute the optimistic lock version, or stops |
 | `lock-through <Entity> <relationship>` | Locks a child through its parent's version, such as an order line through its order |
 | `lock-changed <Entity> [none]` | Locks a table with no version by the values each write changes |

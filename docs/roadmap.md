@@ -49,11 +49,11 @@ Phases in order; sizes are rough working days.
 | # | Item | Milestone | Notes |
 |---|---|---|---|
 | K1 | `mcp.kind` and `edit set-kind`; the runtime maps kinds to EclipseLink read-only and cache settings; `describe_entity` reports the kind | **Built** (2026-12-10) | Default `external` keeps today's behavior. Every sample marks the entities it writes `writable`. |
-| K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules wait for K3. |
-| K3 | `edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules | After K1 | Samples: a tenant column added to the order desk, with PRODUCT shared; in AdventureWorks, `tenant_id` on customers, orders and lines per territory group (S1). Tests prove one tenant never sees, or writes, another's rows. |
-| K4 | `tenancy.claim` from the validated token | With H2 (OAuth) | Needs the OAuth resource server. |
+| K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules came with K3. |
+| K3 | `edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules | **Built** (2026-12-12) | `MultitenancyTest` runs the order desk with a `TENANT_ID` column (PRODUCT shared) and with a schema per tenant, and proves one tenant never sees, finds, reports on or writes another's rows. User guide: [multitenancy.md](multitenancy.md). Not yet: row history on tenant entities, a tenant column in the key, integer tenant columns. The AdventureWorks sample (S1) waits for K4, so its HTTP deployment can take the tenant from the token. |
+| K4 | `tenancy.claim` from the validated token | With H2 (OAuth) | The OAuth resource server is built (H2). The call context already carries a tenant, and `ModelRuntime.createEntityManager(tenant)` sets it per call, so a single-table model needs only the claim read and checked. A table per tenant initializes its descriptors for one tenant, so it will need a runtime (EntityManagerFactory) per tenant, created on first use. |
 | K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | |
-| K6 | Skill step: classify each entity's kind and tenancy | With K1 | Written; `set-kind` built, `multitenant` lands with K3. |
+| K6 | Skill step: classify each entity's kind and tenancy | **Built** (2026-12-12) | Step 5 asks once whether the database is multitenant, and asks nothing more about tenancy if it is not. If it is, it asks once how tenants are kept apart, adds `tenancy`, then asks per entity whether it belongs to a tenant or is shared. |
 
 ## Locking (spec: [server-definition 4.9](server-definition.md#49-optimistic-locking))
 
@@ -81,7 +81,7 @@ Phases in order; sizes are rough working days.
 
 | # | Item | Milestone | Notes |
 |---|---|---|---|
-| S1 | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K3 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. |
+| S1 | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K4 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. Waits for K4: the sample's HTTP deployment would otherwise serve every caller as one tenant. |
 | S2 | AdventureWorks entity kinds: catalogue and lookup tables `reference`, products `external`, orders `writable` | **Built** (2026-12-10) | `shape.sh` sets every entity's kind; SpecialOffer with a 1h TTL. SalesTerritory stays `external` (running sales totals). `set-kind` takes several entities for mutually referring ones. |
 | S3 | AdventureWorks history: an EclipseLink-maintained history of sales orders and lines in an `audit` schema, plus change records, for as-of reads and the compliance walkthrough | With E1 and E2 | Its own effective-dated tables are queryable today. |
 | S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
