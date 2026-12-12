@@ -15,6 +15,7 @@ This sample stands on its own: everything it uses is in this folder, plus the ru
 | [shape-music-store.sh](shape-music-store.sh) | The validated `edit` commands that turn that output into the music-store model |
 | [music-store](music-store) | The finished server: the shaped model, 6 named reports, 4 named queries and 14 write operations |
 | [enable-history.sh](enable-history.sh) | Turns row history on in a copy of the music store |
+| [from-scratch](from-scratch/README.md) | A demo walkthrough: generate a server for stock Chinook with the Claude skill, from an empty folder |
 | [h2](h2) | The H2 copy the automated tests use. You do not need it to run the sample. |
 
 ## The database
@@ -177,6 +178,9 @@ Run it again whenever you want the shipped data back. The AdventureWorks sample 
 4. with `--with-history` only, runs `history-postgresql.sql` too, for a database that starts with history on. Leave
    it out to follow [Turn on history](#turn-on-history) step by step.
 
+With `--stock` instead, it stops after step 2 and adds only two accounts: Chinook exactly as upstream ships it, for
+the [from-scratch walkthrough](from-scratch/README.md).
+
 Chinook itself is never committed to this repository. Only the EclipseLink MCP JAR is needed at run time, plus
 the PostgreSQL JDBC driver, which the runtime does not bundle; `--drivers` points at it.
 
@@ -202,7 +206,7 @@ java -jar target/eclipselink-mcp-server-*.jar init \
 A golden test keeps [chinook-generated](chinook-generated) in step with `init` ([h2/README.md](h2/README.md)).
 
 **3. Shape the model.** [shape-music-store.sh](shape-music-store.sh) is the list of `edit` commands: keys renamed to
-`id`; `Employee.employee` and `employees` renamed to `reportsTo` and `directReports`, `Invoice.invoiceLines` to
+`id`; `Employee.employees` renamed to `directReports`, `Invoice.invoiceLines` to
 `lines`, `Playlist.playlistTracks` to `tracks`; reverse one-to-manys nobody navigates removed (a genre's 1,297
 tracks); employees' birth dates and everyone's fax numbers removed; `PlaylistTrack` locked through its playlist;
 descriptions added; and what audit lines may show: customers' phone and email marked `confidential`, track prices

@@ -70,11 +70,11 @@
             <basic name="phone" attribute-type="String"><column name="phone"/></basic>
             <basic name="fax" attribute-type="String"><column name="fax"/></basic>
             <basic name="email" attribute-type="String"><column name="email"/></basic>
-            <many-to-one name="employee" target-entity="chinook.Employee" fetch="LAZY">
+            <many-to-one name="reportsTo" target-entity="chinook.Employee" fetch="LAZY">
                 <join-column name="reports_to" referenced-column-name="employee_id"/>
             </many-to-one>
             <one-to-many name="customers" target-entity="chinook.Customer" mapped-by="supportRep" attribute-type="java.util.List"/>
-            <one-to-many name="employees" target-entity="chinook.Employee" mapped-by="employee" attribute-type="java.util.List"/>
+            <one-to-many name="employees" target-entity="chinook.Employee" mapped-by="reportsTo" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 

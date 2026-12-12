@@ -40,6 +40,10 @@ public final class Filters {
     /** Supplies values for {@code param} leaves. Returns {@link #ABSENT} for an optional parameter not given. */
     public interface ParameterValues {
         Object value(String name);
+
+        /** Checks, when the definition is loaded, that a parameter's declared type fits the path it filters. */
+        default void checkType(String name, AttributePath path) {
+        }
     }
 
     public static final Object ABSENT = new Object();
@@ -115,7 +119,9 @@ public final class Filters {
             if (params == null) {
                 throw invalid("'param' is only allowed in report definitions; use 'value'");
             }
-            raw = params.value(String.valueOf(leaf.get("param")));
+            String paramName = String.valueOf(leaf.get("param"));
+            raw = params.value(paramName);
+            params.checkType(paramName, path);
             if (raw == ABSENT) {
                 return null; // optional parameter not supplied: drop this condition
             }

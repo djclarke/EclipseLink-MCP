@@ -12,7 +12,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 
 | Page | What it covers |
 |---|---|
-| [Getting started](getting-started.md) | Build the runtime, run a sample, connect Claude, and check a definition with `--validate` |
+| [Getting started](getting-started.md) | Clone and build, then run a sample or generate your own server; connect Claude, and check a definition with `--validate` |
 | [Building a server definition](building-a-definition.md) | Generate a definition from a database with `init`, refine it with `edit`, preview tools with `call`, and the design-time skill that drives the loop |
 
 ## Using a server

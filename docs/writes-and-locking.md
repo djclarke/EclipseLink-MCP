@@ -148,7 +148,7 @@ Under changed-attributes locking, `details.attributes` names the attributes that
 | `ALREADY_EXISTS` | A create whose key already exists | |
 | `INVALID_PARAMETER` | A value outside its type, `allowed` list or bounds | Fix the value |
 | `CONSTRAINT_VIOLATION` | The database refused it: not null, unique, foreign key or check | Fix the data |
-| `PERMISSION_DENIED` | The database account lacks the grant | Ask the DBA |
+| `PERMISSION_DENIED` | The database account lacks the grant, or is read-only | Ask the DBA |
 
 ## Keeping evidence
 

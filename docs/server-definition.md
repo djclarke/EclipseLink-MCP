@@ -401,7 +401,7 @@ eclipselink-mcp-server.jar
   --validate                 load and validate, print a summary, exit
   --transport stdio|http     override descriptor transport
   --port <n>                 HTTP port
-  --drivers <dir>            JDBC driver JARs directory (overrides the descriptor, 3.3)
+  --drivers <dir|jar>        JDBC driver JARs directory, or one driver JAR (overrides the descriptor, 3.3)
 ```
 
 `--validate` connects to the database, builds the model and checks reports and prompts, then exits non-zero on any error. Design-time skills and CI use it.
@@ -416,7 +416,9 @@ The runtime loads driver JARs from the first of these that is set:
 2. `connection.drivers` in the descriptor (relative to the definition directory);
 3. a `drivers/` folder in the definition directory, if it exists.
 
-Every `*.jar` in that directory is loaded through a child classloader, and each `java.sql.Driver` it provides (via `META-INF/services/java.sql.Driver`) is registered for the life of the server. A named `drivers` directory that does not exist, or holds no JAR, fails startup.
+Every `*.jar` in that directory is loaded through a child classloader, and each `java.sql.Driver` it provides (via `META-INF/services/java.sql.Driver`) is registered for the life of the server. `--drivers` also accepts a single JAR file. A named `drivers` directory that does not exist, or holds no JAR, fails startup. When a connection fails with the JDBC `No suitable driver` error, the message adds what to do: pass `--drivers` when none was given, or check the URL prefix against the driver when one was.
+
+`init --drivers` copies the driver JARs into the new definition's `drivers/` folder (7.1), so `edit`, `call`, `--validate` and the server find them without the option. Whether that folder is committed with the definition is the developer's choice; this repository's `.gitignore` leaves JARs out.
 
 ### 3.4 Client configuration
 
@@ -586,7 +588,7 @@ Rules:
   - Dates and times: ISO-8601 strings of the column's kind, for example a `local-date-time` for a `TIMESTAMP` column.
   - Comparisons on `TIMESTAMP WITH TIME ZONE` are made by the database, which compares instants in H2, PostgreSQL and Oracle. So `2026-07-22T06:30:00-04:00` equals `2026-07-22T10:30:00Z`.
   - A value in another format is rejected with `INVALID_FILTER` and an example of the right one. It is never guessed: there is no `"23/11/2026"` or date-only value for a timestamp.
-- Report and query parameter types are `string`, `integer`, `decimal`, `date`, `timestamp` (local), `timestamptz` (with offset) and `boolean`. Their input schemas use the formats above.
+- Report and query parameter types are `string`, `integer`, `decimal`, `date`, `timestamp` (local), `timestamptz` (with offset) and `boolean`. Their input schemas use the formats above. A parameter compared with a date or time attribute must have that attribute's type (`timestamp` for a `TIMESTAMP` column, even when it only ever holds midnights), and a `date`, `timestamp` or `timestamptz` parameter must be compared with an attribute of the same kind. Startup and `--validate` check this and name the type to declare, rather than failing on the first call.
 - `describe_entity` lists each attribute's `type` (the format name above), `scale` for decimals, and an `example`.
 
 ### 4.3 Tools
@@ -800,7 +802,7 @@ Both kinds of `CONFLICT` tell the agent what to do, in the message, in the write
 
 The step 5 `CONFLICT` has `details: { entity, id, refresh }` and no versions, since the database's version is only known after the read.
 
-**Other outcomes.** `NOT_FOUND` (no row with that key, or a relationship target in the input that does not exist), `ALREADY_EXISTS` (a create whose key exists), `CONSTRAINT_VIOLATION` (the database refused the change: not null, unique, foreign key or check; SQLState class 23), `INVALID_PARAMETER` (a value that does not fit its type, its `allowed` list or its column; class 22), and `PERMISSION_DENIED` (the account lacks the grant, 5.0 of the requirements).
+**Other outcomes.** `NOT_FOUND` (no row with that key, or a relationship target in the input that does not exist), `ALREADY_EXISTS` (a create whose key exists), `CONSTRAINT_VIOLATION` (the database refused the change: not null, unique, foreign key or check; SQLState class 23), `INVALID_PARAMETER` (a value that does not fit its type, its `allowed` list or its column; class 22), and `PERMISSION_DENIED` (the account lacks the grant, 5.0 of the requirements, or is read-only: SQLState 25006, as for a PostgreSQL role with `default_transaction_read_only`).
 
 **Changed-attributes locking** (*built 2026-12-10*). A legacy table often has no version column, and the DBA may not be able to add one. Rather than let the last write win, such an entity can be locked by the values of the attributes a write changes, using EclipseLink's field locking: the entity's mapping has `<optimistic-locking type="CHANGED_COLUMNS"/>` (EclipseLink's `ChangedFieldsLockingPolicy`), the standard EclipseLink ORM element rather than a property of this project's own. `edit lock-changed Customer` adds it. The retrieval agent sample's `update_customer` uses it.
 
@@ -1038,10 +1040,10 @@ The design-time skill (requirements 4.8) does not write mappings freehand. It ca
 
 ```
 java -jar eclipselink-mcp-server.jar init --url <jdbc-url> --user <name> --password-env <VAR> \
-     --out <dir> [--name <server>] [--selection selection.yaml] [selection flags] [--drivers <dir>] [--force]
+     --out <dir> [--name <server>] [--selection selection.yaml] [selection flags] [--drivers <dir|jar>] [--force]
 ```
 
-The password is read from the environment variable named by `--password-env`, never from an argument, so it stays out of process listings and shell history. The connection is set read-only. After writing, `init` loads the new definition and starts it against the same database, so it only reports success for a definition that runs.
+The password is read from the environment variable named by `--password-env`, never from an argument, so it stays out of process listings and shell history. The connection is set read-only. With `--drivers`, the driver JARs are copied into `<out>/drivers/` (3.3) and the generated `README.md` says so. After writing, `init` loads the new definition, with the copied drivers, and starts it against the same database, so it only reports success for a definition that runs.
 
 ### 7.2 Choosing tables
 
@@ -1107,7 +1109,7 @@ Column, key and foreign key metadata is never read for tables outside the select
 - **Types** come from `java.sql.Types`: integers → `Integer`/`Long`, `DECIMAL` with scale → `BigDecimal`, `DATE`/`TIME`/`TIMESTAMP` → `java.time`, character → `String`, binary → `byte[]`. A distinct type (a PostgreSQL `DOMAIN`, such as AdventureWorks' `Phone`) maps as the type it is based on (`SOURCE_DATA_TYPE`). A column of another type (`uuid`, `xml`, ...) is skipped with a warning.
 - **Names that are SQL reserved words** (`GROUP`, `ORDER`, `USER`, ...) are written quoted in the mapping, with the case the database reported, so EclipseLink's SQL stays valid.
 - **Relationships:**
-  - A foreign key to a selected table's primary key becomes a lazy `many-to-one`, named from the column (`CUSTOMER_ID` → `customer`). Its columns are no longer basic attributes. When the key columns are also part of the primary key, the join columns are written read-only.
+  - A foreign key to a selected table's primary key becomes a lazy `many-to-one`, named from the column without its `_ID`, `_KEY`, `_FK` or `ID` suffix (`CUSTOMER_ID` → `customer`), or after the whole column when it has none (`REPORTS_TO` → `reportsTo`, `MANAGER` → `manager`); a key of several columns is named after the target entity. Its columns are no longer basic attributes. When the key columns are also part of the primary key, the join columns are written read-only.
   - The target gets the inverse `one-to-many` (`Customer.orders`).
   - A foreign key to an unselected table stays a basic attribute (`productId`).
 - **Version columns** become `<version>` mappings, for optimistic locking (4.9). A column is recognized when it is an integer type, not part of the key or a foreign key, and named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` (any case). `versions:` in the selection names another column for a table, or `none` to skip detection. Entities locked through a parent are declared afterwards with `edit lock-through`.

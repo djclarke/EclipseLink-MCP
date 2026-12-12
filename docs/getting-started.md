@@ -1,18 +1,21 @@
 # Getting started
 
-This page takes you from a checkout to an MCP client talking to a running EclipseLink MCP server. It uses the
-small H2 sample database that the build creates, so it needs nothing but Java and Maven. For a larger example on
-PostgreSQL, see the [Chinook](../samples/chinook/README.md) and [AdventureWorks](../samples/adventureworks/README.md)
-samples.
+Everything starts from a clone of this repository: there is no packaged download yet. The clone holds the
+runtime's source, the samples, and the Claude skill that generates a server for your own database. You build the
+runtime once, then either run a sample or generate your own server, both from the clone.
 
 ## What you need
 
-- Java 21 and Maven.
+- Java 21 and Maven 3.9.10 or later (on a Mac: `brew install openjdk@21 maven`).
+- Git.
 - An MCP client: Claude Desktop, Claude Code, or [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+- For your own database, or the PostgreSQL samples: the database's JDBC driver JAR. Only H2's is bundled.
 
-## Build the runtime
+## Clone and build the runtime
 
 ```sh
+git clone https://github.com/djclarke/eclipselink-mcp.git
+cd eclipselink-mcp
 mvn package
 ```
 
@@ -26,6 +29,13 @@ build or reset only the database:
 ```sh
 mvn -Psample-db process-test-resources
 ```
+
+## Two ways on
+
+| You want to | Do this |
+|---|---|
+| See a server working | Carry on with this page, which runs the small H2 sample. The [Chinook](../samples/chinook/README.md) and [AdventureWorks](../samples/adventureworks/README.md) samples are larger, on PostgreSQL. |
+| Generate a server for your own database | Open Claude Code in the clone and ask it to "configure an EclipseLink MCP server for my database". The clone includes the [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill under `.claude/skills/`, so Claude Code finds it with no install. [Building a server definition](building-a-definition.md) explains the steps, and the [Chinook walkthrough](../samples/chinook/from-scratch/README.md) runs them on stock Chinook in PostgreSQL. |
 
 ## A server is a definition plus the runtime
 
@@ -75,7 +85,7 @@ go to stderr, because stdout carries MCP messages.
 | `--validate` | Check and exit |
 | `--transport stdio\|http` | Overrides the descriptor's transport ([Remote HTTP with OAuth](remote-http-oauth.md)) |
 | `--port <n>` | HTTP port |
-| `--drivers <dir>` | Folder of JDBC driver JARs ([Connections](connections-and-monitoring.md#jdbc-drivers)) |
+| `--drivers <dir\|jar>` | JDBC driver JAR, or a folder of them, when the definition has no `drivers/` folder ([Connections](connections-and-monitoring.md#jdbc-drivers)) |
 | `--writes none\|definition` | `none` serves the definition read-only, even if it enables writes. The default is `definition` |
 
 ## Connect Claude
@@ -125,5 +135,6 @@ To try writes, run `samples/order-desk` the same way, with the order desk accoun
 
 ## Next steps
 
-- [Build a definition for your own database](building-a-definition.md).
+- [Build a definition for your own database](building-a-definition.md), or follow the
+  [Chinook walkthrough](../samples/chinook/from-scratch/README.md) first.
 - Read the [user guide index](README.md) for the rest of the features.

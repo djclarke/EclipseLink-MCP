@@ -38,7 +38,6 @@ for e in Album:albumId Artist:artistId Customer:customerId Employee:employeeId G
 done
 
 # Names agents understand
-edit rename-attribute Employee employee reportsTo
 edit rename-attribute Employee employees directReports
 edit rename-attribute Invoice invoiceLines lines
 edit rename-attribute Playlist playlistTracks tracks
