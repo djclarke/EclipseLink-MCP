@@ -279,6 +279,42 @@ public final class ModelEditor {
                 + " rows too");
     }
 
+    /**
+     * Keeps a one-to-many collection in the order of an integer attribute of its rows, 0 for the first (spec
+     * 2.11): the collection's {@code mcp.position} property. Reads come back in that order, and writes that add,
+     * remove or move a row renumber the others. A null {@code attribute} takes the order off.
+     */
+    public void ordered(String entity, String collection, String attribute) {
+        Element e = entity(entity);
+        Element a = attribute(e, collection);
+        if (!a.getLocalName().equals("one-to-many") || !a.hasAttribute("mapped-by")) {
+            throw new DefinitionException(entity + "." + collection + " is not a one-to-many collection mapped by "
+                    + "its rows' relationship; only such a collection can keep its rows in order");
+        }
+        String target = simple(a.getAttribute("target-entity"));
+        if (attribute == null) {
+            setProperty(entity + "." + collection, POSITION, null);
+            changes.add(entity + "." + collection + " has no order: its " + target + " rows come back in the "
+                    + "database's order");
+            return;
+        }
+        Element b = attribute(entity(target), attribute);
+        if (!b.getLocalName().equals("basic")
+                || !List.of("Integer", "Long", "Short", "int", "long", "short").contains(b.getAttribute("attribute-type"))) {
+            throw new DefinitionException(target + "." + attribute + " is not an integer attribute; a position is "
+                    + "an integer column, 0 for the first row");
+        }
+        Element order = first(a, "order-by");
+        if (order != null) {
+            remove(order);
+        }
+        setProperty(entity + "." + collection, POSITION, attribute);
+        changes.add(entity + "." + collection + " keeps its " + target + " rows in the order of " + target + "."
+                + attribute + " (0 is the first); writes that add, remove or move a row renumber the others");
+    }
+
+    private static final String POSITION = "mcp.position";
+
     /** Inserts an attribute after the last of the elements it may follow, indented like its siblings. */
     private void insertAttribute(Element attrs, Element node, List<String> after) {
         Element last = null;

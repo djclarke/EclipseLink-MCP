@@ -166,6 +166,23 @@ java -jar eclipselink-mcp-server.jar edit --definition defs/sales owned Order li
 with the row. The owned rows must be `writable` for a delete to run (see
 [Writes and optimistic locking](writes-and-locking.md)). Startup refuses a cascade on a to-one relationship.
 
+#### Order: collections whose rows have a place
+
+Some children have a place in their parent: the tracks of a playlist, the steps of a recipe. When the child table
+has an integer column for it, 0 for the first row, `ordered` names it:
+
+```sh
+java -jar eclipselink-mcp-server.jar edit --definition defs/music ordered Playlist tracks position
+java -jar eclipselink-mcp-server.jar edit --definition defs/music ordered Playlist tracks none   # no order
+```
+
+Reads then return the collection in that order, with each row's position. A write that adds a row can take a
+`position` (left out, the row goes at the end), an update write with `position` under `set` moves a row, and a
+delete closes the gap. The server renumbers the other rows in the same transaction, as ordinary updates, so locking,
+[row history](history-and-as-of.md) and change records see each row that moved. The database account needs `UPDATE` on
+the position column. `init` never guesses an order: a column called `position` or `sort_order` might mean something
+else, so you or the skill confirm it.
+
 A collection must also fit the [entity kinds](entity-kinds.md) and [tenancy](multitenancy.md): a `reference`
 entity can't hold rows that aren't `reference`, and a shared entity can't hold tenant rows. `relationships` says
 when that rules a collection out, and `edit` refuses it.
@@ -188,6 +205,7 @@ report uses until you update the report, so simplify the model before writing re
 | `remove-attribute <Entity> <attr>... [--with-inverse]` | Hides attributes from agents. Keys can't be removed |
 | `add-inverse <Entity> <relationship> [<name>]` | Adds the one-to-many collection of a many-to-one on its target (`add-inverse Orders customer` gives `Customer.orders`) |
 | `owned <Entity> <collection> [none]` | Makes a collection's rows belong to the entity, so they're deleted with it (or, with `none`, not) |
+| `ordered <Entity> <collection> <position>\|none` | Keeps a collection's rows in the order of their integer `position` attribute, 0 for the first, renumbered by writes (or, with `none`, in no order) |
 | `unlink <Entity> <relationship>` | Turns a to-one relationship back into its key column (`product` becomes `productId`) |
 | `remove-entity <Entity>` | Drops an entity. References to it become key attributes |
 | `describe <Entity>[.<attr>] <text>` | Sets the description agents see. Empty text removes it |

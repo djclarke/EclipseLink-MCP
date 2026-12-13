@@ -48,6 +48,9 @@ edit add-inverse Employee reportsTo directReports
 # A playlist's tracks are kept for the playlist_tracks query and its writes, although the largest playlist has
 # 3,290 tracks: the query filters playlists by name and agents ask for one playlist at a time.
 edit add-inverse PlaylistTrack playlist tracks
+# A playlist plays in order: playlist_track.position (0 is the first). Reads come back in that order, and the
+# writes that add, move or remove a track renumber the others
+edit ordered Playlist tracks position
 
 # Columns agents do not need
 edit remove-attribute Employee birthDate fax
@@ -80,6 +83,7 @@ edit describe Playlist "A named list of tracks"
 edit describe Playlist.tracks "The tracks on the playlist"
 edit describe PlaylistTrack "A track on a playlist"
 edit describe PlaylistTrack.addedAt "When the track was added (empty for the original playlists)"
+edit describe PlaylistTrack.position "Where the track plays in the playlist, 0 for the first"
 
 # What audit lines and change records may show: track prices may be logged, customers' phone and email never.
 # Row history is not part of the base sample: enable-history.sh turns it on (README, "Turn on history").

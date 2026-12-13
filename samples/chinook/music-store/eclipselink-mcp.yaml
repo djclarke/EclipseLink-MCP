@@ -53,7 +53,7 @@ tools:
     Album: [create, update]
     Track: [create, update]
     Playlist: [create, update, delete]
-    PlaylistTrack: [create, delete]
+    PlaylistTrack: [create, update, delete]
 
 limits:
   defaultPageSize: 50

@@ -12,8 +12,10 @@
 
 name: add_playlist_track
 title: Add a track to a playlist
-description: "Add a track to a playlist. A playlist entry has no version of its own: it is locked through its playlist, so pass the playlist's version, which the call checks and increments. The key (playlistId, trackId) is the input."
+description: "Add a track to a playlist, at the end or at a position (0 for the first; the tracks from there on move down one). A playlist entry has no version of its own: it is locked through its playlist, so pass the playlist's version, which the call checks and increments. The key (playlistId, trackId) is the input."
 action: create
 root: PlaylistTrack
 fixed:
   addedAt: $now                     # the server's clock when the track is added
+set:
+  position: {}                      # optional: where it goes; left out, at the end

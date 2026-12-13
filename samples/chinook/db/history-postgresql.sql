@@ -70,7 +70,7 @@ ALTER TABLE audit.playlist_hist ADD COLUMN row_start TIMESTAMP WITH TIME ZONE NO
 ALTER TABLE audit.playlist_hist ADD COLUMN row_end TIMESTAMP WITH TIME ZONE;
 ALTER TABLE audit.playlist_hist ALTER COLUMN playlist_id SET NOT NULL;
 ALTER TABLE audit.playlist_hist ADD PRIMARY KEY (playlist_id, row_start);
-CREATE TABLE audit.playlist_track_hist AS SELECT playlist_id, track_id, added_at
+CREATE TABLE audit.playlist_track_hist AS SELECT playlist_id, track_id, added_at, position
   FROM playlist_track WHERE 1 = 0;
 ALTER TABLE audit.playlist_track_hist ADD COLUMN row_start TIMESTAMP WITH TIME ZONE NOT NULL;
 ALTER TABLE audit.playlist_track_hist ADD COLUMN row_end TIMESTAMP WITH TIME ZONE;
@@ -96,8 +96,8 @@ INSERT INTO audit.invoice_line_hist (invoice_line_id, unit_price, quantity, invo
   invoice_line_id, unit_price, quantity, invoice_id, track_id, CURRENT_TIMESTAMP FROM invoice_line;
 INSERT INTO audit.playlist_hist (playlist_id, name, version, row_start) SELECT playlist_id, name, version,
   CURRENT_TIMESTAMP FROM playlist;
-INSERT INTO audit.playlist_track_hist (playlist_id, track_id, added_at, row_start) SELECT playlist_id, track_id,
-  added_at, CURRENT_TIMESTAMP FROM playlist_track;
+INSERT INTO audit.playlist_track_hist (playlist_id, track_id, added_at, position, row_start) SELECT playlist_id, track_id,
+  added_at, position, CURRENT_TIMESTAMP FROM playlist_track;
 CREATE TABLE audit.mcp_change (
   id               BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   changed_at       TIMESTAMP WITH TIME ZONE NOT NULL,

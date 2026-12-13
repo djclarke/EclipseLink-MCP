@@ -33,7 +33,7 @@ Relationships from foreign keys:
 
 One-to-many collections are mapped only where the child rows belong to their parent (a key that includes the parent's, or a lines table such as ORDER_LINE). They are owned: deleting the parent deletes them, and never the rows a to-one relationship refers to. These are mapped one way only: Album.artist, Customer.supportRep, Invoice.customer, InvoiceLine.track, PlaylistTrack.playlist, PlaylistTrack.track, Track.album, Track.genre, Track.mediaType. Run `relationships` to see how many rows each parent has, and `edit add-inverse <Entity> <relationship>` to add a collection that is small and worth showing with its parent.
 
-Association tables, mapped as entities with a to-one relationship for each foreign key: PlaylistTrack (public.playlist_track, also holds added_at).
+Association tables, mapped as entities with a to-one relationship for each foreign key: PlaylistTrack (public.playlist_track, also holds added_at, position).
 
 Key generation (how a create gets its key; change it with `edit key <Entity> identity | sequence <name> | table <TABLE> | uuid | caller`):
 

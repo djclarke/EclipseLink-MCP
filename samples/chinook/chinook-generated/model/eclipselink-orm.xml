@@ -137,6 +137,7 @@
             <id name="playlistId" attribute-type="Integer"><column name="playlist_id"/></id>
             <id name="trackId" attribute-type="Integer"><column name="track_id"/></id>
             <basic name="addedAt" attribute-type="java.time.LocalDateTime"><column name="added_at"/></basic>
+            <basic name="position" attribute-type="Integer"><column name="position"/></basic>
             <many-to-one name="playlist" target-entity="chinook.Playlist" fetch="LAZY">
                 <join-column name="playlist_id" referenced-column-name="playlist_id" insertable="false" updatable="false"/>
             </many-to-one>
