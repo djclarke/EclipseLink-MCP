@@ -522,6 +522,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#order-collections-whose-rows-have-a-place" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Order: collections whose rows have a place
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1112,6 +1123,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#order-collections-whose-rows-have-a-place" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Order: collections whose rows have a place
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1351,9 +1373,9 @@ count only those, and use <code>--no-counts</code> to skip the database.</p>
 <td><code>add-inverse Employee reportsTo directReports</code></td>
 </tr>
 <tr>
-<td>A table whose key is two foreign keys (<code>PLAYLIST_TRACK</code>)</td>
-<td>An entity with a relationship to each side, and no collections</td>
-<td><code>add-inverse PlaylistTrack playlist tracks</code> for the side agents start from. A many-to-many mapping that hides the table is not available yet</td>
+<td>A join table: its key includes two or more foreign keys (<code>PLAYLIST_TRACK</code>), perhaps with a qualifier (<code>ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE)</code>)</td>
+<td>An entity with a relationship to each side, and no collections. The README calls it a many-to-many link when it holds only foreign keys, and otherwise names its qualifier or other values</td>
+<td><code>add-inverse PlaylistTrack playlist tracks</code> for the side agents start from. A many-to-many mapping that hides a link table is not available yet; a qualified one stays an entity, since agents need the qualifier</td>
 </tr>
 <tr>
 <td>A foreign key of several columns</td>
@@ -1383,6 +1405,18 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
 <p><code>describe_entity</code> marks an owned collection <code>"owned": true</code>, and a delete tool's description says what it deletes
 with the row. The owned rows must be <code>writable</code> for a delete to run (see
 <a href="../writes-and-locking/">Writes and optimistic locking</a>). Startup refuses a cascade on a to-one relationship.</p>
+<h4 id="order-collections-whose-rows-have-a-place">Order: collections whose rows have a place<a class="headerlink" href="#order-collections-whose-rows-have-a-place" title="Permanent link">&para;</a></h4>
+<p>Some children have a place in their parent: the tracks of a playlist, the steps of a recipe. When the child table
+has an integer column for it, 0 for the first row, <code>ordered</code> names it:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/music<span class="w"> </span>ordered<span class="w"> </span>Playlist<span class="w"> </span>tracks<span class="w"> </span>position
+java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/music<span class="w"> </span>ordered<span class="w"> </span>Playlist<span class="w"> </span>tracks<span class="w"> </span>none<span class="w">   </span><span class="c1"># no order</span>
+</code></pre></div>
+<p>Reads then return the collection in that order, with each row's position. A write that adds a row can take a
+<code>position</code> (left out, the row goes at the end), an update write with <code>position</code> under <code>set</code> moves a row, and a
+delete closes the gap. The server renumbers the other rows in the same transaction, as ordinary updates, so locking,
+<a href="../history-and-as-of/">row history</a> and change records see each row that moved. The database account needs <code>UPDATE</code> on
+the position column. <code>init</code> never guesses an order: a column called <code>position</code> or <code>sort_order</code> might mean something
+else, so you or the skill confirm it.</p>
 <p>A collection must also fit the <a href="../entity-kinds/">entity kinds</a> and <a href="../multitenancy/">tenancy</a>: a <code>reference</code>
 entity can't hold rows that aren't <code>reference</code>, and a shared entity can't hold tenant rows. <code>relationships</code> says
 when that rules a collection out, and <code>edit</code> refuses it.</p>
@@ -1420,6 +1454,10 @@ report uses until you update the report, so simplify the model before writing re
 <tr>
 <td><code>owned &lt;Entity&gt; &lt;collection&gt; [none]</code></td>
 <td>Makes a collection's rows belong to the entity, so they're deleted with it (or, with <code>none</code>, not)</td>
+</tr>
+<tr>
+<td><code>ordered &lt;Entity&gt; &lt;collection&gt; &lt;position&gt;\|none</code></td>
+<td>Keeps a collection's rows in the order of their integer <code>position</code> attribute, 0 for the first, renumbered by writes (or, with <code>none</code>, in no order)</td>
 </tr>
 <tr>
 <td><code>unlink &lt;Entity&gt; &lt;relationship&gt;</code></td>
