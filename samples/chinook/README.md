@@ -77,6 +77,7 @@ erDiagram
         int playlist_id PK, FK
         int track_id PK, FK
         timestamp added_at "added"
+        int position "added"
     }
     customer {
         int customer_id PK "generated (added)"
@@ -208,7 +209,7 @@ A golden test keeps [chinook-generated](chinook-generated) in step with `init` (
 **3. Shape the model.** [shape-music-store.sh](shape-music-store.sh) is the list of `edit` commands: keys renamed to
 `id`; `Invoice.invoiceLines` renamed to `lines`; the collections agents use with their parent added with
 `add-inverse` (an album's tracks, an artist's albums, a customer's invoices, an employee's customers and
-`directReports`, a playlist's `tracks`), while a genre's 1,297 tracks stay out as `init` left them; employees' birth dates and everyone's fax numbers removed; `PlaylistTrack` locked through its playlist;
+`directReports`, a playlist's `tracks`), while a genre's 1,297 tracks stay out as `init` left them; a playlist's tracks kept in `position` order with `ordered`; employees' birth dates and everyone's fax numbers removed; `PlaylistTrack` locked through its playlist;
 descriptions added; and what audit lines may show: customers' phone and email marked `confidential`, track prices
 marked `values`. Row history is a later, separate step ([Turn on history](#turn-on-history)). Each edit is validated
 against the database and undone if it breaks anything. The model in
@@ -284,7 +285,7 @@ history, so paths into them are refused as of a time). The named tools answer co
 | `report_sales_by_support_rep` | Sales of each support agent's customers, for a date range |
 | `query_album_tracks` | Albums by artist name or pattern, with their tracks, genre and media type |
 | `query_customer_invoices` | One customer's invoices, newest first, with lines, tracks and albums |
-| `query_playlist_tracks` | Playlists by name or pattern, with their version and tracks |
+| `query_playlist_tracks` | Playlists by name or pattern, with their version and tracks in playing order |
 | `query_org_chart` | Employees with their manager, direct reports and customers |
 
 Amounts come back as strings (`"0.99"`), and dates as ISO-8601, by the fixed type contract.
@@ -299,7 +300,7 @@ Amounts come back as strings (`"0.99"`), and dates as ISO-8601, by the fixed typ
 | Album | create, update | `create_album` (with its tracks), `update_album` | `version` |
 | Track | create, update | `add_track`, `update_track` | `version` |
 | Playlist | create, update, delete | `create_playlist`, `update_playlist`, `delete_playlist` | `version` |
-| PlaylistTrack | create, delete | `add_playlist_track`, `remove_playlist_track` | through its playlist |
+| PlaylistTrack | create, update, delete | `add_playlist_track`, `move_playlist_track`, `remove_playlist_track` | through its playlist |
 
 Employees, genres, media types and invoice lines are read-only: they are not listed under `tools.writes`.
 
@@ -315,6 +316,9 @@ What the operations show:
   change is a duplicate, a conflict, or still applies.
 - **Locking through a parent.** A playlist entry has no version of its own. Adding or removing one checks and
   increments the playlist's version (`playlistVersion`), so two people editing the same playlist cannot both win.
+- **Order.** A playlist plays its tracks in `position` order, 0 for the first. `add_playlist_track` adds a track
+  at the end or at a position, `move_playlist_track` moves one, and `remove_playlist_track` closes the gap; the
+  server renumbers the other tracks in the same transaction, as ordinary updates, so row history sees each move.
 - **The database has the last word.** Deleting a playlist that still has tracks gets `CONSTRAINT_VIOLATION`.
 
 `call` runs write tools as a dry run, rolled back, unless you pass `--commit`:
@@ -325,6 +329,8 @@ C create_invoice '{"customer":2,"lines":[{"track":1,"quantity":1},{"track":2,"qu
 C update_track '{"id":1,"version":1,"unitPrice":"1.29"}'          # new price; sold lines keep 0.99
 C add_playlist_track '{"playlistId":18,"trackId":1,"playlistVersion":1}'
 C add_playlist_track '{"playlistId":18,"trackId":1,"playlistVersion":0}'   # CONFLICT: read the playlist again
+C add_playlist_track '{"playlistId":18,"trackId":2,"playlistVersion":1,"position":0}'      # first; 597 moves to 1
+C move_playlist_track '{"id":{"playlistId":18,"trackId":597},"playlistVersion":1,"position":0}'
 C remove_playlist_track '{"id":{"playlistId":18,"trackId":597},"playlistVersion":1}'
 C delete_playlist '{"id":18,"version":1}'                          # CONSTRAINT_VIOLATION: it has a track
 ```
@@ -367,10 +373,10 @@ and the script ends with `--validate`, whose new `history:` line lists the eight
 | Database | Chinook plus versions, keys and accounts | Also an `audit` schema: a `<table>_hist` table for each of the 8 tables agents change, and `mcp_change` |
 | Storage | 2.3 MB of tables | Plus 2.0 MB: one first version of each of the 15,569 shipped rows, then one row per change |
 | Definition | No `mcp.history` | `mcp.history` on 8 entities (ORM XML properties) and `audit.changes` in the descriptor |
-| Tools | 28 | 29: `entity_history` added, and `find_entity` and `query_entities` gain `asOf` |
+| Tools | 29 | 30: `entity_history` added, and `find_entity` and `query_entities` gain `asOf` |
 | `update_track` | 1 `UPDATE` | 1 `UPDATE`, then `SELECT NOW()`, `UPDATE track_hist` (close the old version), `INSERT track_hist` (the new one) and `INSERT mcp_change`: 5 statements, one transaction |
 | `create_customer` | 1 `INSERT` | Plus `SELECT NOW()`, `INSERT customer_hist` and `INSERT mcp_change` |
-| `add_playlist_track` | `UPDATE playlist` (its version) and `INSERT playlist_track` | Plus a new playlist version in `playlist_hist`, the entry in `playlist_track_hist` and the change record |
+| `add_playlist_track` | `UPDATE playlist` (its version) and `INSERT playlist_track`, plus an `UPDATE playlist_track` for each track whose position moves | Plus a new playlist version in `playlist_hist`, a version in `playlist_track_hist` for the new entry and for each track that moved, and the change record |
 | Time per `update_track` | 2.9 ms median, 4.7 ms p95 | 3.8 ms median, 6.4 ms p95 |
 | Startup | Checks the database | Also checks every history table and column, and warns if `mcp_store` could alter the trail |
 | What `mcp_store` needs | `INSERT`, `UPDATE`, `DELETE` on the sample's tables | Also `SELECT` and `INSERT` on the audit tables and `UPDATE` of `row_end` alone |
@@ -483,21 +489,32 @@ itself, not about reading or changing its data, so they have no counterpart here
 
 ## What the sample adds to Chinook
 
-[db/chinook-mcp-postgresql.sql](db/chinook-mcp-postgresql.sql) changes upstream Chinook as a
-DBA would before letting agents write:
+Every change this sample makes to upstream Chinook 1.4.5 is listed here, and a test
+(`ChinookSampleTest.readmeListsEveryChangeToStockChinook`) fails if a setup script changes the schema or the
+accounts without a row below. [db/chinook-mcp-postgresql.sql](db/chinook-mcp-postgresql.sql) makes them on
+PostgreSQL, as a DBA would before letting agents write; [h2/chinook-mcp-h2.sql](h2/chinook-mcp-h2.sql) makes the
+same ones on the tests' H2 copy. The data rows are untouched, apart from the positions numbered below.
 
-- an integer `version` column, starting at 1, on `artist`, `album`, `track`, `customer` and `playlist`;
-- `playlist_track.added_at`, so adding a track to a playlist records when (empty for the shipped playlists);
-- database-generated keys on `artist`, `album`, `track`, `customer`, `invoice`, `invoice_line` and `playlist`,
-  starting after the shipped data;
-- two accounts: `mcp_reader` (password `reader`), which may only read and which `init` uses, and `mcp_store`
-  (password `store`), which may also insert into, update or delete from exactly the tables the write operations
-  change. The passwords are the sample's: use your own for anything but a local try-out.
+| Table | Change | Why |
+|---|---|---|
+| `artist`, `album`, `track`, `customer`, `playlist` | New column `version` (integer, not null, starts at 1) | Optimistic locking: every write checks and increments it |
+| `playlist_track` | New column `added_at` (timestamp, empty for the shipped rows) | `add_playlist_track` records when a track was added |
+| `playlist_track` | New column `position` (integer, not null): the shipped rows of each playlist numbered 0, 1, 2 ... in track id order | A playlist plays in order. Upstream has none, so track id order stands in for it |
+| `artist`, `album`, `track`, `customer`, `invoice`, `invoice_line`, `playlist` | Key becomes a database-generated identity, starting after the highest shipped key | Creates get their ids from the database |
+| (accounts) | `mcp_reader` (password `reader`): connect and `SELECT` only, read-only transactions | What `init`, `edit` and read-only servers use |
+| (accounts) | `mcp_store` (password `store`): `SELECT` on all tables; `INSERT` on `artist`, `album`, `track`, `customer`, `invoice`, `invoice_line`, `playlist`, `playlist_track`; `UPDATE` on `artist`, `album`, `track`, `customer`, `playlist` and of `playlist_track.position` alone; `DELETE` on `playlist`, `playlist_track`; the identities' sequences | Exactly the changes the write operations make |
 
-[db/history-postgresql.sql](db/history-postgresql.sql) is the separate step that turns history
-on: an `audit` schema owned by the database owner, with a history table for each table agents change, a first
-version of every shipped row, the `mcp_change` table, and grants that let `mcp_store` add to the trail but not
-alter it ([Turn on history](#turn-on-history)).
+The passwords are the sample's: use your own for anything but a local try-out.
+
+Two other scripts change the schema, each only when you ask for it:
+
+- [db/history-postgresql.sql](db/history-postgresql.sql) turns history on: an `audit` schema owned by the
+  database owner, with a `<table>_hist` table for each of the 8 tables agents change (same columns plus
+  `row_start` and `row_end`), a first version of every shipped row, the `mcp_change` table, and grants that let
+  `mcp_store` add to the trail but not alter it ([Turn on history](#turn-on-history)).
+- [db/stock-accounts-postgresql.sql](db/stock-accounts-postgresql.sql), with `setup-postgresql.sh --stock`, leaves
+  every table exactly as upstream ships it and only adds the `mcp_reader` and `mcp_support` accounts, for the
+  [from-scratch walkthrough](from-scratch/README.md).
 
 ## Sources and licences
 

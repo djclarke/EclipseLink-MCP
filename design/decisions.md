@@ -79,10 +79,24 @@ corner cases. Every foreign key is mapped on its owning side, as one-to-one when
 many-to-one otherwise. The inverse one-to-many is mapped only when its size stays reasonable and it has business
 value, such as an order's lines, which are shown with the order; bidirectional mappings are not the default. Rows that
 depend on their parent are owned: deleting an order deletes its lines, and never its customer or products. Cascades
-follow owned collections only, never a to-one. Details: [server-definition 2.11](server-definition.md#211-relationships-and-ownership).
+follow owned collections only, never a to-one. Details: [server-definition 2.11](server-definition.md#211-relationships-ownership-and-order).
 
 Why: collections enlarge results and loads, and make the entity kind and tenancy rules harder to meet; agents can
 always reach children with a filtered query. A delete that followed a to-one would remove rows that other rows share.
+
+### S17. Ordered collections renumber as ordinary updates
+
+*Decided 2026-12-13 (Doug chose a real playlist order for the read-write Chinook sample).* A collection whose rows
+have a place keeps it in an integer column of the rows, 0 for the first, named by `mcp.position` on the
+`one-to-many` (`edit ordered`). Writes that add, move or remove a row renumber the others in the same transaction,
+as ordinary updates. The Chinook sample adds `playlist_track.position`, numbered by track id for the shipped
+playlists, and every change the sample makes to upstream Chinook is listed in its README, which a test keeps
+complete. Details: [server-definition 2.11](server-definition.md#211-relationships-ownership-and-order).
+
+Why not EclipseLink's `<order-column>`: EclipseLink 5.0 fails to process it on a VIRTUAL entity (a
+`NullPointerException` in `OrderColumnMetadata.process`, which asks the attribute's Java class whether it is a
+list), and it renumbers rows with its own `UPDATE` statements, which row history does not record. Ordinary updates
+are locked, kept in history and recorded like any other change.
 
 ## Security and data access
 

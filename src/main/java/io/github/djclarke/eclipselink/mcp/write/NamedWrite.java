@@ -47,6 +47,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.WriteDefinition;
 import io.github.djclarke.eclipselink.mcp.json.EntityJson;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
+import io.github.djclarke.eclipselink.mcp.model.OrderedCollections;
 import io.github.djclarke.eclipselink.mcp.model.Ownership;
 import io.github.djclarke.eclipselink.mcp.query.AttributePath;
 import io.github.djclarke.eclipselink.mcp.query.Filters;
@@ -116,12 +117,12 @@ public final class NamedWrite {
 
     /** What a call sets on one entity: caller attributes, server values and snapshots. */
     private record Part(ClassDescriptor descriptor, Map<String, Field> set, Map<DatabaseMapping, Object> fixed,
-                        Map<DatabaseMapping, AttributePath> copy) {
+                        Map<DatabaseMapping, AttributePath> copy, String position) {
 
         /** Sets the caller's attributes that are present, then the fixed values, then the snapshots. */
         void apply(EntityManager em, DynamicEntity entity, Map<String, Object> args, Action action) {
             for (Map.Entry<String, Field> e : set.entrySet()) {
-                if (!args.containsKey(e.getKey())) {
+                if (!args.containsKey(e.getKey()) || e.getKey().equals(position)) {
                     continue;
                 }
                 Field f = e.getValue();
@@ -149,7 +150,7 @@ public final class NamedWrite {
             // Bounds, once every value is in place, so a bound read through a relationship sees the new target.
             for (Map.Entry<String, Field> e : set.entrySet()) {
                 Field f = e.getValue();
-                if (args.get(e.getKey()) == null || (f.min() == null && f.max() == null)) {
+                if (args.get(e.getKey()) == null || (f.min() == null && f.max() == null) || e.getKey().equals(position)) {
                     continue;
                 }
                 @SuppressWarnings("unchecked")
@@ -263,6 +264,61 @@ public final class NamedWrite {
     private record Recompute(DatabaseMapping target, List<DatabaseMapping> factors) {
     }
 
+    /**
+     * The parent's collection that keeps the root's rows in order of {@code position} ({@code mcp.position}, spec
+     * 2.11), reached through the root's to-one relationship {@code parent}. A create puts the row in it, a delete
+     * takes it out and an update with {@code position} moves it; the rows whose place changed are renumbered as
+     * ordinary updates in the same transaction.
+     */
+    private record Ordered(DatabaseMapping parent, OneToManyMapping collection, DatabaseMapping position) {
+
+        static Ordered of(ClassDescriptor root, String where) {
+            Ordered found = null;
+            for (DatabaseMapping m : root.getMappings()) {
+                if (!(m instanceof OneToOneMapping o) || !o.isForeignKeyRelationship()) {
+                    continue;
+                }
+                for (DatabaseMapping c : m.getReferenceDescriptor().getMappings()) {
+                    Object position = c.getProperty(OrderedCollections.PROPERTY);
+                    if (position != null && c instanceof OneToManyMapping list
+                            && m.getAttributeName().equals(list.getMappedBy())) {
+                        if (found != null) {
+                            throw new DefinitionException(where + root.getAlias() + " is kept in order in both "
+                                    + found.describe() + " and " + list.getDescriptor().getAlias() + "."
+                                    + list.getAttributeName() + "; a row can be in one ordered collection");
+                        }
+                        found = new Ordered(m, list, root.getMappingForAttributeName(position.toString()));
+                    }
+                }
+            }
+            return found;
+        }
+
+        String describe() {
+            return collection.getDescriptor().getAlias() + "." + collection.getAttributeName();
+        }
+
+        /** The parent's list that holds the row, or null when the row has no parent. */
+        @SuppressWarnings("unchecked")
+        List<Object> listOf(DynamicEntity row) {
+            Object parent = row.get(this.parent.getAttributeName());
+            return parent == null ? null : (List<Object>) ((DynamicEntity) parent).get(collection.getAttributeName());
+        }
+
+        /** Sets each row's position to its index, where it differs. */
+        void renumber(List<Object> list) {
+            String name = position.getAttributeName();
+            Class<?> type = Mappings.attributeType(position);
+            for (int i = 0; i < list.size(); i++) {
+                DynamicEntity row = (DynamicEntity) list.get(i);
+                Object at = row.get(name);
+                if (!(at instanceof Number n) || n.intValue() != i) {
+                    row.set(name, Mappings.convert(i, type, name));
+                }
+            }
+        }
+    }
+
     private final WriteDefinition definition;
     private final ClassDescriptor root;
     private final Action action;
@@ -272,10 +328,12 @@ public final class NamedWrite {
     private final List<ItemsPart> items;
     private final List<Recompute> recompute;
     private final Map<String, DatabaseMapping> expectedInputs;
+    private final Ordered ordered;
 
     private NamedWrite(WriteDefinition definition, ClassDescriptor root, Action action, Lock lock,
                        List<String> keyInputs, Part part, List<ItemsPart> items, List<Recompute> recompute,
-                       Map<String, DatabaseMapping> expectedInputs) {
+                       Map<String, DatabaseMapping> expectedInputs, Ordered ordered) {
+        this.ordered = ordered;
         this.recompute = recompute;
         this.expectedInputs = expectedInputs;
         this.definition = definition;
@@ -308,7 +366,8 @@ public final class NamedWrite {
                     + "; remove 'locking: none'");
         }
         try {
-            Part part = compilePart(root, def.set(), def.fixed(), def.copy(), lock, action, where);
+            Ordered ordered = Ordered.of(root, where);
+            Part part = compilePart(root, def.set(), def.fixed(), def.copy(), lock, action, ordered, where);
             Map<String, Field> set = part.set();
             if (action == Action.CREATE && lock != null && lock.through() != null
                     && !set.containsKey(lock.through().getAttributeName()) && !part.fixed().containsKey(lock.through())
@@ -342,7 +401,8 @@ public final class NamedWrite {
                 }
             }
             return new NamedWrite(def, root, action, lock, keyInputs, part, items,
-                    compileRecompute(def, root, action, lock, where), compileExpected(root, action, lock, part, where));
+                    compileRecompute(def, root, action, lock, where), compileExpected(root, action, lock, part, where),
+                    ordered);
         } catch (ToolException e) {
             throw new DefinitionException(where + e.getMessage(), e);
         }
@@ -350,11 +410,26 @@ public final class NamedWrite {
 
     private static Part compilePart(ClassDescriptor d, Map<String, WriteDefinition.Field> defSet,
                                     Map<String, Object> defFixed, Map<String, String> defCopy, Lock lock,
-                                    Action action, String where) {
+                                    Action action, Ordered ordered, String where) {
         Map<String, Field> set = new LinkedHashMap<>();
         for (Map.Entry<String, WriteDefinition.Field> e : defSet.entrySet()) {
             WriteDefinition.Field f = e.getValue() == null
                     ? new WriteDefinition.Field(null, null, null, null, null) : e.getValue();
+            if (ordered != null && ordered.position() != null
+                    && e.getKey().equals(ordered.position().getAttributeName())) {
+                // The row's place in its parent's ordered collection: the server moves the row there, and
+                // EclipseLink renumbers the others.
+                if (action == Action.DELETE || f.allowed() != null || f.min() != null || f.max() != null) {
+                    throw new DefinitionException(where + "'" + e.getKey() + "' is the row's place in "
+                            + ordered.describe() + "; only a create or an update can take it, with no allowed, min "
+                            + "or max");
+                }
+                set.put(e.getKey(), new Field(ordered.position(), f.required(), null, f.description() != null
+                        ? f.description() : (action == Action.CREATE
+                        ? "Where to put it in " + ordered.describe() + ": 0 for the first; leave out to add it at the end"
+                        : "Where to move it in " + ordered.describe() + ": 0 for the first"), null, null));
+                continue;
+            }
             DatabaseMapping m = settable(d, e.getKey(), lock, action, where);
             List<Object> allowed = null;
             if (f.allowed() != null) {
@@ -368,6 +443,13 @@ public final class NamedWrite {
                 }
             }
             set.put(e.getKey(), new Field(m, f.required(), allowed, f.description(), null, null));
+        }
+        if (ordered != null && ordered.position() != null) {
+            String name = ordered.position().getAttributeName();
+            if (defFixed.containsKey(name) || defCopy.containsKey(name)) {
+                throw new DefinitionException(where + "'" + name + "' is the row's place in " + ordered.describe()
+                        + ", which the server keeps; it can only be under set");
+            }
         }
         Map<DatabaseMapping, Object> fixed = new LinkedHashMap<>();
         for (Map.Entry<String, Object> e : defFixed.entrySet()) {
@@ -409,7 +491,8 @@ public final class NamedWrite {
             }
             copy.put(target, related(d, target, e.getKey(), e.getValue(), set, fixed, where, "copy source"));
         }
-        return new Part(d, set, fixed, copy);
+        return new Part(d, set, fixed, copy, ordered != null && ordered.position() != null
+                && set.containsKey(ordered.position().getAttributeName()) ? ordered.position().getAttributeName() : null);
     }
 
     /**
@@ -491,7 +574,13 @@ public final class NamedWrite {
         if (def.min() < 0) {
             throw new DefinitionException(at + "min cannot be negative");
         }
-        Part part = compilePart(child, def.set(), def.fixed(), def.copy(), Lock.of(child), Action.CREATE, at);
+        Object position = m.getProperty(OrderedCollections.PROPERTY);
+        if (position != null && (def.set().containsKey(position.toString())
+                || def.fixed().containsKey(position.toString()) || def.copy().containsKey(position.toString()))) {
+            throw new DefinitionException(at + "'" + position + "' is each row's place in " + root.getAlias() + "."
+                    + name + ", which the server sets from the order the rows are given in");
+        }
+        Part part = compilePart(child, def.set(), def.fixed(), def.copy(), Lock.of(child), Action.CREATE, null, at);
         Map<DatabaseMapping, List<DatabaseMapping>> sum = new LinkedHashMap<>();
         for (Map.Entry<String, List<String>> e : def.sum().entrySet()) {
             DatabaseMapping target = settable(root, e.getKey(), rootLock, Action.CREATE, at);
@@ -543,7 +632,8 @@ public final class NamedWrite {
             throw new DefinitionException(where + "'" + name + "' must be a basic attribute or an owning to-one "
                     + "relationship");
         }
-        if (m.isReadOnly() || (m.getField() != null && (!m.getField().isUpdatable() && action == Action.UPDATE))) {
+        if (m.isReadOnly() || (m.getField() != null && (!m.getField().isUpdatable() && action == Action.UPDATE))
+                || (m.isDirectToFieldMapping() && !m.getField().isInsertable() && action == Action.CREATE)) {
             throw new DefinitionException(where + "'" + name + "' is read-only in the mapping");
         }
         if (action == Action.UPDATE && lock != null && lock.through() == m) {
@@ -952,6 +1042,7 @@ public final class NamedWrite {
             switch (action) {
                 case CREATE -> {
                     DynamicEntity entity = create(em, args);
+                    place(entity, args, false);
                     Map<ItemsPart, List<DynamicEntity>> created = createItems(em, entity, args);
                     holder = lockHolderOf(entity);
                     checkVersion(em, holder, args, canFind);
@@ -985,6 +1076,7 @@ public final class NamedWrite {
                     Long before = versionOf(holder);
                     Map<String, Object> old = auditValues(entity);
                     part.apply(em, entity, args, action);
+                    place(entity, args, true);
                     forceIncrement(em, holder);
                     em.flush();
                     out.put("item", json.render(entity, root, null, 0));
@@ -1004,6 +1096,11 @@ public final class NamedWrite {
                     checkCondition(em, args.get("id"));
                     Long before = versionOf(holder);
                     forceIncrement(em, holder);
+                    if (ordered != null && ordered.listOf(entity) != null) {
+                        List<Object> list = ordered.listOf(entity);
+                        list.remove(entity);
+                        ordered.renumber(list);
+                    }
                     em.remove(entity);
                     em.flush();
                     out.put("id", Mappings.keyValue(root, entity));
@@ -1034,6 +1131,43 @@ public final class NamedWrite {
                 em.getTransaction().rollback();
             }
         }
+    }
+
+    /**
+     * Puts a created row in its parent's ordered collection, at the caller's position or at the end, or moves an
+     * updated row to the caller's position; EclipseLink renumbers the rows after it when it flushes.
+     */
+    private void place(DynamicEntity entity, Map<String, Object> args, boolean move) {
+        if (ordered == null) {
+            return;
+        }
+        List<Object> list = ordered.listOf(entity);
+        String name = part.position();
+        Object raw = name == null ? null : args.get(name);
+        if (list == null) {
+            if (raw != null) {
+                throw new ToolException(Code.INVALID_PARAMETER, "'" + name + "' needs a " + ordered.describe()
+                        + " to place the row in. Nothing was changed.");
+            }
+            return;
+        }
+        if (move) {
+            if (raw == null) {
+                return;
+            }
+            list.remove(entity);
+        }
+        int at = list.size();
+        if (raw != null) {
+            at = ((Number) Mappings.convert(raw, Integer.class, name)).intValue();
+            if (at < 0 || at > list.size()) {
+                throw new ToolException(Code.INVALID_PARAMETER, "'" + name + "' is " + at + "; "
+                        + ordered.describe() + " has " + (move ? list.size() + 1 : list.size()) + " rows, so it must be "
+                        + "0 to " + list.size() + ". Nothing was changed.");
+            }
+        }
+        list.add(at, entity);
+        ordered.renumber(list);
     }
 
     /** The lock holder's version, or null when the write has no lock. */
@@ -1238,6 +1372,15 @@ public final class NamedWrite {
             }
             List<Object> collection = new ArrayList<>(rows);
             entity.set(i.name(), collection);
+            Object position = i.collection().getProperty(OrderedCollections.PROPERTY);
+            if (position != null) {
+                // An ordered collection's rows take their places in the order given
+                DatabaseMapping p = i.part().descriptor().getMappingForAttributeName(position.toString());
+                for (int n = 0; n < rows.size(); n++) {
+                    rows.get(n).set(p.getAttributeName(), Mappings.convert(n, Mappings.attributeType(p),
+                            p.getAttributeName()));
+                }
+            }
             for (Map.Entry<DatabaseMapping, List<DatabaseMapping>> s : i.sum().entrySet()) {
                 BigDecimal total = BigDecimal.ZERO;
                 for (DynamicEntity row : rows) {

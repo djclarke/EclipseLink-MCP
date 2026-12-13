@@ -185,6 +185,25 @@ class ChinookHistoryTest {
     }
 
     @Test
+    void historyKeepsEveryPositionATrackHadInItsPlaylist() {
+        withStore((tools, env) -> {
+            tools.call("add_playlist_track", Map.of("playlistId", 18, "trackId", 1, "playlistVersion", 1));
+            tools.call("add_playlist_track", Map.of("playlistId", 18, "trackId", 2, "playlistVersion", 2,
+                    "position", 0));
+            tools.call("move_playlist_track", Map.of("id", Map.of("playlistId", 18, "trackId", 1),
+                    "playlistVersion", 3, "position", 0));
+            // The renumbered tracks are ordinary updates, so each place a track held is a closed history row
+            assertEquals(List.of(List.of(597, 0, true), List.of(597, 1, true), List.of(597, 2, false)),
+                    ChinookDatabase.rows(env, "SELECT track_id, position, row_end IS NOT NULL FROM "
+                            + "audit.playlist_track_hist WHERE playlist_id = 18 AND track_id = 597 ORDER BY row_start"));
+            assertEquals(List.of(List.of(1, 0), List.of(2, 1), List.of(597, 2)), ChinookDatabase.rows(env,
+                    "SELECT track_id, position FROM audit.playlist_track_hist WHERE playlist_id = 18 "
+                            + "AND row_end IS NULL ORDER BY position"));
+            return null;
+        });
+    }
+
+    @Test
     void deletingAPlaylistClosesItsLastVersion() {
         withStore((tools, env) -> {
             Map<?, ?> created = (Map<?, ?>) tools.call("create_playlist", Map.of("name", "Road trip")).get("item");

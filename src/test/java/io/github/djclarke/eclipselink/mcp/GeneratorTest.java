@@ -164,7 +164,7 @@ class GeneratorTest {
             // A_CHILD.PARENT_ID is optional and LINK is an association table: no collections by default.
             assertFalse(orm.contains("<one-to-many"), orm);
             assertTrue(Files.readString(out.resolve("README.md")).contains("Association tables, mapped as entities "
-                    + "with a to-one relationship for each foreign key: Link (PUBLIC.LINK)"));
+                    + "with a to-one relationship for each foreign key: Link (PUBLIC.LINK, also holds NOTE)"));
             List<?> children = (List<?>) tools.call("query_entities", Map.of("entity", "AChild",
                     "filter", Map.of("path", "parent.name", "op", "eq", "value", "p1"))).get("items");
             assertEquals(2, children.size());
@@ -242,6 +242,10 @@ class GeneratorTest {
             s.execute("CREATE TABLE REL.TAG (ID INT PRIMARY KEY)");
             s.execute("CREATE TABLE REL.PRODUCT_TAG (PRODUCT_ID INT REFERENCES REL.PRODUCT, TAG_ID INT REFERENCES "
                     + "REL.TAG, PRIMARY KEY (PRODUCT_ID, TAG_ID))");
+            s.execute("CREATE TABLE REL.PROJECT (ID INT PRIMARY KEY)");
+            s.execute("CREATE TABLE REL.ASSIGNMENT (EMPLOYEE_ID INT NOT NULL REFERENCES REL.EMPLOYEE, PROJECT_ID INT "
+                    + "NOT NULL REFERENCES REL.PROJECT, ROLE VARCHAR(10) NOT NULL, PRIMARY KEY (EMPLOYEE_ID, PROJECT_ID, "
+                    + "ROLE))");
             s.execute("INSERT INTO REL.CUSTOMER VALUES (1, 'c1')");
             s.execute("INSERT INTO REL.ADDRESS VALUES (1, 'Ottawa')");
             s.execute("INSERT INTO REL.PRODUCT VALUES (1, 'p1')");
@@ -261,10 +265,13 @@ class GeneratorTest {
         // Collections only for children that belong to their parent.
         assertTrue(readme.contains("- Orders.orderLines -> OrderLine (many, owned: line items)"), readme);
         assertTrue(readme.contains("- Employee.quotas -> Quota (many, owned: part of its key)"), readme);
-        assertTrue(readme.contains("These are mapped one way only: Orders.customer, OrderLine.product, ProductTag.product, "
-                + "ProductTag.tag, Shipment.quota."), "not the self-reference Employee.reportsTo: " + readme);
+        // A qualifier in the key (ROLE) does not make ASSIGNMENT a child of each side: it is an association table.
+        assertTrue(readme.contains("These are mapped one way only: Assignment.employee, Assignment.project, "
+                + "Orders.customer, OrderLine.product, ProductTag.product, ProductTag.tag, Shipment.quota."),
+                "not the self-reference Employee.reportsTo: " + readme);
         assertTrue(readme.contains("Association tables, mapped as entities with a to-one relationship for each "
-                + "foreign key: ProductTag (REL.PRODUCT_TAG)"), readme);
+                + "foreign key: Assignment (REL.ASSIGNMENT, key qualified by ROLE), ProductTag (REL.PRODUCT_TAG, "
+                + "foreign keys only: a many-to-many link)"), readme);
 
         try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(n -> null).load(out))) {
             ToolService tools = new ToolService(model);

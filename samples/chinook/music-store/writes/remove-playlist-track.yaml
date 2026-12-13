@@ -12,6 +12,6 @@
 
 name: remove_playlist_track
 title: Remove a track from a playlist
-description: "Remove a track from a playlist, checking and incrementing the playlist's version."
+description: "Remove a track from a playlist, checking and incrementing the playlist's version. The tracks after it move up one."
 action: delete
 root: PlaylistTrack

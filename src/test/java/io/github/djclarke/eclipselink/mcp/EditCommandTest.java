@@ -256,6 +256,21 @@ class EditCommandTest {
     }
 
     @Test
+    void orderedCollectionsNameTheirRowsPosition() throws Exception {
+        // The sales schema has no position column; any integer attribute shows the edit
+        assertEquals(0, edit("ordered", "Orders", "orderLines", "quantity"), err);
+        assertTrue(out.contains("Orders.orderLines keeps its OrderLine rows in the order of OrderLine.quantity (0 is "
+                + "the first)"), out);
+        assertTrue(Files.readString(orm).contains("<property name=\"mcp.position\" value=\"quantity\"/>"));
+        assertEquals(1, edit("ordered", "Orders", "orderLines", "price"));
+        assertTrue(err.contains("OrderLine.price is not an integer attribute"), err);
+        assertEquals(1, edit("ordered", "OrderLine", "order", "quantity"));
+        assertTrue(err.contains("is not a one-to-many collection"), err);
+        assertEquals(0, edit("ordered", "Orders", "orderLines", "none"), err);
+        assertFalse(Files.readString(orm).contains("mcp.position"));
+    }
+
+    @Test
     void relationshipsCountsChildrenPerParent() {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         assertEquals(0, new RelationshipsCommand(ENV::get, new PrintStream(o, true, StandardCharsets.UTF_8), System.err)

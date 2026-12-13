@@ -177,13 +177,15 @@ public final class ModelRuntime implements AutoCloseable {
         // EclipseLink would log a stack trace to stderr. It is set to WARNING once the model is up.
         props.put(PersistenceUnitProperties.LOGGING_LEVEL, "OFF");
         props.put(PersistenceUnitProperties.LOGGING_EXCEPTIONS, "false");
-        // Entity kinds (mcp.kind) and row history (mcp.history) are not in ORM XML: their cache, read-only and
-        // history settings are applied to the descriptors before login.
+        // Entity kinds (mcp.kind), row history (mcp.history) and ordered collections (mcp.order-column) are not in
+        // ORM XML: their cache, read-only, history and order settings are applied to the descriptors before login.
         SessionCustomizer kinds = EntityKind.customizer();
         SessionCustomizer history = RowHistory.customizer();
+        SessionCustomizer ordered = OrderedCollections.customizer();
         props.put(PersistenceUnitProperties.SESSION_CUSTOMIZER, (SessionCustomizer) session -> {
             kinds.customize(session);
             history.customize(session);
+            ordered.customize(session);
         });
 
         // EclipseLink shares one deployed session between factories with the same unit name and connection

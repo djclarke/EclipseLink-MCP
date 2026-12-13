@@ -170,6 +170,7 @@
             <basic attribute-type="String" name="name"><column name="name"/></basic>
             <version attribute-type="Integer" name="version"><column name="version"/></version>
             <one-to-many attribute-type="java.util.List" mapped-by="playlist" name="tracks" target-entity="chinook.PlaylistTrack">
+                <property name="mcp.position" value="position"/>
                 <property name="mcp.description" value="The tracks on the playlist"/>
             </one-to-many>
         </attributes>
@@ -185,6 +186,9 @@
             <id attribute-type="Integer" name="trackId"><column name="track_id"/></id>
             <basic attribute-type="java.time.LocalDateTime" name="addedAt"><column name="added_at"/>
                 <property name="mcp.description" value="When the track was added (empty for the original playlists)"/>
+            </basic>
+            <basic attribute-type="Integer" name="position"><column name="position"/>
+                <property name="mcp.description" value="Where the track plays in the playlist, 0 for the first"/>
             </basic>
             <many-to-one fetch="LAZY" name="playlist" target-entity="chinook.Playlist">
                 <join-column insertable="false" name="playlist_id" referenced-column-name="playlist_id" updatable="false"/>

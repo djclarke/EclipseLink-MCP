@@ -145,7 +145,7 @@ Cases `init` handles with a default, and what you can change:
 | Case | Default | To change it |
 |---|---|---|
 | A reference to the same table (`REPORTS_TO`) | `reportsTo`, one way | `add-inverse Employee reportsTo directReports` |
-| A table whose key is two foreign keys (`PLAYLIST_TRACK`) | An entity with a relationship to each side, and no collections | `add-inverse PlaylistTrack playlist tracks` for the side agents start from. A many-to-many mapping that hides the table is not available yet |
+| A join table: its key includes two or more foreign keys (`PLAYLIST_TRACK`), perhaps with a qualifier (`ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE)`) | An entity with a relationship to each side, and no collections. The README calls it a many-to-many link when it holds only foreign keys, and otherwise names its qualifier or other values | `add-inverse PlaylistTrack playlist tracks` for the side agents start from. A many-to-many mapping that hides a link table is not available yet; a qualified one stays an entity, since agents need the qualifier |
 | A foreign key of several columns | One relationship with a join column per column, named after the target | As for any other |
 | A foreign key to a unique key other than the primary key | A plain attribute holding the value, with a warning | Filter on the value |
 | A unique foreign key | One-to-one, never a collection | `unlink` if the key is enough |
@@ -165,6 +165,23 @@ java -jar eclipselink-mcp-server.jar edit --definition defs/sales owned Order li
 `describe_entity` marks an owned collection `"owned": true`, and a delete tool's description says what it deletes
 with the row. The owned rows must be `writable` for a delete to run (see
 [Writes and optimistic locking](writes-and-locking.md)). Startup refuses a cascade on a to-one relationship.
+
+#### Order: collections whose rows have a place
+
+Some children have a place in their parent: the tracks of a playlist, the steps of a recipe. When the child table
+has an integer column for it, 0 for the first row, `ordered` names it:
+
+```sh
+java -jar eclipselink-mcp-server.jar edit --definition defs/music ordered Playlist tracks position
+java -jar eclipselink-mcp-server.jar edit --definition defs/music ordered Playlist tracks none   # no order
+```
+
+Reads then return the collection in that order, with each row's position. A write that adds a row can take a
+`position` (left out, the row goes at the end), an update write with `position` under `set` moves a row, and a
+delete closes the gap. The server renumbers the other rows in the same transaction, as ordinary updates, so locking,
+[row history](history-and-as-of.md) and change records see each row that moved. The database account needs `UPDATE` on
+the position column. `init` never guesses an order: a column called `position` or `sort_order` might mean something
+else, so you or the skill confirm it.
 
 A collection must also fit the [entity kinds](entity-kinds.md) and [tenancy](multitenancy.md): a `reference`
 entity can't hold rows that aren't `reference`, and a shared entity can't hold tenant rows. `relationships` says
@@ -188,6 +205,7 @@ report uses until you update the report, so simplify the model before writing re
 | `remove-attribute <Entity> <attr>... [--with-inverse]` | Hides attributes from agents. Keys can't be removed |
 | `add-inverse <Entity> <relationship> [<name>]` | Adds the one-to-many collection of a many-to-one on its target (`add-inverse Orders customer` gives `Customer.orders`) |
 | `owned <Entity> <collection> [none]` | Makes a collection's rows belong to the entity, so they're deleted with it (or, with `none`, not) |
+| `ordered <Entity> <collection> <position>\|none` | Keeps a collection's rows in the order of their integer `position` attribute, 0 for the first, renumbered by writes (or, with `none`, in no order) |
 | `unlink <Entity> <relationship>` | Turns a to-one relationship back into its key column (`product` becomes `productId`) |
 | `remove-entity <Entity>` | Drops an entity. References to it become key attributes |
 | `describe <Entity>[.<attr>] <text>` | Sets the description agents see. Empty text removes it |

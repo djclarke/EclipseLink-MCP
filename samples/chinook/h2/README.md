@@ -5,7 +5,7 @@ automated tests, which run the same sample on an H2 file so `mvn test` needs no 
 
 | File | What it is |
 |---|---|
-| [chinook-mcp-h2.sql](chinook-mcp-h2.sql) | The H2 twin of `db/chinook-mcp-postgresql.sql`: lock versions, generated keys, two accounts |
+| [chinook-mcp-h2.sql](chinook-mcp-h2.sql) | The H2 twin of `db/chinook-mcp-postgresql.sql`: lock versions, `added_at` and `position` on playlist entries, generated keys, two accounts ([the full list](../README.md#what-the-sample-adds-to-chinook)) |
 | [history-h2.sql](history-h2.sql) | The H2 twin of `db/history-postgresql.sql`: the audit schema, history tables and change table |
 
 ## How the tests build it
@@ -23,6 +23,7 @@ also runs it against PostgreSQL and expects the folder exactly.
 
 ## Differences from PostgreSQL
 
+- H2 has no column grants, so `mcp_store` may update every column of `playlist_track`, not only `position`.
 - H2 has no column grants and no PL/pgSQL, so with history on `mcp_store` can update whole history tables and no
   trigger stops it changing a closed version. The server warns about this at startup.
 - Everything else, including the definition, reports, queries and writes, is the same.

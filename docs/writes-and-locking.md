@@ -78,6 +78,12 @@ entity is its key generation: see [keys on create](building-a-definition.md#keys
   owned, and never its customer or products ([ownership](building-a-definition.md#ownership-what-a-delete-takes-with-it)).
   The lines must be writable too; a line locked through its order already is. If the collection isn't owned, the
   database refuses to delete an order that still has lines (`CONSTRAINT_VIOLATION`).
+- **Rows with a place keep it.** When the parent's collection is
+  [ordered](building-a-definition.md#order-collections-whose-rows-have-a-place), its rows' position attribute
+  (0 for the first) can go under `set` with no other keys: on create it says where the row goes (left out, at the
+  end), and on update it moves the row (`move_playlist_track` with `position: { required: true }`). A create or
+  delete always keeps the positions in step, and the server renumbers the other rows in the same transaction. A
+  position past the end is `INVALID_PARAMETER`, and nothing changes. Positions can't be `fixed` or copied.
 
 Preview an operation with `call`. For write tools it's a dry run that rolls back:
 

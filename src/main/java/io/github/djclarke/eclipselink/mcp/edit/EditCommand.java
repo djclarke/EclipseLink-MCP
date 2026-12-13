@@ -59,6 +59,7 @@ public final class EditCommand {
         out.println("  remove-attribute <Entity> <attribute>... [--with-inverse]");
         out.println("  add-inverse <Entity> <relationship> [<name>]   map a many-to-one's inverse collection on its target");
         out.println("  owned <Entity> <collection> [none]   its rows belong to the entity: deleted with it");
+        out.println("  ordered <Entity> <collection> <position>|none   keep the rows in the order of a position column");
         out.println("  unlink <Entity> <relationship>     to-one relationship -> foreign key attribute; drops its inverse");
         out.println("  remove-entity <Entity>             references to it become foreign key attributes");
         out.println("  describe <Entity>[.<attribute>] <text>   set mcp.description (\"\" removes it)");
@@ -148,6 +149,10 @@ public final class EditCommand {
                         arity(name, a, 2);
                         editor.owned(a.get(0), a.get(1), false);
                     }
+                }
+                case "ordered" -> {
+                    arity(name, a, 3);
+                    editor.ordered(a.get(0), a.get(1), a.get(2).equals("none") ? null : a.get(2));
                 }
                 case "unlink" -> {
                     arity(name, a, 2);
