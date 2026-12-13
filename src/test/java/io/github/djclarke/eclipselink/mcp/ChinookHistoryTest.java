@@ -210,6 +210,43 @@ class ChinookHistoryTest {
     }
 
     @Test
+    void anInvoiceIsWrittenWithItsLinesHistoryAndChangeRecordOrNotAtAll() {
+        String invoices = "SELECT COUNT(*) FROM invoice";
+        String lines = "SELECT COUNT(*) FROM invoice_line";
+        String history = "SELECT (SELECT COUNT(*) FROM audit.invoice_hist) + (SELECT COUNT(*) FROM audit.invoice_line_hist)";
+        String changes = "SELECT COUNT(*) FROM audit.mcp_change";
+        List<Map<String, Object>> sale = List.of(Map.of("track", 1, "quantity", 1), Map.of("track", 2, "quantity", 2));
+        withStore((tools, env) -> {
+            List<Long> before = Stream.of(invoices, lines, history, changes)
+                    .map(q -> ((Number) ChinookDatabase.query(env, q)).longValue()).toList();
+            // A history row the database refuses: the invoice, its lines and their other history rows are inserted
+            // first, in the same transaction, so all of them roll back.
+            ChinookDatabase.execute(env, "ALTER TABLE audit.invoice_line_hist ADD CONSTRAINT not_2 CHECK (quantity <> 2)");
+            ToolException e = assertThrows(ToolException.class, () -> tools.call("create_invoice",
+                    Map.of("customer", 2, "lines", sale)));
+            assertEquals(ToolException.Code.CONSTRAINT_VIOLATION, e.code(), e.getMessage());
+            assertEquals(before, Stream.of(invoices, lines, history, changes)
+                    .map(q -> ((Number) ChinookDatabase.query(env, q)).longValue()).toList());
+
+            // A change record the database refuses undoes the invoice, its lines and their history too.
+            ChinookDatabase.execute(env, "ALTER TABLE audit.invoice_line_hist DROP CONSTRAINT not_2");
+            ChinookDatabase.execute(env, "ALTER TABLE audit.mcp_change ADD CONSTRAINT no_sales "
+                    + "CHECK (tool <> 'create_invoice')");
+            assertThrows(ToolException.class, () -> tools.call("create_invoice", Map.of("customer", 2, "lines", sale)));
+            assertEquals(before, Stream.of(invoices, lines, history, changes)
+                    .map(q -> ((Number) ChinookDatabase.query(env, q)).longValue()).toList());
+
+            // With nothing refused, all of it is written by the one call.
+            ChinookDatabase.execute(env, "ALTER TABLE audit.mcp_change DROP CONSTRAINT no_sales");
+            tools.call("create_invoice", Map.of("customer", 2, "lines", sale));
+            assertEquals(List.of(before.get(0) + 1, before.get(1) + 2, before.get(2) + 3, before.get(3) + 1),
+                    Stream.of(invoices, lines, history, changes)
+                            .map(q -> ((Number) ChinookDatabase.query(env, q)).longValue()).toList());
+            return null;
+        });
+    }
+
+    @Test
     void aRefusedOrPreviewedWriteLeavesNoHistory() {
         String count = "SELECT COUNT(*) FROM audit.track_hist WHERE track_id = 1";
         withStore((tools, env) -> {

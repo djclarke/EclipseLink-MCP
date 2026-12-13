@@ -618,6 +618,84 @@ class WriteToolsTest {
         assertEquals(1, db("SELECT VERSION FROM ORDERS WHERE ID = 1001"));
     }
 
+    // ---- all or nothing: one call is one EclipseLink unit of work and one local transaction ----------------
+
+    /** A database rule the server does not know about, so the failure comes from the database at flush. */
+    private void refuseQuantity13() {
+        TestDatabase.execute(env, "ALTER TABLE ORDER_LINE ADD CONSTRAINT NOT_13 CHECK (QUANTITY <> 13)");
+    }
+
+    @Test
+    void createOrderWhoseSecondLineTheDatabaseRefusesCreatesNothing() {
+        refuseQuantity13();
+        // The order row and the first line are inserted before the second line fails.
+        ToolException e = fails(ToolException.Code.CONSTRAINT_VIOLATION, "create_order", "customer", 1,
+                "lines", List.of(line(1, 2), line(2, 13)));
+        assertTrue(e.getMessage().contains("check"), e.getMessage());
+        assertEquals(0L, db("SELECT COUNT(*) FROM ORDERS WHERE ID >= 2000"));
+        assertEquals(0L, db("SELECT COUNT(*) FROM ORDER_LINE WHERE ID >= 1000"));
+
+        // The same call without the refused line goes through, in one transaction.
+        Map<?, ?> order = (Map<?, ?>) call("create_order", "customer", 1, "lines", List.of(line(1, 2), line(2, 1)))
+                .get("item");
+        assertEquals(2L, db("SELECT COUNT(*) FROM ORDER_LINE WHERE ORDER_ID = " + order.get("id")));
+    }
+
+    @Test
+    void addOrderLineThatTheDatabaseRefusesLeavesTheOrderUnchanged() {
+        refuseQuantity13();
+        Object total = db("SELECT TOTAL FROM ORDERS WHERE ID = 1002");
+        // The order's version increment and recomputed total are written with the line, so they are undone with it.
+        fails(ToolException.Code.CONSTRAINT_VIOLATION, "add_order_line", "order", 1002, "orderVersion", 1,
+                "product", 1, "quantity", 13);
+        assertEquals(1, db("SELECT VERSION FROM ORDERS WHERE ID = 1002"));
+        assertEquals(total, db("SELECT TOTAL FROM ORDERS WHERE ID = 1002"));
+        assertEquals(2L, db("SELECT COUNT(*) FROM ORDER_LINE WHERE ORDER_ID = 1002"));
+    }
+
+    @Test
+    void aLineChangeThatTheDatabaseRefusesLeavesTheOrderUnchanged() {
+        refuseQuantity13();
+        Object quantity = db("SELECT QUANTITY FROM ORDER_LINE WHERE ID = 7");
+        fails(ToolException.Code.CONSTRAINT_VIOLATION, "change_line_quantity", "id", 7, "orderVersion", 1,
+                "quantity", 13);
+        assertEquals(quantity, db("SELECT QUANTITY FROM ORDER_LINE WHERE ID = 7"));
+        assertEquals(1, db("SELECT VERSION FROM ORDERS WHERE ID = 1006"), "the order's increment is undone too");
+    }
+
+    @Test
+    void aDryRunOfAnOrderWithLinesLeavesNothing() {
+        try (ModelRuntime m = ModelRuntime.start(new DefinitionLoader(env).load(TestDatabase.ORDER_DESK_DEFINITION))) {
+            Map<String, Object> out = new ToolService(m, true).call("create_order",
+                    args("customer", 1, "lines", List.of(line(1, 2), line(2, 1))));
+            assertEquals(true, out.get("dryRun"));
+            assertEquals(2, ((List<?>) out.get("lines")).size(), "the database assigned ids, then rolled back");
+        }
+        assertEquals(0L, db("SELECT COUNT(*) FROM ORDERS WHERE ID >= 2000"));
+        assertEquals(0L, db("SELECT COUNT(*) FROM ORDER_LINE WHERE ID >= 1000"));
+    }
+
+    @Test
+    void aConflictFoundWhenTheOrderIsWrittenUndoesTheWholeCall() {
+        // Another writer changes order 1002 after add_order_line has checked its version (1) but before it writes:
+        // the trigger commits that change when the call reads the order's lines to recompute its total.
+        TestDatabase.execute(env, "CREATE TRIGGER RACE BEFORE SELECT ON ORDER_LINE CALL \""
+                + ConcurrentWriter.class.getName() + "\"");
+        Object total = db("SELECT TOTAL FROM ORDERS WHERE ID = 1002");
+        ConcurrentWriter.arm(env.apply("SALES_DB_URL"),
+                "UPDATE ORDERS SET VERSION = VERSION + 1, STATUS = 'SHIPPED' WHERE ID = 1002");
+        ToolException e = fails(ToolException.Code.CONFLICT, "add_order_line", "order", 1002, "orderVersion", 1,
+                "product", 1, "quantity", 3);
+        assertTrue(ConcurrentWriter.fired(), "the other writer's change ran inside the call");
+        assertTrue(e.getMessage().contains("was changed by another writer while this call ran"), e.getMessage());
+        assertTrue(e.getMessage().contains("Nothing was changed"), e.getMessage());
+        // Only the other writer's change is there: no line, and neither this call's version increment nor total.
+        assertEquals(2L, db("SELECT COUNT(*) FROM ORDER_LINE WHERE ORDER_ID = 1002"));
+        assertEquals(2, db("SELECT VERSION FROM ORDERS WHERE ID = 1002"));
+        assertEquals("SHIPPED", db("SELECT STATUS FROM ORDERS WHERE ID = 1002"));
+        assertEquals(total, db("SELECT TOTAL FROM ORDERS WHERE ID = 1002"));
+    }
+
     // ---- inputs and database errors -----------------------------------------------------------------------
 
     @Test

@@ -266,6 +266,25 @@ class AuditTest {
     }
 
     @Test
+    void aChangeRecordThatCannotBeWrittenUndoesTheWholeWrite() {
+        // The order and its lines are flushed, then the change record insert fails: all of it rolls back together.
+        TestDatabase.execute(env, "ALTER TABLE AUDIT_CHANGE ADD CONSTRAINT NO_ORDERS CHECK (tool <> 'create_order')");
+        ToolException e = assertThrows(ToolException.class, () -> tools.call("create_order", args("customer", 1,
+                "lines", List.of(Map.of("product", 1, "quantity", 2), Map.of("product", 2, "quantity", 1)))));
+        assertEquals(ToolException.Code.CONSTRAINT_VIOLATION, e.code(), e.getMessage());
+        assertEquals(0L, ((Number) db("SELECT COUNT(*) FROM ORDERS WHERE ID >= 2000")).longValue());
+        assertEquals(0L, ((Number) db("SELECT COUNT(*) FROM ORDER_LINE WHERE ID >= 1000")).longValue());
+        assertEquals(0L, ((Number) db("SELECT COUNT(*) FROM AUDIT_CHANGE")).longValue());
+
+        // And the other way round: a write the database refuses leaves no change record.
+        TestDatabase.execute(env, "ALTER TABLE ORDER_LINE ADD CONSTRAINT NOT_13 CHECK (QUANTITY <> 13)");
+        assertThrows(ToolException.class, () -> tools.call("add_order_line", args("order", 1002, "orderVersion", 1,
+                "product", 1, "quantity", 13)));
+        assertEquals(1, db("SELECT VERSION FROM ORDERS WHERE ID = 1002"));
+        assertEquals(0L, ((Number) db("SELECT COUNT(*) FROM AUDIT_CHANGE")).longValue());
+    }
+
+    @Test
     void aMissingChangeTableStopsStartupWithTheDdl() {
         TestDatabase.execute(env, "DROP TABLE AUDIT_CHANGE");
         DefinitionException e = assertThrows(DefinitionException.class, () -> new ToolService(model));

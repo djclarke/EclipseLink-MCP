@@ -179,6 +179,51 @@ class AdventureWorksSampleTest {
             }
         }
 
+        @Test
+        void anOrderIsPlacedWithAllItsLinesOrNotAtAll() throws java.sql.SQLException {
+            try (ModelRuntime model = start()) {
+                ToolService tools = new ToolService(model);
+                List<?> addresses = (List<?>) tools.call("query_customer_addresses",
+                        Map.of("businessEntityId", 304)).get("items");
+                Object address = ((Map<?, ?>) addresses.get(0)).get("addressId");
+                Map<String, Object> order = new java.util.LinkedHashMap<>(Map.of("customer", 29490,
+                        "billToAddress", address, "shipToAddress", address, "shipMethod", 5,
+                        "dueDate", java.time.LocalDate.now().plusDays(12) + "T00:00:00"));
+                String counts = "SELECT CONCAT_WS('|', (SELECT COUNT(*) FROM sales.salesorderheader), "
+                        + "(SELECT COUNT(*) FROM sales.salesorderdetail), (SELECT COUNT(*) FROM audit.mcp_change))";
+                String before = value(counts);
+
+                // The database's own CK_SalesOrderDetail_OrderQty refuses the second line, after the header and the
+                // first line were inserted: no header, no lines and no change record are left.
+                order.put("lines", List.of(Map.of("product", 707, "orderQty", 3), Map.of("product", 711, "orderQty", 0)));
+                ToolException e = assertThrows(ToolException.class, () -> tools.call("create_sales_order", order));
+                assertEquals(ToolException.Code.CONSTRAINT_VIOLATION, e.code(), e.getMessage());
+                assertEquals(before, value(counts));
+
+                // A line added to an open order that the database refuses leaves the order's revision and totals.
+                order.put("lines", List.of(Map.of("product", 707, "orderQty", 3)));
+                Object id = ((Map<?, ?>) tools.call("create_sales_order", order).get("item")).get("salesOrderId");
+                String header = "SELECT CONCAT_WS('|', revisionnumber, subtotal, totaldue, "
+                        + "(SELECT COUNT(*) FROM sales.salesorderdetail d WHERE d.salesorderid = h.salesorderid), "
+                        + "(SELECT COUNT(*) FROM audit.mcp_change)) FROM sales.salesorderheader h WHERE salesorderid = "
+                        + id;
+                String placed = value(header);
+                ToolException line = assertThrows(ToolException.class, () -> tools.call("add_order_line",
+                        Map.of("salesOrder", id, "salesOrderVersion", 1, "product", 708, "orderQty", 0)));
+                assertEquals(ToolException.Code.CONSTRAINT_VIOLATION, line.code(), line.getMessage());
+                assertEquals(placed, value(header));
+            }
+        }
+
+        /** One value from SQL run as the sample's account. */
+        private String value(String sql) throws java.sql.SQLException {
+            try (var c = java.sql.DriverManager.getConnection(System.getenv("AW_DB_URL"), "mcp_adventureworks",
+                    "adventureworks");
+                 var rs = c.createStatement().executeQuery(sql)) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        }
+
         /** Change records matching a condition, as tool|action|before|after|attributes|values, oldest first. */
         private List<String> changeRecords(String where) throws java.sql.SQLException {
             try (var c = java.sql.DriverManager.getConnection(System.getenv("AW_DB_URL"), "mcp_adventureworks",
