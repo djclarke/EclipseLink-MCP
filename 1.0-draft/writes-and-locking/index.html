@@ -695,6 +695,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How a write runs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#every-call-is-all-or-nothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every call is all or nothing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1052,6 +1069,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="How a write runs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#every-call-is-all-or-nothing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every call is all or nothing
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1273,6 +1307,22 @@ matters, add a version column.</p>
 <span class="w">  </span><span class="nt">"item"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="nt">"quantity"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"price"</span><span class="p">:</span><span class="w"> </span><span class="s2">"25.00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"order"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1002</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nt">"product"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"locked"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"entity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Order"</span><span class="p">,</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1002</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
+<h3 id="every-call-is-all-or-nothing">Every call is all or nothing<a class="headerlink" href="#every-call-is-all-or-nothing" title="Permanent link">&para;</a></h3>
+<p>One write call is one EclipseLink unit of work and one local database transaction, on one connection. Everything
+the call changes is in it:</p>
+<ul>
+<li>the root row and any <code>items</code> children (<code>create_order</code> writes the order and all of its lines),</li>
+<li>the parent's version increment and <code>recompute</code> totals, for a child locked through its parent (<code>add_order_line</code>),</li>
+<li><a href="../history-and-as-of/">row history</a> rows and the <a href="../audit/#change-records">change record</a>, when they are on.</li>
+</ul>
+<p>The rows are flushed so the database checks every constraint and version, the change record is inserted on the same
+connection, and only then is the transaction committed. If anything fails on the way (a line the database refuses,
+another writer's change caught when the parent is written, a history or change record insert), the whole
+transaction rolls back and the call reports the error: no order without its lines, no line without its order's
+version increment, no change without its history. There are no distributed (XA) transactions, so history and change
+records must be in the same database as the data.</p>
+<p>The <a href="../audit/#audit-lines">audit line</a> is the exception: it records every call, refused ones included, so it is
+written to stderr after the transaction ends, outside it.</p>
 <h2 id="when-a-write-conflicts">When a write conflicts<a class="headerlink" href="#when-a-write-conflicts" title="Permanent link">&para;</a></h2>
 <p>A <code>CONFLICT</code> means someone else changed the row since the agent read it. <strong>Nothing was changed, and the agent must
 not retry blindly.</strong> The error tells it what to do, in words and with the exact call to make:</p>
