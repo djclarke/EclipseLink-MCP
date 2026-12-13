@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
 
@@ -154,7 +155,7 @@ public final class SchemaReader {
             List<SchemaModel.ForeignKey> inside = fks.stream()
                     .filter(fk -> selected.containsKey(new Key(fk.targetSchema(), fk.targetTable()))).toList();
             tables.add(new SchemaModel.Table(f.catalog(), f.schema(), f.name(), f.type(), blankToNull(f.remarks()),
-                    columns(f), primaryKey(f), inside));
+                    columns(f), primaryKey(f), inside, uniqueKeys(f)));
         }
         return new SchemaModel(List.copyOf(tables), sequences(), List.copyOf(warnings));
     }
@@ -283,6 +284,42 @@ public final class SchemaReader {
         warnings.add(f.key() + " (" + f.type() + ") has no primary key; skipped. Give one under 'keys' in the "
                 + "selection to include it.");
         return List.of();
+    }
+
+    /**
+     * Column sets of the unique indexes, which include unique constraints (and may include the primary key's). A
+     * partial index (a PostgreSQL {@code WHERE} clause) does not make its columns unique, so it is left out.
+     * A driver that cannot report indexes, as for some views, gives none.
+     */
+    private List<List<String>> uniqueKeys(Found f) {
+        Map<String, TreeMap<Short, String>> byIndex = new LinkedHashMap<>();
+        Set<String> partial = new java.util.HashSet<>();
+        try (ResultSet rs = meta.getIndexInfo(f.catalog(), f.schema(), f.name(), true, true)) {
+            while (rs.next()) {
+                String index = rs.getString("INDEX_NAME");
+                String column = rs.getString("COLUMN_NAME");
+                if (index == null || column == null || rs.getBoolean("NON_UNIQUE")) {
+                    continue; // table statistics, or an expression index
+                }
+                if (filterCondition(rs) != null) {
+                    partial.add(index);
+                }
+                byIndex.computeIfAbsent(index, k -> new TreeMap<>()).put(rs.getShort("ORDINAL_POSITION"), column);
+            }
+        } catch (SQLException e) {
+            return List.of();
+        }
+        partial.forEach(byIndex::remove);
+        return byIndex.values().stream().map(m -> List.copyOf(m.values())).distinct().toList();
+    }
+
+    private static String filterCondition(ResultSet rs) {
+        try {
+            String c = rs.getString("FILTER_CONDITION");
+            return c == null || c.isBlank() ? null : c;
+        } catch (SQLException e) {
+            return null;
+        }
     }
 
     private List<SchemaModel.ForeignKey> importedKeys(Found f) throws SQLException {

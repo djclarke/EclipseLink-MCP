@@ -50,10 +50,9 @@ call query_entities '{"entity":"Invoice","pageSize":1}'
 
 step "2. Simplify the model"
 edit rename-attribute Invoice invoiceLines lines
-edit rename-attribute Employee employees directReports
-edit remove-attribute Genre tracks
-edit remove-attribute MediaType tracks
-edit remove-attribute Track invoiceLines
+run relationships --definition "$OUT" Customer Employee
+edit add-inverse Customer supportRep
+edit add-inverse Employee reportsTo directReports
 edit remove-attribute Customer fax
 edit remove-attribute Employee fax birthDate
 edit describe Customer "A store customer, looked after by one support agent"

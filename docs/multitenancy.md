@@ -146,7 +146,7 @@ The server checks these when it starts, and `edit` checks them before it saves a
 
 | Rule | Why | The message, and the fix |
 |---|---|---|
-| A shared entity may not refer to a tenant entity | A shared row would lead an agent to other tenants' rows | `Customer is shared by every tenant, but Customer.orders leads to Order, whose rows belong to one tenant`. Remove the relationship (usually a reverse list), unlink it, or make the entity multitenant too |
+| A shared entity may not refer to a tenant entity | A shared row would lead an agent to other tenants' rows | `Customer is shared by every tenant, but Customer.orders leads to Order, whose rows belong to one tenant`. Remove the relationship (usually a collection added with `add-inverse`), unlink it, or make the entity multitenant too |
 | In a multitenant model, shared entities are read-only | One tenant's agent would change rows every tenant sees | `Product is shared by every tenant, so it cannot be writable`. Make it `reference` or `external` ([entity kinds](entity-kinds.md)) |
 | A tenant entity is never `reference` | The cache is shared by every caller | `Order is multitenant, so it cannot be a reference entity`. Make it `external` or `writable` |
 | An entity locked through another has the same multitenancy | Its rows change with its lock holder's | `OrderLine is locked through Order, so it must have the same multitenancy` |

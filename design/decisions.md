@@ -72,6 +72,18 @@ JSON overrides only. No separate YAML/JSON model config. The design-time skill c
 Why: the design-time session works with EclipseLink's own formats, so what the skill saves is exactly what the runtime
 loads, with nothing to translate.
 
+### S16. Relationship mapping defaults and ownership
+
+*Decided 2026-12-12 (Doug).* Schema mapping stays simple: the best possible defaults, with explicit options for the
+corner cases. Every foreign key is mapped on its owning side, as one-to-one when its columns are unique and
+many-to-one otherwise. The inverse one-to-many is mapped only when its size stays reasonable and it has business
+value, such as an order's lines, which are shown with the order; bidirectional mappings are not the default. Rows that
+depend on their parent are owned: deleting an order deletes its lines, and never its customer or products. Cascades
+follow owned collections only, never a to-one. Details: [server-definition 2.11](server-definition.md#211-relationships-and-ownership).
+
+Why: collections enlarge results and loads, and make the entity kind and tenancy rules harder to meet; agents can
+always reach children with a filtered query. A delete that followed a to-one would remove rows that other rows share.
+
 ## Security and data access
 
 ### Q11. Caching

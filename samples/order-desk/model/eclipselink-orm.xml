@@ -80,7 +80,10 @@
             <many-to-one name="customer" target-entity="sales.Customer" fetch="LAZY">
                 <join-column name="CUSTOMER_ID"/>
             </many-to-one>
-            <one-to-many name="lines" target-entity="sales.OrderLine" mapped-by="order" attribute-type="java.util.List"/>
+            <!-- An order owns its lines: deleting an order deletes them, never its customer or the products. -->
+            <one-to-many name="lines" target-entity="sales.OrderLine" mapped-by="order" attribute-type="java.util.List">
+                <private-owned/>
+            </one-to-many>
         </attributes>
     </entity>
 

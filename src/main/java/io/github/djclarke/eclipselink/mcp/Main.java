@@ -25,6 +25,7 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
 import io.github.djclarke.eclipselink.mcp.edit.EditCommand;
+import io.github.djclarke.eclipselink.mcp.edit.RelationshipsCommand;
 import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
 import io.github.djclarke.eclipselink.mcp.http.McpHttpServer;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
@@ -60,16 +61,17 @@ public final class Main {
         // started without LANG) the JVM would print every non-ASCII character as '?'. The stdio transport
         // writes UTF-8 bytes itself, so only the command line output needs this.
         System.setErr(utf8(FileDescriptor.err));
-        if ((args.length > 0 && List.of("init", "edit", "call", "package").contains(args[0]))
+        if ((args.length > 0 && List.of("init", "edit", "relationships", "call", "package").contains(args[0]))
                 || List.of(args).contains("--validate")) {
             System.setOut(utf8(FileDescriptor.out));
         }
-        if (args.length > 0 && List.of("init", "edit", "call", "package").contains(args[0])) {
+        if (args.length > 0 && List.of("init", "edit", "relationships", "call", "package").contains(args[0])) {
             String[] rest = java.util.Arrays.copyOfRange(args, 1, args.length);
             configureLogging("warn");
             int code = switch (args[0]) {
                 case "init" -> new InitCommand(System::getenv, System.out).run(rest);
                 case "edit" -> new EditCommand(System::getenv, System.out, System.err).run(rest);
+                case "relationships" -> new RelationshipsCommand(System::getenv, System.out, System.err).run(rest);
                 case "package" -> new PackageCommand(System::getenv, System.out, System.err).run(rest);
                 default -> new CallCommand(System::getenv, System.out, System.err).run(rest);
             };
@@ -326,7 +328,7 @@ public final class Main {
         out.println("  A bundled JAR (package --as jar) carries its definition: run it without --definition.");
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool),");
         out.println("package (JAR, desktop bundle or container image to hand to others):");
-        out.println("  ... init --help | edit --help | call --definition <dir> <tool> '<json>' | package --help");
+        out.println("  ... init --help | edit --help | relationships --help | call --definition <dir> <tool> '<json>' | package --help");
     }
 
     /** Where metrics go, for startup output (docs 5.5.1). */

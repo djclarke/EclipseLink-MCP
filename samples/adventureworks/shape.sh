@@ -46,18 +46,18 @@ done
 # Card details and keys of tables outside the model; a geography value as raw bytes.
 edit remove-attribute Salesorderheader creditcardid creditcardapprovalcode currencyrateid
 edit remove-attribute Address spatiallocation
-# Reverse lists that are large or that nobody navigates (an address's orders, a product's every sale).
-edit remove-attribute Address salesorderheadersByBilltoaddress salesorderheadersByShiptoaddress businessentityaddress
-edit remove-attribute Shipmethod salesorderheaders
-edit remove-attribute Specialoffer salesorderdetails
-edit remove-attribute Product salesorderdetails
-# A subcategory's products: subcategories are cached reference data (section 4), products are not.
-edit remove-attribute Productsubcategory products
-edit remove-attribute Salesterritory salesorderheaders customers stateprovinces
-edit remove-attribute Salesperson salesorderheaders
-edit remove-attribute Person customers
-edit remove-attribute Stateprovince address
-edit remove-attribute Addresstype businessentityaddress
+# ---- 1b. Collections agents use with their parent ----------------------------------------------------------
+# init maps every foreign key on its owning side (a person and a store share their business entity's key, so
+# those are one-to-one) and a collection only where the rows belong to the parent: an order's lines, a sales
+# person's quotas, a product's list prices, a person's email addresses. Add the small ones agents need;
+# `relationships` shows how many rows each parent has. An address's orders, a product's every sale and a
+# subcategory's products (subcategories are cached reference data, section 4, and products are not) stay out.
+edit add-inverse Salesorderheader customer             # a customer's orders
+edit add-inverse Customer store                        # a store's customer accounts
+edit add-inverse Store salesperson                     # the stores a sales person looks after
+edit add-inverse Salesperson territory                 # a territory's sales people
+edit add-inverse Productsubcategory productcategory    # a category's subcategories
+edit add-inverse Businessentityaddress businessentity  # a business entity's addresses
 
 # ---- 2. AdventureWorks' own names (PostgreSQL folds unquoted names to lower case) ---------------------------
 while read -r from to; do
@@ -173,9 +173,9 @@ Person middlename middleName
 Person lastname lastName
 Person emailpromotion emailPromotion
 Person businessentity businessEntity
-Person emailaddress emailAddresses
+Person emailaddresses emailAddresses
 BusinessEntity businessentityid businessEntityId
-BusinessEntity businessentityaddress addresses
+BusinessEntity businessentityaddresses addresses
 BusinessEntityAddress businessentityid businessEntityId
 BusinessEntityAddress addressid addressId
 BusinessEntityAddress addresstypeid addressTypeId

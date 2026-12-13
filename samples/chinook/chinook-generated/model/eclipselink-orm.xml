@@ -16,7 +16,6 @@
             <many-to-one name="artist" target-entity="chinook.Artist" fetch="LAZY">
                 <join-column name="artist_id" referenced-column-name="artist_id"/>
             </many-to-one>
-            <one-to-many name="tracks" target-entity="chinook.Track" mapped-by="album" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -26,7 +25,6 @@
             <id name="artistId" attribute-type="Integer"><column name="artist_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>
             <version name="version" attribute-type="Integer"><column name="version"/></version>
-            <one-to-many name="albums" target-entity="chinook.Album" mapped-by="artist" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -49,7 +47,6 @@
             <many-to-one name="supportRep" target-entity="chinook.Employee" fetch="LAZY">
                 <join-column name="support_rep_id" referenced-column-name="employee_id"/>
             </many-to-one>
-            <one-to-many name="invoices" target-entity="chinook.Invoice" mapped-by="customer" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -73,8 +70,6 @@
             <many-to-one name="reportsTo" target-entity="chinook.Employee" fetch="LAZY">
                 <join-column name="reports_to" referenced-column-name="employee_id"/>
             </many-to-one>
-            <one-to-many name="customers" target-entity="chinook.Customer" mapped-by="supportRep" attribute-type="java.util.List"/>
-            <one-to-many name="employees" target-entity="chinook.Employee" mapped-by="reportsTo" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -83,7 +78,6 @@
         <attributes>
             <id name="genreId" attribute-type="Integer"><column name="genre_id"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>
-            <one-to-many name="tracks" target-entity="chinook.Track" mapped-by="genre" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -101,7 +95,7 @@
             <many-to-one name="customer" target-entity="chinook.Customer" fetch="LAZY">
                 <join-column name="customer_id" referenced-column-name="customer_id"/>
             </many-to-one>
-            <one-to-many name="invoiceLines" target-entity="chinook.InvoiceLine" mapped-by="invoice" attribute-type="java.util.List"/>
+            <one-to-many name="invoiceLines" target-entity="chinook.InvoiceLine" mapped-by="invoice" attribute-type="java.util.List"><private-owned/></one-to-many>
         </attributes>
     </entity>
 
@@ -125,7 +119,6 @@
         <attributes>
             <id name="mediaTypeId" attribute-type="Integer"><column name="media_type_id"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>
-            <one-to-many name="tracks" target-entity="chinook.Track" mapped-by="mediaType" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -135,7 +128,6 @@
             <id name="playlistId" attribute-type="Integer"><column name="playlist_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>
             <version name="version" attribute-type="Integer"><column name="version"/></version>
-            <one-to-many name="playlistTracks" target-entity="chinook.PlaylistTrack" mapped-by="playlist" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 
@@ -173,8 +165,6 @@
             <many-to-one name="mediaType" target-entity="chinook.MediaType" fetch="LAZY">
                 <join-column name="media_type_id" referenced-column-name="media_type_id"/>
             </many-to-one>
-            <one-to-many name="invoiceLines" target-entity="chinook.InvoiceLine" mapped-by="track" attribute-type="java.util.List"/>
-            <one-to-many name="playlistTracks" target-entity="chinook.PlaylistTrack" mapped-by="track" attribute-type="java.util.List"/>
         </attributes>
     </entity>
 </entity-mappings>

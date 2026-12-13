@@ -208,6 +208,51 @@ class WriteToolsTest {
     }
 
     @Test
+    void deletingAnOrderDeletesItsLinesButNotItsCustomerOrProducts() throws IOException {
+        // Doug's rule: an order owns its lines (private-owned), and refers to its customer and products.
+        TestDatabase.execute(env, "GRANT DELETE ON ORDERS TO MCP_ORDER_DESK");
+        Path dir = copyOrderDesk();
+        Files.writeString(dir.resolve("writes/delete-order.yaml"), """
+                name: delete_order
+                action: delete
+                root: Order
+                condition: { path: status, op: eq, value: CANCELLED }
+                """);
+        try (ModelRuntime m = withWritable(dir, Map.of("Order", List.of("delete")))) {
+            ToolService t = new ToolService(m);
+            assertTrue(t.tools().stream().filter(x -> x.name().equals("delete_order")).findFirst().orElseThrow()
+                    .description().contains("Deletes one Order, with its lines, which belong to it."));
+            assertEquals(List.of(Map.of("name", "lines", "target", "OrderLine", "cardinality", "many", "owned", true,
+                    "defaultOutput", "omitted unless selected")),
+                    ((List<?>) t.describe(m.entity("Order")).get("relationships")).stream().map(Map.class::cast)
+                            .filter(r -> r.get("name").equals("lines")).map(r -> {
+                                Map<Object, Object> c = new LinkedHashMap<>(r);
+                                c.remove("description");
+                                return c;
+                            }).toList());
+            assertEquals(true, t.call("delete_order", args("id", 1004, "version", 1)).get("deleted"));
+            assertEquals(0L, ((Number) db("SELECT COUNT(*) FROM ORDER_LINE WHERE ORDER_ID = 1004")).longValue());
+            assertEquals(1L, ((Number) db("SELECT COUNT(*) FROM CUSTOMER WHERE ID = 3")).longValue());
+            assertEquals(1L, ((Number) db("SELECT COUNT(*) FROM PRODUCT WHERE ID = 2")).longValue());
+            assertEquals(9L - 1, ((Number) db("SELECT COUNT(*) FROM ORDER_LINE")).longValue());
+        }
+
+        // A to-one relationship is never owned: a cascade along it is refused at startup.
+        Path orm = dir.resolve("model/eclipselink-orm.xml");
+        String xml = Files.readString(orm);
+        int line = xml.indexOf("<entity class=\"OrderLine\"");
+        int product = xml.indexOf("<join-column name=\"PRODUCT_ID\"/>", line);
+        Files.writeString(orm, xml.substring(0, product) + "<join-column name=\"PRODUCT_ID\"/><cascade><cascade-remove/>"
+                + "</cascade>" + xml.substring(product + "<join-column name=\"PRODUCT_ID\"/>".length()));
+        DefinitionException e = assertThrows(DefinitionException.class, () -> {
+            try (ModelRuntime m = withWritable(dir, Map.of("Order", List.of("delete")))) {
+                new ToolService(m);
+            }
+        });
+        assertTrue(e.getMessage().contains("OrderLine.product refers to Product but does not own it"), e.getMessage());
+    }
+
+    @Test
     void writeToolsAreAnnotatedForClients() {
         Map<String, ToolService.Kind> kinds = new LinkedHashMap<>();
         try (ModelRuntime demo = ModelRuntime.start(new DefinitionLoader(env).load(TestDatabase.ORDER_DESK_DEFINITION))) {

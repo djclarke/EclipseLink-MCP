@@ -38,6 +38,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionLoader;
+import io.github.djclarke.eclipselink.mcp.generate.DefinitionGenerator;
 import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
 import io.github.djclarke.eclipselink.mcp.generate.SchemaModel;
 import io.github.djclarke.eclipselink.mcp.generate.SchemaReader;
@@ -160,9 +161,13 @@ class GeneratorTest {
                     "id", Map.of("aId", 2, "bId", 100), "depth", 1)).get("item");
             assertEquals("two", link.get("note"));
             assertEquals("p2", ((Map<?, ?>) link.get("a")).get("name"));
-            List<?> parents = (List<?>) tools.call("query_entities", Map.of("entity", "AParent",
-                    "select", List.of("name", "aChilds.v"))).get("items");
-            assertEquals(2, ((List<?>) ((Map<?, ?>) parents.get(0)).get("aChilds")).size());
+            // A_CHILD.PARENT_ID is optional and LINK is an association table: no collections by default.
+            assertFalse(orm.contains("<one-to-many"), orm);
+            assertTrue(Files.readString(out.resolve("README.md")).contains("Association tables, mapped as entities "
+                    + "with a to-one relationship for each foreign key: Link (PUBLIC.LINK)"));
+            List<?> children = (List<?>) tools.call("query_entities", Map.of("entity", "AChild",
+                    "filter", Map.of("path", "parent.name", "op", "eq", "value", "p1"))).get("items");
+            assertEquals(2, children.size());
             List<?> summary = (List<?>) tools.call("query_entities", Map.of("entity", "VSummary",
                     "filter", Map.of("path", "id", "op", "eq", "value", 1))).get("items");
             assertEquals(2L, ((Number) ((Map<?, ?>) summary.get(0)).get("children")).longValue());
@@ -217,6 +222,82 @@ class GeneratorTest {
     // ---- round trip over the sample database ----------------------------------------------------------------
 
     @Test
+    void foreignKeysAreMappedOnTheirOwningSideWithFewCollections() throws Exception {
+        try (Statement s = mem.createStatement()) {
+            s.execute("CREATE SCHEMA REL");
+            s.execute("CREATE TABLE REL.CUSTOMER (ID INT PRIMARY KEY, NAME VARCHAR(20))");
+            s.execute("CREATE TABLE REL.ADDRESS (ID INT PRIMARY KEY, CITY VARCHAR(20))");
+            s.execute("CREATE TABLE REL.PRODUCT (ID INT PRIMARY KEY, NAME VARCHAR(20))");
+            s.execute("CREATE TABLE REL.ORDERS (ID INT PRIMARY KEY, CUSTOMER_ID INT NOT NULL REFERENCES REL.CUSTOMER, "
+                    + "SHIP_ADDRESS_ID INT UNIQUE REFERENCES REL.ADDRESS)");
+            s.execute("CREATE TABLE REL.ORDER_LINE (ID INT PRIMARY KEY, ORDER_ID INT NOT NULL REFERENCES REL.ORDERS, "
+                    + "PRODUCT_ID INT NOT NULL REFERENCES REL.PRODUCT, QTY INT)");
+            s.execute("CREATE TABLE REL.EMPLOYEE (ID INT PRIMARY KEY, REPORTS_TO INT REFERENCES REL.EMPLOYEE)");
+            s.execute("CREATE TABLE REL.EMPLOYEE_PHOTO (EMPLOYEE_ID INT PRIMARY KEY REFERENCES REL.EMPLOYEE, "
+                    + "URL VARCHAR(40))");
+            s.execute("CREATE TABLE REL.QUOTA (EMPLOYEE_ID INT NOT NULL REFERENCES REL.EMPLOYEE, Q_DATE DATE NOT NULL, "
+                    + "AMOUNT INT, PRIMARY KEY (EMPLOYEE_ID, Q_DATE))");
+            s.execute("CREATE TABLE REL.SHIPMENT (ID INT PRIMARY KEY, Q_EMP INT NOT NULL, Q_DATE DATE NOT NULL, "
+                    + "FOREIGN KEY (Q_EMP, Q_DATE) REFERENCES REL.QUOTA (EMPLOYEE_ID, Q_DATE))");
+            s.execute("CREATE TABLE REL.TAG (ID INT PRIMARY KEY)");
+            s.execute("CREATE TABLE REL.PRODUCT_TAG (PRODUCT_ID INT REFERENCES REL.PRODUCT, TAG_ID INT REFERENCES "
+                    + "REL.TAG, PRIMARY KEY (PRODUCT_ID, TAG_ID))");
+            s.execute("INSERT INTO REL.CUSTOMER VALUES (1, 'c1')");
+            s.execute("INSERT INTO REL.ADDRESS VALUES (1, 'Ottawa')");
+            s.execute("INSERT INTO REL.PRODUCT VALUES (1, 'p1')");
+            s.execute("INSERT INTO REL.ORDERS VALUES (1, 1, 1)");
+            s.execute("INSERT INTO REL.ORDER_LINE VALUES (1, 1, 1, 2), (2, 1, 1, 3)");
+            s.execute("INSERT INTO REL.EMPLOYEE VALUES (1, NULL), (2, 1)");
+            s.execute("INSERT INTO REL.EMPLOYEE_PHOTO VALUES (2, 'x.png')");
+        }
+        Path out = dir.resolve("rel");
+        assertEquals(0, init("--url", MEM, "--user", "sa", "--out", out.toString(), "--schema", "REL",
+                "--include", "*"));
+        String readme = Files.readString(out.resolve("README.md"));
+        // Owning side: one-to-one when the foreign key is unique (its own UNIQUE, or the whole primary key).
+        assertTrue(readme.contains("- Orders.shipAddress -> Address (one-to-one)"), readme);
+        assertTrue(readme.contains("- EmployeePhoto.employee -> Employee (one-to-one)"), readme);
+        assertTrue(readme.contains("- Shipment.quota -> Quota\n"), "a composite foreign key: " + readme);
+        // Collections only for children that belong to their parent.
+        assertTrue(readme.contains("- Orders.orderLines -> OrderLine (many, owned: line items)"), readme);
+        assertTrue(readme.contains("- Employee.quotas -> Quota (many, owned: part of its key)"), readme);
+        assertTrue(readme.contains("These are mapped one way only: Orders.customer, OrderLine.product, ProductTag.product, "
+                + "ProductTag.tag, Shipment.quota."), "not the self-reference Employee.reportsTo: " + readme);
+        assertTrue(readme.contains("Association tables, mapped as entities with a to-one relationship for each "
+                + "foreign key: ProductTag (REL.PRODUCT_TAG)"), readme);
+
+        try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(n -> null).load(out))) {
+            ToolService tools = new ToolService(model);
+            Map<?, ?> order = (Map<?, ?>) tools.call("find_entity", Map.of("entity", "Orders", "id", 1,
+                    "select", List.of("customer.name", "shipAddress.city", "orderLines.qty"))).get("item");
+            assertEquals("Ottawa", ((Map<?, ?>) order.get("shipAddress")).get("city"));
+            assertEquals(2, ((List<?>) order.get("orderLines")).size());
+            Map<?, ?> photo = (Map<?, ?>) tools.call("find_entity", Map.of("entity", "EmployeePhoto", "id", 2,
+                    "select", List.of("url", "employee.reportsTo"))).get("item");
+            Map<?, ?> employee = (Map<?, ?>) photo.get("employee");
+            assertEquals(2, employee.get("id"));
+            assertEquals(1, ((Map<?, ?>) employee.get("reportsTo")).get("id"));
+            assertEquals(List.of(), ((List<?>) tools.call("list_entities", Map.of()).get("entities")).stream()
+                    .map(Map.class::cast).filter(e -> e.get("name").equals("Product"))
+                    .map(e -> e.get("relationships")).findFirst().orElseThrow());
+        }
+    }
+
+    @Test
+    void partNamesFollowTheirParent() {
+        assertTrue(DefinitionGenerator.isPartName("ORDER_LINE", "ORDERS"));
+        assertTrue(DefinitionGenerator.isPartName("invoice_line", "invoice"));
+        assertTrue(DefinitionGenerator.isPartName("salesorderdetail", "salesorderheader"));
+        assertTrue(DefinitionGenerator.isPartName("CATEGORY_ITEMS", "CATEGORIES"));
+        assertFalse(DefinitionGenerator.isPartName("ORDER_LINE", "PRODUCT"));
+        assertFalse(DefinitionGenerator.isPartName("ORDERS", "ORDERS"));
+        assertFalse(DefinitionGenerator.isPartName("ORDER_HISTORY", "ORDERS"));
+        assertEquals("Addresses", DefinitionGenerator.plural("Address"));
+        assertEquals("Orders", DefinitionGenerator.plural("Orders"));
+        assertEquals("Categories", DefinitionGenerator.plural("Category"));
+    }
+
+    @Test
     void roundTripAllTablesOfTheSampleDatabase() throws Exception {
         TestDatabase.environment(); // creates the database
         Path out = dir.resolve("gen-sales");
@@ -240,11 +321,6 @@ class GeneratorTest {
                     gen.call("query_entities", Map.of("entity", "Orders", "filter", filter)).get("items"));
             assertEquals(hand.call("find_entity", Map.of("entity", "Order", "id", 1005)).get("item"),
                     gen.call("find_entity", Map.of("entity", "Orders", "id", 1005)).get("item"));
-            assertEquals(
-                    hand.call("query_entities", Map.of("entity", "Customer", "select", List.of("name", "orders.total")))
-                            .get("items"),
-                    gen.call("query_entities", Map.of("entity", "Customer", "select", List.of("name", "orders.total")))
-                            .get("items"));
             Map<?, ?> line = (Map<?, ?>) gen.call("find_entity", Map.of("entity", "OrderLine", "id", 4,
                     "select", List.of("quantity", "order.status", "product.name"))).get("item");
             assertEquals("Support Plan", ((Map<?, ?>) line.get("product")).get("name"));

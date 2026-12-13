@@ -41,11 +41,28 @@ public record SchemaModel(List<Table> tables, List<Sequence> sequences, List<Str
     public record Sequence(String schema, String name, long increment) {
     }
 
+    /**
+     * @param uniqueKeys the column sets of the table's unique constraints and unique indexes; a foreign key over
+     *                   exactly the primary key or one of them is one-to-one
+     */
     public record Table(String catalog, String schema, String name, String type, String remarks,
-                        List<Column> columns, List<String> primaryKey, List<ForeignKey> foreignKeys) {
+                        List<Column> columns, List<String> primaryKey, List<ForeignKey> foreignKeys,
+                        List<List<String>> uniqueKeys) {
+
+        public Table(String catalog, String schema, String name, String type, String remarks,
+                     List<Column> columns, List<String> primaryKey, List<ForeignKey> foreignKeys) {
+            this(catalog, schema, name, type, remarks, columns, primaryKey, foreignKeys, List.of());
+        }
 
         public String qualifiedName() {
             return schema == null ? name : schema + "." + name;
+        }
+
+        /** True when the columns are the primary key or a unique key: at most one row has each value. */
+        public boolean isUnique(List<String> cols) {
+            java.util.Set<String> set = new java.util.HashSet<>(cols);
+            return set.equals(new java.util.HashSet<>(primaryKey))
+                    || uniqueKeys.stream().anyMatch(k -> set.equals(new java.util.HashSet<>(k)));
         }
 
         public Column column(String columnName) {

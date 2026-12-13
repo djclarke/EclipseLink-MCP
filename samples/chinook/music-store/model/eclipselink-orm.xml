@@ -129,7 +129,7 @@
             <many-to-one fetch="LAZY" name="customer" target-entity="chinook.Customer">
                 <join-column name="customer_id" referenced-column-name="customer_id"/>
             </many-to-one>
-            <one-to-many attribute-type="java.util.List" mapped-by="invoice" name="lines" target-entity="chinook.InvoiceLine"/>
+            <one-to-many attribute-type="java.util.List" mapped-by="invoice" name="lines" target-entity="chinook.InvoiceLine"><private-owned/></one-to-many>
         </attributes>
     </entity>
 

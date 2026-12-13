@@ -122,6 +122,19 @@ sequences, sequence tables and UUIDs checked against the database, and startup c
 | G4 | Startup check: a `create` write on an entity with a caller-supplied key, or a sequence whose increment does not match its allocation size, gives a clear warning or error before any call ([#82](https://github.com/djclarke/eclipselink-mcp/issues/82)) | Done | Built 2026-12-12 with G2: every entity a create write makes is checked as `edit key` checks it, so startup fails on a missing or mismatched sequence; a caller-supplied key on a column the database fills in is a warning. |
 | G5 | Sequence tables with other column names, a check that a sequence's next value is above the existing keys, and keys of the database's own UUID type | Later | Proposed (2026-12-12). The UUID type needs a decided JSON shape in the fixed type contract (4.2). |
 
+## Relationships and ownership (spec: [server-definition 2.11](server-definition.md#211-relationships-and-ownership))
+
+Doug (2026-12-12): every foreign key is mapped on its owning side; the inverse collection only when it is small and has business value (an order's lines); dependent rows are deleted with their parent, and a delete never reaches the rows a to-one refers to (a customer, a product).
+
+| # | Item | Milestone | Notes |
+|---|---|---|---|
+| R1 | `init`: one-to-one for unique foreign keys, collections only for dependent rows, owned | **Built** (2026-12-12) | `GeneratorTest`, golden samples. Chinook and AdventureWorks shape scripts rebuild the committed models on PostgreSQL. |
+| R2 | `relationships` (children per parent from the database), `edit add-inverse`, `edit owned` | **Built** (2026-12-12) | `EditCommandTest`. User guide: [building-a-definition](../docs/building-a-definition.md#relationships). |
+| R3 | Owned rows deleted with their parent by a `delete` write; startup refuses a cascade on a to-one | **Built** (2026-12-12) | `WriteToolsTest.deletingAnOrderDeletesItsLinesButNotItsCustomerOrProducts`. |
+| R4 | `many-to-many` mapping that hides an association table (`PLAYLIST_TRACK`) | On request | Today the table is an entity with a to-one to each side, which writes and `lock-through` need. |
+| R5 | Inverse of a `one-to-one` (an employee's photo), and owned one-to-one rows | On request | Needs rendering of a non-owning to-one without a foreign key in the row. |
+| R6 | A to-one to a unique key other than the primary key | On request | Stays a basic attribute today; JSON references assume the target's key. |
+
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
 
 EclipseLink supports several features that work only on Oracle Database. EclipseLink MCP can support them, but has not

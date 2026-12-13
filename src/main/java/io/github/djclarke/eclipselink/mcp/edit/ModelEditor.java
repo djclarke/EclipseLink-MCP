@@ -37,6 +37,7 @@ import org.w3c.dom.NodeList;
 import io.github.djclarke.eclipselink.mcp.audit.AttributeAudit;
 import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
 import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
+import io.github.djclarke.eclipselink.mcp.generate.DefinitionGenerator;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.Multitenancy;
 
@@ -180,6 +181,137 @@ public final class ModelEditor {
         }
         remove(a);
         changes.add("Removed relationship " + entity + "." + relationship);
+    }
+
+    /**
+     * Maps the inverse of an owning many-to-one as a one-to-many collection on its target ({@code add-inverse
+     * OrderLine order lines} gives {@code Orders.lines}). init maps a collection only where the children belong to
+     * their parent (spec 7.4); this adds one the user wants, after {@code relationships} shows it stays small.
+     * Whether the target may hold it (its kind, tenancy) is checked when the definition is validated.
+     *
+     * @param name the collection's name, or null for the source entity's plural ({@code orderLines})
+     */
+    public void addInverse(String entity, String relationship, String name) {
+        Element e = entity(entity);
+        Element a = attribute(e, relationship);
+        if (a.getLocalName().equals("one-to-one") && !a.hasAttribute("mapped-by")) {
+            throw new DefinitionException(entity + "." + relationship + " is one-to-one (its foreign key is unique), "
+                    + "so it has no collection; navigate it from " + entity);
+        }
+        if (!a.getLocalName().equals("many-to-one")) {
+            throw new DefinitionException(entity + "." + relationship + " is not an owning many-to-one relationship");
+        }
+        List<Element> existing = inversesOf(entity, relationship);
+        if (!existing.isEmpty()) {
+            throw new DefinitionException(owner(existing.get(0)) + "." + existing.get(0).getAttribute("name")
+                    + " is already the inverse of " + entity + "." + relationship);
+        }
+        Element target = entity(simple(a.getAttribute("target-entity")));
+        String targetName = simple(target.getAttribute("class"));
+        if (name == null) {
+            String plural = DefinitionGenerator.plural(entity);
+            name = Character.toLowerCase(plural.charAt(0)) + plural.substring(1);
+            if (findAttribute(target, name) != null) {
+                name = name + "By" + capitalize(relationship);
+            }
+        }
+        checkName(name);
+        if (findAttribute(target, name) != null) {
+            throw new DefinitionException(targetName + " already has an attribute " + name);
+        }
+        Element attrs = first(target, "attributes");
+        if (attrs == null) {
+            attrs = doc.createElementNS(target.getNamespaceURI(), "attributes");
+            target.appendChild(attrs);
+        }
+        Element otm = doc.createElementNS(a.getNamespaceURI(), "one-to-many");
+        otm.setAttribute("name", name);
+        otm.setAttribute("target-entity", a.getAttribute("target-entity").contains(".")
+                ? qualifiedLike(a.getAttribute("target-entity"), entity) : entity);
+        otm.setAttribute("mapped-by", relationship);
+        otm.setAttribute("attribute-type", "java.util.List");
+        insertAttribute(attrs, otm, List.of("description", "id", "embedded-id", "basic", "basic-collection",
+                "basic-map", "version", "many-to-one", "one-to-many"));
+        changes.add("Added " + targetName + "." + name + " (one-to-many, the inverse of " + entity + "."
+                + relationship + ")");
+    }
+
+    /**
+     * Makes a one-to-many collection owned, or (with {@code remove}) no longer owned: EclipseLink's
+     * {@code <private-owned/>}, so deleting the parent deletes these rows, and a row removed from the collection is
+     * deleted (spec 2.11). Only a collection of dependent rows is owned, never a to-one relationship.
+     */
+    public void owned(String entity, String collection, boolean remove) {
+        Element e = entity(entity);
+        Element a = attribute(e, collection);
+        if (!a.getLocalName().equals("one-to-many")) {
+            throw new DefinitionException(entity + "." + collection + " is not a one-to-many collection. Only "
+                    + "dependent rows are owned (an order's lines); a to-one relationship refers to a row that other "
+                    + "rows share, so a delete never cascades along it");
+        }
+        Element owned = first(a, "private-owned");
+        String target = simple(a.getAttribute("target-entity"));
+        if (remove) {
+            if (owned != null) {
+                remove(owned);
+            }
+            changes.add(entity + "." + collection + " is not owned: deleting " + entity + " leaves its " + target
+                    + " rows, and the database refuses it while they exist");
+            return;
+        }
+        if (owned == null) {
+            owned = doc.createElementNS(a.getNamespaceURI(), "private-owned");
+            Element next = null;
+            for (Node n = a.getFirstChild(); n != null; n = n.getNextSibling()) {
+                if (n instanceof Element el && List.of("join-fetch", "batch-fetch", "property", "access-methods",
+                        "noncacheable", "delete-all").contains(el.getLocalName())) {
+                    next = el;
+                    break;
+                }
+            }
+            if (next != null) {
+                insertBefore(owned, next);
+            } else {
+                a.appendChild(owned);
+            }
+        }
+        changes.add(entity + "." + collection + " is owned: deleting " + entity + " deletes its " + target
+                + " rows too");
+    }
+
+    /** Inserts an attribute after the last of the elements it may follow, indented like its siblings. */
+    private void insertAttribute(Element attrs, Element node, List<String> after) {
+        Element last = null;
+        Element firstChild = null;
+        for (Node n = attrs.getFirstChild(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element el) {
+                firstChild = firstChild == null ? el : firstChild;
+                if (after.contains(el.getLocalName())) {
+                    last = el;
+                }
+            }
+        }
+        Element next = null;
+        for (Node n = last == null ? null : last.getNextSibling(); n != null; n = n.getNextSibling()) {
+            if (n instanceof Element el) {
+                next = el;
+                break;
+            }
+        }
+        if (last == null) {
+            next = firstChild;
+        }
+        if (next != null) {
+            insertBefore(node, next);
+        } else if (last != null) {
+            // Last child: indent like the element it follows, and keep the closing tag's indentation.
+            String indent = indentOf(last);
+            Node ref = last.getNextSibling();
+            attrs.insertBefore(doc.createTextNode("\n" + indent), ref);
+            attrs.insertBefore(node, ref);
+        } else {
+            attrs.appendChild(node);
+        }
     }
 
     /** Removes an entity; to-one references to it become foreign key attributes, to-many ones are removed. */
