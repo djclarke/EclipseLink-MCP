@@ -161,7 +161,7 @@ public final class DefinitionGenerator {
                 }
             }
             if (isAssociation(p.table())) {
-                associations.add(p.entity() + " (" + p.table().qualifiedName() + ")");
+                associations.add(p.entity() + " (" + p.table().qualifiedName() + ", " + associationNote(p.table()) + ")");
             }
         }
 
@@ -316,19 +316,36 @@ public final class DefinitionGenerator {
     }
 
     /**
-     * True for a table whose primary key is made of foreign keys only (at least two), such as PLAYLIST_TRACK:
-     * it links rows of other tables, which init maps as an entity with a to-one relationship to each.
+     * True for a table whose primary key includes two or more foreign keys: it links rows of other tables, such as
+     * PLAYLIST_TRACK, or ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE) where a qualifier completes the key. init maps
+     * it as an entity with a to-one relationship to each side, and no collections by default (spec 2.11).
      */
     static boolean isAssociation(SchemaModel.Table t) {
-        Set<String> covered = new HashSet<>();
-        int fks = 0;
-        for (SchemaModel.ForeignKey fk : t.foreignKeys()) {
-            if (t.primaryKey().containsAll(fk.columns())) {
-                covered.addAll(fk.columns());
-                fks++;
-            }
+        return keyForeignKeyColumns(t).size() >= 2;
+    }
+
+    /** The foreign keys of {@code t} whose columns are all in its primary key, as their columns. */
+    private static List<List<String>> keyForeignKeyColumns(SchemaModel.Table t) {
+        return t.foreignKeys().stream().map(SchemaModel.ForeignKey::columns)
+                .filter(c -> t.primaryKey().containsAll(c)).toList();
+    }
+
+    /**
+     * How an association table reads in the README: a link made of foreign keys only (a many-to-many candidate),
+     * one whose key also has a qualifier, or one that also holds other values.
+     */
+    static String associationNote(SchemaModel.Table t) {
+        Set<String> fkColumns = new HashSet<>();
+        keyForeignKeyColumns(t).forEach(fkColumns::addAll);
+        List<String> qualifiers = t.primaryKey().stream().filter(c -> !fkColumns.contains(c)).toList();
+        Set<String> allFk = new HashSet<>();
+        t.foreignKeys().forEach(fk -> allFk.addAll(fk.columns()));
+        List<String> values = t.columns().stream().map(SchemaModel.Column::name)
+                .filter(c -> !t.primaryKey().contains(c) && !allFk.contains(c)).toList();
+        if (!qualifiers.isEmpty()) {
+            return "key qualified by " + String.join(", ", qualifiers);
         }
-        return fks >= 2 && covered.containsAll(t.primaryKey());
+        return values.isEmpty() ? "foreign keys only: a many-to-many link" : "also holds " + String.join(", ", values);
     }
 
     /** How a key is generated: the elements inside {@code <id>} after the column, and the note on why. */

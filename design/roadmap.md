@@ -131,7 +131,7 @@ Doug (2026-12-12): every foreign key is mapped on its owning side; the inverse c
 | R1 | `init`: one-to-one for unique foreign keys, collections only for dependent rows, owned | **Built** (2026-12-12) | `GeneratorTest`, golden samples. Chinook and AdventureWorks shape scripts rebuild the committed models on PostgreSQL. |
 | R2 | `relationships` (children per parent from the database), `edit add-inverse`, `edit owned` | **Built** (2026-12-12) | `EditCommandTest`. User guide: [building-a-definition](../docs/building-a-definition.md#relationships). |
 | R3 | Owned rows deleted with their parent by a `delete` write; startup refuses a cascade on a to-one | **Built** (2026-12-12) | `WriteToolsTest.deletingAnOrderDeletesItsLinesButNotItsCustomerOrProducts`. |
-| R4 | `many-to-many` mapping that hides an association table (`PLAYLIST_TRACK`) | On request | Today the table is an entity with a to-one to each side, which writes and `lock-through` need. |
+| R4 | `many-to-many` mapping that hides a link table of foreign keys only (the README marks it "a many-to-many link") | On request | Today the table is an entity with a to-one to each side, which writes and `lock-through` need. A join table with a qualifier in its key or other values stays an entity. |
 | R5 | Inverse of a `one-to-one` (an employee's photo), and owned one-to-one rows | On request | Needs rendering of a non-owning to-one without a foreign key in the row. |
 | R6 | A to-one to a unique key other than the primary key | On request | Stays a basic attribute today; JSON references assume the target's key. |
 

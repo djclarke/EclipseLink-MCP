@@ -99,7 +99,9 @@ Corner cases, with their defaults and the options for them:
 |---|---|---|
 | A unique foreign key (a store that shares its business entity's key, a `UNIQUE` column) | One-to-one on the owning side, never a collection | `unlink` it if the key is enough |
 | A reference to the same table (`REPORTS_TO`) | To-one only (`reportsTo`) | `add-inverse Employee reportsTo directReports` when a manager's team is small and useful |
-| An association table whose key is its foreign keys (`PLAYLIST_TRACK`) | An entity with a to-one to each side; no collections | `add-inverse PlaylistTrack playlist tracks` on the side agents navigate from. A many-to-many mapping that hides the table is not available |
+| A join table of foreign keys only, which together form its key (`PRODUCT_TAG`): a many-to-many link | An entity with a to-one to each side; no collections. The README says "foreign keys only: a many-to-many link" | `add-inverse ProductTag product tags` on the side agents navigate from. A many-to-many mapping that hides the table is not available yet (roadmap R4) |
+| A join table whose key also has a qualifier (`ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE)`, a position or an effective date) | The same: an association table, not a child of either side, so no collections. The README says "key qualified by ROLE" | Never a hidden many-to-many: the qualifier is data agents need. Add a collection by choice, and confirm ownership with the user |
+| A join table with other values (`PLAYLIST_TRACK.added_at`) | The same; the README says "also holds added_at" | As for a qualified join table |
 | A composite foreign key | One to-one relationship with a join column per key column, named after the target | Same as any other |
 | A foreign key to a unique key that is not the primary key | Stays a basic attribute holding the value (the README warns) | Use the value in filters and reports |
 | A nullable foreign key from a lines-like table | No collection (a child that can exist without its parent does not belong to it) | `add-inverse` if the user wants it |

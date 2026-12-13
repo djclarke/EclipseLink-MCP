@@ -145,7 +145,7 @@ Cases `init` handles with a default, and what you can change:
 | Case | Default | To change it |
 |---|---|---|
 | A reference to the same table (`REPORTS_TO`) | `reportsTo`, one way | `add-inverse Employee reportsTo directReports` |
-| A table whose key is two foreign keys (`PLAYLIST_TRACK`) | An entity with a relationship to each side, and no collections | `add-inverse PlaylistTrack playlist tracks` for the side agents start from. A many-to-many mapping that hides the table is not available yet |
+| A join table: its key includes two or more foreign keys (`PLAYLIST_TRACK`), perhaps with a qualifier (`ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE)`) | An entity with a relationship to each side, and no collections. The README calls it a many-to-many link when it holds only foreign keys, and otherwise names its qualifier or other values | `add-inverse PlaylistTrack playlist tracks` for the side agents start from. A many-to-many mapping that hides a link table is not available yet; a qualified one stays an entity, since agents need the qualifier |
 | A foreign key of several columns | One relationship with a join column per column, named after the target | As for any other |
 | A foreign key to a unique key other than the primary key | A plain attribute holding the value, with a warning | Filter on the value |
 | A unique foreign key | One-to-one, never a collection | `unlink` if the key is enough |
