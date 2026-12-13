@@ -1212,7 +1212,7 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
 <tr>
 <td>A <code>reference</code> entity may refer only to <code>reference</code> entities</td>
 <td>A cached row that points at uncached rows would serve them stale, or pull them into the shared cache</td>
-<td><code>Customer is a reference entity, so it is cached, but it refers to entities that are not: orders (Order, writable)</code>. Make the target <code>reference</code> too, remove a reverse list (<code>edit remove-attribute Customer orders</code>), or unlink a to-one (<code>edit unlink</code>)</td>
+<td><code>Customer is a reference entity, so it is cached, but it refers to entities that are not: orders (Order, writable)</code>. Make the target <code>reference</code> too, remove a collection (<code>edit remove-attribute Customer orders</code>), or unlink a to-one (<code>edit unlink</code>)</td>
 </tr>
 <tr>
 <td>Only <code>writable</code> entities may be listed in <code>tools.writes</code></td>

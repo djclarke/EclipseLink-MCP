@@ -1246,6 +1246,10 @@ entity is its key generation: see <a href="../building-a-definition/#keys-on-cre
   with <code>allowed</code> values.</li>
 <li><strong>A parent with its children in one call</strong> (<code>create_order</code> with <code>items: lines</code>), so the whole order is one
   transaction.</li>
+<li><strong>A delete takes the parent's owned rows with it.</strong> Deleting an order deletes its lines when <code>Order.lines</code> is
+  owned, and never its customer or products (<a href="../building-a-definition/#ownership-what-a-delete-takes-with-it">ownership</a>).
+  The lines must be writable too; a line locked through its order already is. If the collection isn't owned, the
+  database refuses to delete an order that still has lines (<code>CONSTRAINT_VIOLATION</code>).</li>
 </ul>
 <p>Preview an operation with <code>call</code>. For write tools it's a dry run that rolls back:</p>
 <div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>samples/order-desk<span class="w"> </span>update_order<span class="w"> </span><span class="se">\</span>

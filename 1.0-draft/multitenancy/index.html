@@ -1382,7 +1382,7 @@ to add <code>tenancy</code> first: then <code>edit</code> checks each change aga
 <tr>
 <td>A shared entity may not refer to a tenant entity</td>
 <td>A shared row would lead an agent to other tenants' rows</td>
-<td><code>Customer is shared by every tenant, but Customer.orders leads to Order, whose rows belong to one tenant</code>. Remove the relationship (usually a reverse list), unlink it, or make the entity multitenant too</td>
+<td><code>Customer is shared by every tenant, but Customer.orders leads to Order, whose rows belong to one tenant</code>. Remove the relationship (usually a collection added with <code>add-inverse</code>), unlink it, or make the entity multitenant too</td>
 </tr>
 <tr>
 <td>In a multitenant model, shared entities are read-only</td>

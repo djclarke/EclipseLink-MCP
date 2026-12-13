@@ -499,6 +499,34 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relationships
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ownership-what-a-delete-takes-with-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ownership: what a delete takes with it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1061,6 +1089,34 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#relationships" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Relationships
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Relationships">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#ownership-what-a-delete-takes-with-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ownership: what a delete takes with it
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1241,7 +1297,7 @@ generated definition keeps a copy, so you can regenerate it later.</p>
 <ul>
 <li>One entity per table. <code>ORDER_LINE</code> becomes <code>OrderLine</code>, and columns become <code>lowerCamel</code> attributes. Names are not
   singularized, so <code>ORDERS</code> becomes <code>Orders</code> until you rename it.</li>
-<li>Foreign keys between selected tables become relationships in both directions: <code>OrderLine.order</code> and <code>Order.lines</code>.
+<li>Foreign keys between selected tables become relationships, as described in <a href="#relationships">Relationships</a> below.
   A foreign key to an unselected table stays a plain attribute (<code>productId</code>).</li>
 <li>Integer columns named <code>VERSION</code>, <code>ROW_VERSION</code>, <code>OPT_LOCK</code>, <code>OPTLOCK</code>, <code>LOCK_VERSION</code> or <code>OBJ_VERSION</code> become
   optimistic lock versions.</li>
@@ -1250,6 +1306,86 @@ generated definition keeps a copy, so you can regenerate it later.</p>
 <li>Table and column comments become descriptions that agents see.</li>
 <li>Columns of types the server can't represent (<code>uuid</code>, <code>xml</code> and similar) are skipped with a warning in the README.</li>
 </ul>
+<h3 id="relationships">Relationships<a class="headerlink" href="#relationships" title="Permanent link">&para;</a></h3>
+<p>Every foreign key becomes a relationship on the table that holds it, named after its column without the <code>_ID</code>
+suffix (<code>CUSTOMER_ID</code> becomes <code>customer</code>). It is <strong>one-to-one</strong> when the foreign key's columns are unique (a <code>UNIQUE</code>
+constraint, or a table that shares its parent's key), and <strong>many-to-one</strong> otherwise.</p>
+<p>The other direction, a one-to-many collection such as an order's lines, is mapped only where it is small and worth
+showing with the parent. Collections make every result larger, so <code>init</code> adds one only where the rows belong to their
+parent:</p>
+<ul>
+<li>the child's key includes the parent's key, with something more (a sales person's quota history, keyed by person
+  and date), or</li>
+<li>the child is the parent's lines table: <code>ORDER_LINE</code> of <code>ORDERS</code>, <code>INVOICE_LINE</code> of <code>INVOICE</code>, <code>SALESORDERDETAIL</code>
+  of <code>SALESORDERHEADER</code> (names ending in line, item, detail or entry).</li>
+</ul>
+<p>In both cases the foreign key must be required. Everything else is mapped one way only, and the README lists those
+relationships. For the sample sales database, that gives <code>Order.orderLines</code>, but not <code>Customer.orders</code> or
+<code>Product.orderLines</code>. Agents can still reach a customer's orders with <code>query_entities</code> and a filter on <code>customer.id</code>.</p>
+<p>To see whether another collection is worth adding, <code>relationships</code> counts the children each parent has in the
+database:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>relationships<span class="w"> </span>--definition<span class="w"> </span>defs/sales
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>Orders.customer -&gt; Customer (many-to-one)
+    collection: none
+    per Customer: max 2, average 1.5 (4 of them have any, 6 rows) -&gt; small
+    to add it: edit add-inverse Orders customer
+</code></pre></div>
+<p>A collection is called small when no parent has more than 100 children (<code>--max &lt;n&gt;</code> changes that). Add one with
+<code>edit add-inverse &lt;Entity&gt; &lt;relationship&gt; [&lt;name&gt;]</code> when it is small and agents need the children with the
+parent. Name entities or relationships after the options (<code>relationships --definition defs/sales Orders.customer</code>) to
+count only those, and use <code>--no-counts</code> to skip the database.</p>
+<p>Cases <code>init</code> handles with a default, and what you can change:</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Default</th>
+<th>To change it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A reference to the same table (<code>REPORTS_TO</code>)</td>
+<td><code>reportsTo</code>, one way</td>
+<td><code>add-inverse Employee reportsTo directReports</code></td>
+</tr>
+<tr>
+<td>A table whose key is two foreign keys (<code>PLAYLIST_TRACK</code>)</td>
+<td>An entity with a relationship to each side, and no collections</td>
+<td><code>add-inverse PlaylistTrack playlist tracks</code> for the side agents start from. A many-to-many mapping that hides the table is not available yet</td>
+</tr>
+<tr>
+<td>A foreign key of several columns</td>
+<td>One relationship with a join column per column, named after the target</td>
+<td>As for any other</td>
+</tr>
+<tr>
+<td>A foreign key to a unique key other than the primary key</td>
+<td>A plain attribute holding the value, with a warning</td>
+<td>Filter on the value</td>
+</tr>
+<tr>
+<td>A unique foreign key</td>
+<td>One-to-one, never a collection</td>
+<td><code>unlink</code> if the key is enough</td>
+</tr>
+</tbody>
+</table>
+<h4 id="ownership-what-a-delete-takes-with-it">Ownership: what a delete takes with it<a class="headerlink" href="#ownership-what-a-delete-takes-with-it" title="Permanent link">&para;</a></h4>
+<p>A collection <code>init</code> maps is <strong>owned</strong>: its rows belong to the parent, so deleting an order deletes its lines in the
+same transaction (EclipseLink's <code>private-owned</code>). A delete never follows a to-one relationship, so deleting an order
+never touches its customer or the products on its lines. A collection added with <code>add-inverse</code> isn't owned until you
+say so, because a customer's orders shouldn't disappear with the customer:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>owned<span class="w"> </span>Order<span class="w"> </span>lines<span class="w">        </span><span class="c1"># deleted with the order</span>
+java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>owned<span class="w"> </span>Order<span class="w"> </span>lines<span class="w"> </span>none<span class="w">   </span><span class="c1"># they outlive it</span>
+</code></pre></div>
+<p><code>describe_entity</code> marks an owned collection <code>"owned": true</code>, and a delete tool's description says what it deletes
+with the row. The owned rows must be <code>writable</code> for a delete to run (see
+<a href="../writes-and-locking/">Writes and optimistic locking</a>). Startup refuses a cascade on a to-one relationship.</p>
+<p>A collection must also fit the <a href="../entity-kinds/">entity kinds</a> and <a href="../multitenancy/">tenancy</a>: a <code>reference</code>
+entity can't hold rows that aren't <code>reference</code>, and a shared entity can't hold tenant rows. <code>relationships</code> says
+when that rules a collection out, and <code>edit</code> refuses it.</p>
 <h2 id="refine-it-edit">Refine it: <code>edit</code><a class="headerlink" href="#refine-it-edit" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>rename-entity<span class="w"> </span>Orders<span class="w"> </span>Order
 </code></pre></div>
@@ -1276,6 +1412,14 @@ report uses until you update the report, so simplify the model before writing re
 <tr>
 <td><code>remove-attribute &lt;Entity&gt; &lt;attr&gt;... [--with-inverse]</code></td>
 <td>Hides attributes from agents. Keys can't be removed</td>
+</tr>
+<tr>
+<td><code>add-inverse &lt;Entity&gt; &lt;relationship&gt; [&lt;name&gt;]</code></td>
+<td>Adds the one-to-many collection of a many-to-one on its target (<code>add-inverse Orders customer</code> gives <code>Customer.orders</code>)</td>
+</tr>
+<tr>
+<td><code>owned &lt;Entity&gt; &lt;collection&gt; [none]</code></td>
+<td>Makes a collection's rows belong to the entity, so they're deleted with it (or, with <code>none</code>, not)</td>
 </tr>
 <tr>
 <td><code>unlink &lt;Entity&gt; &lt;relationship&gt;</code></td>
@@ -1327,8 +1471,8 @@ report uses until you update the report, so simplify the model before writing re
 <p>Typical simplifications:</p>
 <ul>
 <li>Rename plural or cryptic names: <code>rename-entity Orders Order</code>, <code>rename-attribute Customer custNm name</code>.</li>
-<li>Drop reverse lists nobody navigates, such as a product's order lines: <code>remove-attribute Product orderLines</code>.
-  Keep a one-to-many only where agents go from parent to children, such as an order with its lines.</li>
+<li>Add a collection agents need with its parent, after <code>relationships</code> shows it is small: <code>add-inverse Orders customer</code>.
+  Remove one that isn't needed: <code>remove-attribute Order orderLines</code>.</li>
 <li>Hide columns agents don't need: <code>remove-attribute Customer internalNotes</code>.</li>
 <li>Describe what names don't say: <code>describe Order.status "OPEN, SHIPPED or CANCELLED"</code>. Descriptions flow into tool
   descriptions and JSON Schema, which is how agents learn what the data means.</li>
