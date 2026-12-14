@@ -2,108 +2,124 @@
 
 Items agreed for later milestones, so they are not lost. Each one links to the spec section that describes it. When an item is scheduled (milestone *Next*), open a GitHub issue for it and link the issue here. *Later* and *On request* items stay here until they are scheduled.
 
+**Status** (second column):
+
+| | Meaning |
+|:-:|---|
+| ✅ | Done. The item text is struck through; its ID and links stay readable. |
+| 🚧 | Partly done. The notes say what is left. |
+| 🔜 | Next: scheduled, with a GitHub issue. |
+| ⏳ | Not started: planned for a later milestone, waiting on another item, or on request. |
+
+**Up next:** [C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/eclipselink-mcp/issues/73)),
+[P8](#packaging-spec-server-definition-35) ([#74](https://github.com/djclarke/eclipselink-mcp/issues/74)),
+[P9](#packaging-spec-server-definition-35) ([#77](https://github.com/djclarke/eclipselink-mcp/issues/77)),
+[L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/eclipselink-mcp/issues/75)),
+[M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/eclipselink-mcp/issues/76)),
+and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/eclipselink-mcp/issues/68)).
+
 ## Credentials (spec: [server-definition 5.3](server-definition.md#53-secrets-and-credentials))
 
 Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver` plugin interface (`ServiceLoader`), rejecting literal passwords, and masking the password in the descriptor's `toString`.
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| C1 | `keychain` resolver: macOS Keychain, Windows Credential Manager, Linux Secret Service | Desktop | Removes the clear-text password from the client config. |
-| C2 | `plugins/` folder and `--plugins <dir>` for resolver JARs, through a child classloader | Cloud packaging | Same pattern as `drivers/` (3.3). |
-| C3 | `aws-sm` resolver: AWS Secrets Manager | Cloud packaging | Optional JAR. Authenticates with the workload's IAM role. |
-| C4 | `azure-kv` resolver: Azure Key Vault | Cloud packaging | Managed identity. |
-| C5 | `gcp-sm` resolver: GCP Secret Manager | Cloud packaging | Workload identity. |
-| C6 | `oci-vault` resolver: OCI Vault | Cloud packaging | Instance or resource principal. |
-| C7 | `vault` resolver: HashiCorp Vault | Cloud packaging | Kubernetes or AppRole authentication. |
-| C8 | Token-based database login: RDS IAM, Azure AD (Azure SQL, PostgreSQL), Cloud SQL IAM | Cloud packaging | A token provider hook that fetches a fresh token as connections are opened. Also enables rotation without a restart. |
-| C9 | Oracle Wallet | Docs | The driver reads a wallet from the JDBC URL (`TNS_ADMIN`). Document it, and add a sample. |
-| C10 | Warn at startup when a `file` secret can be read by other users ([#73](https://github.com/djclarke/eclipselink-mcp/issues/73)) | Next | POSIX permissions check. |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| C1 | ⏳ | `keychain` resolver: macOS Keychain, Windows Credential Manager, Linux Secret Service | Desktop | Removes the clear-text password from the client config. |
+| C2 | ⏳ | `plugins/` folder and `--plugins <dir>` for resolver JARs, through a child classloader | Cloud packaging | Same pattern as `drivers/` (3.3). |
+| C3 | ⏳ | `aws-sm` resolver: AWS Secrets Manager | Cloud packaging | Optional JAR. Authenticates with the workload's IAM role. |
+| C4 | ⏳ | `azure-kv` resolver: Azure Key Vault | Cloud packaging | Managed identity. |
+| C5 | ⏳ | `gcp-sm` resolver: GCP Secret Manager | Cloud packaging | Workload identity. |
+| C6 | ⏳ | `oci-vault` resolver: OCI Vault | Cloud packaging | Instance or resource principal. |
+| C7 | ⏳ | `vault` resolver: HashiCorp Vault | Cloud packaging | Kubernetes or AppRole authentication. |
+| C8 | ⏳ | Token-based database login: RDS IAM, Azure AD (Azure SQL, PostgreSQL), Cloud SQL IAM | Cloud packaging | A token provider hook that fetches a fresh token as connections are opened. Also enables rotation without a restart. |
+| C9 | ⏳ | Oracle Wallet | Docs | The driver reads a wallet from the JDBC URL (`TNS_ADMIN`). Document it, and add a sample. |
+| C10 | 🔜 | Warn at startup when a `file` secret can be read by other users ([#73](https://github.com/djclarke/eclipselink-mcp/issues/73)) | Next | POSIX permissions check. |
 
 ## Packaging (spec: [server-definition 3.5](server-definition.md#35-building-packages-package))
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| P1 | `package --as jar`: bundled JAR with runtime, definition and drivers | Packaging | **Done** (2026-12-12). No Java runtime included; unpacks its definition on first start. See [packaging](../docs/packaging.md). |
-| P2 | `package --as mcpb --target ...`: desktop bundle per platform, default Eclipse Temurin JRE 21 unchanged | Packaging | **Done** (2026-12-12). Connection settings as `user_config`; passwords `sensitive`. Install in Claude Desktop still to be tried on each platform. |
-| P3 | `--jdk <target>=<dir>` (jlink) and `--runtime <target>=<dir>` overrides | Packaging | Any vendor, Java 21 or later. No GraalVM. **`--runtime` done** (2026-12-12, with P2); `--jdk` still to do. |
-| P4 | `--writes none\|definition` and the bundle's *Allow changes* setting, default off | Packaging | Narrows the definition's writes, never widens them. **Done** (2026-12-12, with P2): the setting passes `--allow-changes`. |
-| P5 | `package --as image` on an `eclipse-temurin` base image | HTTP milestone | **Done** (2026-12-12): build context plus `docker build` per Linux target, HTTP with OAuth on Eclipse Jetty (5.4). |
-| P6 | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
-| P7 | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
-| P8 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying EclipseLink MCP needs no clone or Maven build ([#74](https://github.com/djclarke/eclipselink-mcp/issues/74)) | Next | Proposed (2026-12-12). Today every path starts from a clone ([Getting started](../docs/getting-started.md)). |
-| P9 | Ship the design-time skill as an installable Claude Code plugin that fetches the released runtime JAR ([#77](https://github.com/djclarke/eclipselink-mcp/issues/77)) | Next, after P8 | Proposed (2026-12-12). Today Claude Code finds the skill through the clone's `.claude/skills/`. |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| P1 | ✅ | ~~`package --as jar`: bundled JAR with runtime, definition and drivers~~ | Packaging | **Done** (2026-12-12). No Java runtime included; unpacks its definition on first start. See [packaging](../docs/packaging.md). |
+| P2 | ✅ | ~~`package --as mcpb --target ...`: desktop bundle per platform, default Eclipse Temurin JRE 21 unchanged~~ | Packaging | **Done** (2026-12-12). Connection settings as `user_config`; passwords `sensitive`. Install in Claude Desktop still to be tried on each platform. |
+| P3 | 🚧 | `--jdk <target>=<dir>` (jlink) and `--runtime <target>=<dir>` overrides | Packaging | Any vendor, Java 21 or later. No GraalVM. **`--runtime` done** (2026-12-12, with P2); `--jdk` still to do. |
+| P4 | ✅ | ~~`--writes none\|definition` and the bundle's *Allow changes* setting, default off~~ | Packaging | Narrows the definition's writes, never widens them. **Done** (2026-12-12, with P2): the setting passes `--allow-changes`. |
+| P5 | ✅ | ~~`package --as image` on an `eclipse-temurin` base image~~ | HTTP milestone | **Done** (2026-12-12): build context plus `docker build` per Linux target, HTTP with OAuth on Eclipse Jetty (5.4). |
+| P6 | ⏳ | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
+| P7 | ⏳ | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
+| P8 | 🔜 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying EclipseLink MCP needs no clone or Maven build ([#74](https://github.com/djclarke/eclipselink-mcp/issues/74)) | Next | Proposed (2026-12-12). Today every path starts from a clone ([Getting started](../docs/getting-started.md)). |
+| P9 | 🔜 | Ship the design-time skill as an installable Claude Code plugin that fetches the released runtime JAR ([#77](https://github.com/djclarke/eclipselink-mcp/issues/77)) | Next, after P8 | Proposed (2026-12-12). Today Claude Code finds the skill through the clone's `.claude/skills/`. |
 
 ## HTTP and OAuth (spec: [server-definition 5.4](server-definition.md#54-http-endpoint-and-oauth))
 
 Phases in order; sizes are rough working days.
 
-| # | Item | Size | Notes |
-|---|---|---|---|
-| H1 | Stateless streamable HTTP on embedded Jetty, health endpoints, Origin check, localhost-only without auth | 2 to 3 | **Done** (2026-12-10). Usable with MCP Inspector locally. |
-| H2 | OAuth resource server: protected resource metadata, `401`/`403` challenges, JWT validation (Nimbus), audience, write scope per caller, caller in the audit | about 5 | **Done** (2026-12-10): `HttpTransportTest` with in-test keys; write claim can be a nested role claim. The audit record's shape is the audit work (A1 to A3). |
-| H3 | Writable entities never shared-cached; two-instance `CONFLICT` test | 1 | **Done** (2026-12-10). Startup check in `ToolService`; today every entity is uncached (shared cache mode `NONE`). |
-| H4 | `package --as image` (P5) and a Compose sample with Keycloak realm import and PostgreSQL | 3 to 4 | **Compose sample done** (2026-12-10) as `samples/adventureworks/http`, with a Dockerfile that builds the server from the checkout and `demo.sh`. **`package --as image` done** (2026-12-12, P5). |
-| H5 | Claude custom connector end to end; setup pages for Entra ID, Okta, Auth0, Keycloak | about 2 | Longer if a provider needs workarounds. |
-| H6 | Later: opaque tokens (introspection), metrics (M2), per-caller row filters and multitenancy (security model) | | |
-| H7 | Browser sign-in from Claude Code and other native clients: a sample realm client that accepts loopback redirects on any port (or a client ID metadata document), tried with `claude mcp add --transport http` and no `--header` | about 1 | Proposed (2026-12-12), from the [connectivity guide](../docs/connecting-clients.md). Today the HTTP sample passes a token from a demo-only password grant in a header, which expires after an hour. |
+| # | | Item | Size | Notes |
+|---|:-:|---|---|---|
+| H1 | ✅ | ~~Stateless streamable HTTP on embedded Jetty, health endpoints, Origin check, localhost-only without auth~~ | 2 to 3 | **Done** (2026-12-10). Usable with MCP Inspector locally. |
+| H2 | ✅ | ~~OAuth resource server: protected resource metadata, `401`/`403` challenges, JWT validation (Nimbus), audience, write scope per caller, caller in the audit~~ | about 5 | **Done** (2026-12-10): `HttpTransportTest` with in-test keys; write claim can be a nested role claim. The audit record's shape is the audit work (A1 to A3). |
+| H3 | ✅ | ~~Writable entities never shared-cached; two-instance `CONFLICT` test~~ | 1 | **Done** (2026-12-10). Startup check in `ToolService`; today every entity is uncached (shared cache mode `NONE`). |
+| H4 | ✅ | ~~`package --as image` (P5) and a Compose sample with Keycloak realm import and PostgreSQL~~ | 3 to 4 | **Compose sample done** (2026-12-10) as `samples/adventureworks/http`, with a Dockerfile that builds the server from the checkout and `demo.sh`. **`package --as image` done** (2026-12-12, P5). |
+| H5 | ⏳ | Claude custom connector end to end; setup pages for Entra ID, Okta, Auth0, Keycloak | about 2 | Longer if a provider needs workarounds. |
+| H6 | ⏳ | Later: opaque tokens (introspection), metrics (M2), per-caller row filters and multitenancy (security model) | | |
+| H7 | ⏳ | Browser sign-in from Claude Code and other native clients: a sample realm client that accepts loopback redirects on any port (or a client ID metadata document), tried with `claude mcp add --transport http` and no `--header` | about 1 | Proposed (2026-12-12), from the [connectivity guide](../docs/connecting-clients.md). Today the HTTP sample passes a token from a demo-only password grant in a header, which expires after an hour. |
 
 ## Entity kinds and multitenancy (spec: [server-definition 2.8](server-definition.md#28-entity-kinds-reference-external-and-writable) and [2.9](server-definition.md#29-multitenancy))
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| K1 | `mcp.kind` and `edit set-kind`; the runtime maps kinds to EclipseLink read-only and cache settings; `describe_entity` reports the kind | **Built** (2026-12-10) | Default `external` keeps today's behavior. Every sample marks the entities it writes `writable`. |
-| K2 | Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules came with K3. |
-| K3 | `edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules | **Built** (2026-12-12) | `MultitenancyTest` runs the order desk with a `TENANT_ID` column (PRODUCT shared) and with a schema per tenant, and proves one tenant never sees, finds, reports on or writes another's rows. User guide: [multitenancy.md](../docs/multitenancy.md). Not yet: row history on tenant entities, a tenant column in the key, integer tenant columns. The AdventureWorks sample (S1) waits for K4, so its HTTP deployment can take the tenant from the token. |
-| K4 | `tenancy.claim` from the validated token | With H2 (OAuth) | The OAuth resource server is built (H2). The call context already carries a tenant, and `ModelRuntime.createEntityManager(tenant)` sets it per call, so a single-table model needs only the claim read and checked. A table per tenant initializes its descriptors for one tenant, so it will need a runtime (EntityManagerFactory) per tenant, created on first use. |
-| K5 | Desktop bundle asks for the tenant (`user_config`) | With P2 | **Done** (2026-12-12): a `${env:...}` in `tenancy.tenant` becomes the *Tenant* field. |
-| K6 | Skill step: classify each entity's kind and tenancy | **Built** (2026-12-12) | Step 5 asks once whether the database is multitenant, and asks nothing more about tenancy if it is not. If it is, it asks once how tenants are kept apart, adds `tenancy`, then asks per entity whether it belongs to a tenant or is shared. |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| K1 | ✅ | ~~`mcp.kind` and `edit set-kind`; the runtime maps kinds to EclipseLink read-only and cache settings; `describe_entity` reports the kind~~ | **Built** (2026-12-10) | Default `external` keeps today's behavior. Every sample marks the entities it writes `writable`. |
+| K2 | ✅ | ~~Startup and `edit` rules: `tools.writes` only on writable entities; reference entities refer only to reference entities; `copy` reads its source from the database~~ | **Built** (2026-12-10) | `copy` sources were already read with a refresh. The multitenancy rules came with K3. |
+| K3 | ✅ | ~~`edit multitenant` (single table, table per tenant) and descriptor `tenancy.tenant` for stdio, with the relationship rules~~ | **Built** (2026-12-12) | `MultitenancyTest` runs the order desk with a `TENANT_ID` column (PRODUCT shared) and with a schema per tenant, and proves one tenant never sees, finds, reports on or writes another's rows. User guide: [multitenancy.md](../docs/multitenancy.md). Not yet: row history on tenant entities, a tenant column in the key, integer tenant columns. The AdventureWorks sample (S1) waits for K4, so its HTTP deployment can take the tenant from the token. |
+| K4 | ⏳ | `tenancy.claim` from the validated token | With H2 (OAuth) | The OAuth resource server is built (H2). The call context already carries a tenant, and `ModelRuntime.createEntityManager(tenant)` sets it per call, so a single-table model needs only the claim read and checked. A table per tenant initializes its descriptors for one tenant, so it will need a runtime (EntityManagerFactory) per tenant, created on first use. |
+| K5 | ✅ | ~~Desktop bundle asks for the tenant (`user_config`)~~ | With P2 | **Done** (2026-12-12): a `${env:...}` in `tenancy.tenant` becomes the *Tenant* field. |
+| K6 | ✅ | ~~Skill step: classify each entity's kind and tenancy~~ | **Built** (2026-12-12) | Step 5 asks once whether the database is multitenant, and asks nothing more about tenancy if it is not. If it is, it asks once how tenants are kept apart, adds `tenancy`, then asks per entity whether it belongs to a tenant or is shared. |
 
 ## Locking (spec: [server-definition 4.9](server-definition.md#49-optimistic-locking))
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| L1 | Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes | Done (2026-12-10) | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
-| L2 | AdventureWorks or Chinook: one write on a version-less table using it ([#75](https://github.com/djclarke/eclipselink-mcp/issues/75)) | Next | Pick a table with no version column. The retrieval agent sample's `update_customer` already uses it (2026-12-10). |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| L1 | ✅ | ~~Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes~~ | Done (2026-12-10) | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
+| L2 | 🔜 | AdventureWorks or Chinook: one write on a version-less table using it ([#75](https://github.com/djclarke/eclipselink-mcp/issues/75)) | Next | Pick a table with no version column. The retrieval agent sample's `update_customer` already uses it (2026-12-10). |
 
 ## Change history and evidence (spec: [server-definition 2.10](server-definition.md#210-change-history-and-change-records))
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| E1 | `edit history` and the runtime's `HistoryPolicy` from `mcp.history`; DDL and grants printed for the DBA; startup checks the table | **Built** (2026-12-10) | History for an entity locked through another needs the lock holder's. Database time; every attribute kept, confidential ones included ([S13b](decisions.md#s13b-row-history-keeps-every-attribute)). Chinook runs without history and turns it on as a separate step (`enable-history.sh`, `db/history-*.sql`) to show the impact. |
-| E2 | Change records: descriptor `audit.changes`, one row per write call in the same transaction | **Built** (2026-12-10) | Caller from `audit.caller` on stdio, from the token with H2 (`CallContext`). |
-| E3 | Privilege check: warn when the account can update or delete history and change tables | **Built** (2026-12-10) | JDBC `getTablePrivileges`; `UPDATE (row_end)` alone is allowed on history. |
-| E4 | `audit: values` and `confidential` attribute flags | **Built** (2026-12-10) | `edit audit <Entity>.<attr> values\|confidential\|none` (`mcp.audit`). Old and new values only for `values` attributes; also decides what audit lines show. |
-| A1 | Structured JSON audit record per call: caller, request id, rows, outcome, definition fingerprint | **Built** (2026-12-10) | stderr; spec 5.5. |
-| A2 | Argument masking: every value masked unless its attribute is marked `values` or is a key; `confidential` never shown | **Built** (2026-12-10) | Report and query parameters and cursors always masked. |
-| A3 | Write audit: versions before and after and changed attribute names in the audit record and the change table | **Built** (2026-12-10) | With E2. |
-| E5 | As-of reads: `asOf` on read tools through `AsOfClause` | **Built** (2026-12-10) | `find_entity` and `query_entities` on a historical session; paths into entities without history refused. Named queries later. Chinook scenario 7. |
-| E7 | `entity_history` read tool: the versions of one row, with `row_start` and `row_end`, through the same type contract and audit masking | **Built** (2026-12-10) | Lets an agent answer "what was it before, and when did it change" without SQL. Chinook scenario 6. |
-| E6 | Skill: require locks, recommend history and change records for each writable entity | This change | Commands land with E1 and E2. |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| E1 | ✅ | ~~`edit history` and the runtime's `HistoryPolicy` from `mcp.history`; DDL and grants printed for the DBA; startup checks the table~~ | **Built** (2026-12-10) | History for an entity locked through another needs the lock holder's. Database time; every attribute kept, confidential ones included ([S13b](decisions.md#s13b-row-history-keeps-every-attribute)). Chinook runs without history and turns it on as a separate step (`enable-history.sh`, `db/history-*.sql`) to show the impact. |
+| E2 | ✅ | ~~Change records: descriptor `audit.changes`, one row per write call in the same transaction~~ | **Built** (2026-12-10) | Caller from `audit.caller` on stdio, from the token with H2 (`CallContext`). |
+| E3 | ✅ | ~~Privilege check: warn when the account can update or delete history and change tables~~ | **Built** (2026-12-10) | JDBC `getTablePrivileges`; `UPDATE (row_end)` alone is allowed on history. |
+| E4 | ✅ | ~~`audit: values` and `confidential` attribute flags~~ | **Built** (2026-12-10) | `edit audit <Entity>.<attr> values\|confidential\|none` (`mcp.audit`). Old and new values only for `values` attributes; also decides what audit lines show. |
+| A1 | ✅ | ~~Structured JSON audit record per call: caller, request id, rows, outcome, definition fingerprint~~ | **Built** (2026-12-10) | stderr; spec 5.5. |
+| A2 | ✅ | ~~Argument masking: every value masked unless its attribute is marked `values` or is a key; `confidential` never shown~~ | **Built** (2026-12-10) | Report and query parameters and cursors always masked. |
+| A3 | ✅ | ~~Write audit: versions before and after and changed attribute names in the audit record and the change table~~ | **Built** (2026-12-10) | With E2. |
+| E5 | ✅ | ~~As-of reads: `asOf` on read tools through `AsOfClause`~~ | **Built** (2026-12-10) | `find_entity` and `query_entities` on a historical session; paths into entities without history refused. Named queries later. Chinook scenario 7. |
+| E7 | ✅ | ~~`entity_history` read tool: the versions of one row, with `row_start` and `row_end`, through the same type contract and audit masking~~ | **Built** (2026-12-10) | Lets an agent answer "what was it before, and when did it change" without SQL. Chinook scenario 6. |
+| E6 | ✅ | ~~Skill: require locks, recommend history and change records for each writable entity~~ | **Built** | Commands land with E1 and E2. |
 
 ## Samples (see [samples/README.md](../samples/README.md))
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| S1 | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K4 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. Waits for K4: the sample's HTTP deployment would otherwise serve every caller as one tenant. |
-| S2 | AdventureWorks entity kinds: catalogue and lookup tables `reference`, products `external`, orders `writable` | **Built** (2026-12-10) | `shape.sh` sets every entity's kind; SpecialOffer with a 1h TTL. SalesTerritory stays `external` (running sales totals). `set-kind` takes several entities for mutually referring ones. |
-| S3 | AdventureWorks history: an EclipseLink-maintained history of sales orders and lines in an `audit` schema, plus change records, for as-of reads and the compliance walkthrough | With E1 and E2 | Its own effective-dated tables are queryable today. |
-| S4 | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
-| S5 | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
-| S6 | AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write` | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
-| S7 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/eclipselink-mcp/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Still to do ([#68](https://github.com/djclarke/eclipselink-mcp/issues/68)): record traces from real runs in the README, check the Theia setup in real Theia, refresh the walkthrough for writes; optionally the same over streamable HTTP, for both the LangChain4j agent and Theia (whose remote MCP settings take a URL and a token or OAuth), as listed in the [connectivity guide](../docs/connecting-clients.md). |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| S1 | ⏳ | AdventureWorks multitenancy: one tenant per territory group (North America, Europe, Pacific), product catalogue shared | With K4 | `db/overlay.sql` adds and fills the column; `shape.sh` adds `edit multitenant`. Waits for K4: the sample's HTTP deployment would otherwise serve every caller as one tenant. |
+| S2 | ✅ | ~~AdventureWorks entity kinds: catalogue and lookup tables `reference`, products `external`, orders `writable`~~ | **Built** (2026-12-10) | `shape.sh` sets every entity's kind; SpecialOffer with a 1h TTL. SalesTerritory stays `external` (running sales totals). `set-kind` takes several entities for mutually referring ones. |
+| S3 | 🚧 | AdventureWorks history: an EclipseLink-maintained history of sales orders and lines in an `audit` schema, plus change records, for as-of reads and the compliance walkthrough | With E1 and E2 | Its own effective-dated tables are queryable today. |
+| S4 | ⏳ | Publish the AdventureWorks database image (for example to GitHub Container Registry) so `docker compose up` needs no build | Packaging | Built by CI from `db/`. |
+| S5 | ⏳ | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
+| S6 | ✅ | ~~AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write`~~ | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
+| S7 | 🚧 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/eclipselink-mcp/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Still to do ([#68](https://github.com/djclarke/eclipselink-mcp/issues/68)): record traces from real runs in the README, check the Theia setup in real Theia, refresh the walkthrough for writes; optionally the same over streamable HTTP, for both the LangChain4j agent and Theia (whose remote MCP settings take a URL and a token or OAuth), as listed in the [connectivity guide](../docs/connecting-clients.md). |
 
 ## Connection pool and monitoring (spec: [server-definition 5.5.1, 5.6](server-definition.md#56-scaling-and-availability))
 
 For HTTP deployments, where one pool and one database account serve every caller.
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| M1 | `connection.pool` `min`, `max`, `waitSeconds` with defaults per transport; admission of at most `max` calls; `BUSY` error; pool numbers in `/health/ready`, `--validate` and the startup line; `waitMs` in audit records | **Done** (2026-12-10) | `ConnectionPoolTest`. Also fixed the pool sizes, which were never applied before (EclipseLink ran 32 connections). |
-| M2 | OpenTelemetry metrics: tool call duration and errors per tool, pool gauges, wait time, `BUSY` count; Prometheus endpoint on its own port, or OTLP over HTTP | **Done** (2026-12-10) | [S15](decisions.md#s15-performance-monitoring). `MetricsTest`, including a fake OTLP collector. Off by default. |
-| M3 | EclipseLink `SessionProfiler` adapter: database time per entity and query kind, slow queries logged and counted without SQL | **Done** (2026-12-10) | `QueryProfiler`. |
-| M4 | External `DataSource` (HikariCP or JNDI) for idle timeout, max lifetime and test on borrow | Later | Admission stays in front of it. |
-| M5 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file ([#76](https://github.com/djclarke/eclipselink-mcp/issues/76)) | Next | Record results in the sample's README. |
-| M6 | OTLP traces per tool call, with the audit `requestId` | Later | |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| M1 | ✅ | ~~`connection.pool` `min`, `max`, `waitSeconds` with defaults per transport; admission of at most `max` calls; `BUSY` error; pool numbers in `/health/ready`, `--validate` and the startup line; `waitMs` in audit records~~ | **Done** (2026-12-10) | `ConnectionPoolTest`. Also fixed the pool sizes, which were never applied before (EclipseLink ran 32 connections). |
+| M2 | ✅ | ~~OpenTelemetry metrics: tool call duration and errors per tool, pool gauges, wait time, `BUSY` count; Prometheus endpoint on its own port, or OTLP over HTTP~~ | **Done** (2026-12-10) | [S15](decisions.md#s15-performance-monitoring). `MetricsTest`, including a fake OTLP collector. Off by default. |
+| M3 | ✅ | ~~EclipseLink `SessionProfiler` adapter: database time per entity and query kind, slow queries logged and counted without SQL~~ | **Done** (2026-12-10) | `QueryProfiler`. |
+| M4 | ⏳ | External `DataSource` (HikariCP or JNDI) for idle timeout, max lifetime and test on borrow | Later | Admission stays in front of it. |
+| M5 | 🔜 | Load test: many concurrent agents against the AdventureWorks HTTP sample on PostgreSQL, to check the defaults; add Prometheus to its Compose file ([#76](https://github.com/djclarke/eclipselink-mcp/issues/76)) | Next | Record results in the sample's README. |
+| M6 | ⏳ | OTLP traces per tool call, with the audit `requestId` | Later | |
 
 ## Keys and sequencing (spec: [server-definition 4.3](server-definition.md#43-tools))
 
@@ -114,29 +130,29 @@ the sequence's `INCREMENT BY` (Doug, 2026-12-12). Now `init` reports each key's 
 sequences, sequence tables and UUIDs checked against the database, and startup checks every key a create write makes
 ([guide](../docs/building-a-definition.md#keys-on-create)).
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| G1 | Report each entity's key generation in `init` output, the definition README and `describe_entity`: database identity, sequence, or caller input, and the evidence (auto-increment flag, column default such as `nextval('...')`) ([#79](https://github.com/djclarke/eclipselink-mcp/issues/79)) | Done | Built 2026-12-12. Detects sequence defaults that the driver does not flag, and maps them with the sequence's increment as the allocation size. Keys that are not numbers, and composite keys, are reported as caller input with no sequencing. |
-| G2 | `edit key <Entity> identity\|sequence <name> [allocation <n>]\|table <TABLE> [allocation <n>]\|uuid\|caller` (`<generated-value>` with `<sequence-generator>` or `<table-generator>` in the ORM), validated against the database and rolled back on failure ([#80](https://github.com/djclarke/eclipselink-mcp/issues/80)) | Done | Built 2026-12-12. Checks that the sequence exists and that its increment matches the allocation size (left out, the allocation is the increment: decisions G); a sequence table's counter row exists and is at or above the highest key; an identity column is filled in by the database; a UUID column holds 36 characters. Composite and non-numeric keys accept only `caller` (and `uuid` for character keys). With no strategy it shows the key and the database's evidence. |
-| G3 | Skill step: confirm key generation with the user for every entity before enabling a `create` write, showing what `init` found ([#81](https://github.com/djclarke/eclipselink-mcp/issues/81)) | Done | Built 2026-12-12. The skill shows the choice and its basis for entities that get a create write, and asks only when the choice is unclear (a numeric caller key, a candidate sequence). |
-| G4 | Startup check: a `create` write on an entity with a caller-supplied key, or a sequence whose increment does not match its allocation size, gives a clear warning or error before any call ([#82](https://github.com/djclarke/eclipselink-mcp/issues/82)) | Done | Built 2026-12-12 with G2: every entity a create write makes is checked as `edit key` checks it, so startup fails on a missing or mismatched sequence; a caller-supplied key on a column the database fills in is a warning. |
-| G5 | Sequence tables with other column names, a check that a sequence's next value is above the existing keys, and keys of the database's own UUID type | Later | Proposed (2026-12-12). The UUID type needs a decided JSON shape in the fixed type contract (4.2). |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| G1 | ✅ | ~~Report each entity's key generation in `init` output, the definition README and `describe_entity`: database identity, sequence, or caller input, and the evidence (auto-increment flag, column default such as `nextval('...')`) ([#79](https://github.com/djclarke/eclipselink-mcp/issues/79))~~ | Done | Built 2026-12-12. Detects sequence defaults that the driver does not flag, and maps them with the sequence's increment as the allocation size. Keys that are not numbers, and composite keys, are reported as caller input with no sequencing. |
+| G2 | ✅ | ~~`edit key <Entity> identity\|sequence <name> [allocation <n>]\|table <TABLE> [allocation <n>]\|uuid\|caller` (`<generated-value>` with `<sequence-generator>` or `<table-generator>` in the ORM), validated against the database and rolled back on failure ([#80](https://github.com/djclarke/eclipselink-mcp/issues/80))~~ | Done | Built 2026-12-12. Checks that the sequence exists and that its increment matches the allocation size (left out, the allocation is the increment: decisions G); a sequence table's counter row exists and is at or above the highest key; an identity column is filled in by the database; a UUID column holds 36 characters. Composite and non-numeric keys accept only `caller` (and `uuid` for character keys). With no strategy it shows the key and the database's evidence. |
+| G3 | ✅ | ~~Skill step: confirm key generation with the user for every entity before enabling a `create` write, showing what `init` found ([#81](https://github.com/djclarke/eclipselink-mcp/issues/81))~~ | Done | Built 2026-12-12. The skill shows the choice and its basis for entities that get a create write, and asks only when the choice is unclear (a numeric caller key, a candidate sequence). |
+| G4 | ✅ | ~~Startup check: a `create` write on an entity with a caller-supplied key, or a sequence whose increment does not match its allocation size, gives a clear warning or error before any call ([#82](https://github.com/djclarke/eclipselink-mcp/issues/82))~~ | Done | Built 2026-12-12 with G2: every entity a create write makes is checked as `edit key` checks it, so startup fails on a missing or mismatched sequence; a caller-supplied key on a column the database fills in is a warning. |
+| G5 | ⏳ | Sequence tables with other column names, a check that a sequence's next value is above the existing keys, and keys of the database's own UUID type | Later | Proposed (2026-12-12). The UUID type needs a decided JSON shape in the fixed type contract (4.2). |
 
 ## Relationships and ownership (spec: [server-definition 2.11](server-definition.md#211-relationships-ownership-and-order))
 
 Doug (2026-12-12): every foreign key is mapped on its owning side; the inverse collection only when it is small and has business value (an order's lines); dependent rows are deleted with their parent, and a delete never reaches the rows a to-one refers to (a customer, a product).
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| R1 | `init`: one-to-one for unique foreign keys, collections only for dependent rows, owned | **Built** (2026-12-12) | `GeneratorTest`, golden samples. Chinook and AdventureWorks shape scripts rebuild the committed models on PostgreSQL. |
-| R2 | `relationships` (children per parent from the database), `edit add-inverse`, `edit owned` | **Built** (2026-12-12) | `EditCommandTest`. User guide: [building-a-definition](../docs/building-a-definition.md#relationships). |
-| R3 | Owned rows deleted with their parent by a `delete` write; startup refuses a cascade on a to-one | **Built** (2026-12-12) | `WriteToolsTest.deletingAnOrderDeletesItsLinesButNotItsCustomerOrProducts`. |
-| R4 | `many-to-many` mapping that hides a link table of foreign keys only (the README marks it "a many-to-many link"), one way, with the direction recommended by `relationships` and confirmed by the user | **Built** (2026-12-14) | `edit many-to-many`, [S18](decisions.md#s18-many-to-many-for-link-tables-is-one-way-and-the-user-picks-the-side). `ManyToManyTest`. A join table with a qualifier in its key or other values stays an entity. |
-| R9 | Two-way `many-to-many` (`mapped-by` inverse), and writes that add or remove links through it | On request | Today a link agents change stays an entity, which writes and `lock-through` need. |
-| R5 | Inverse of a `one-to-one` (an employee's photo), and owned one-to-one rows | On request | Needs rendering of a non-owning to-one without a foreign key in the row. |
-| R6 | A to-one to a unique key other than the primary key | On request | Stays a basic attribute today; JSON references assume the target's key. |
-| R7 | Ordered collections: `edit ordered`, a position on create, a move on update, renumbering on delete | **Built** (2026-12-13) | Chinook playlists ([S17](decisions.md#s17-ordered-collections-renumber-as-ordinary-updates)). `ChinookSampleTest`, `ChinookHistoryTest`, `EditCommandTest`. |
-| R8 | Use EclipseLink's `<order-column>` once it works on VIRTUAL entities and its renumbering is kept in row history | On request | EclipseLink 5.0.2 fails with a `NullPointerException` in `OrderColumnMetadata.process` on a dynamic entity. |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| R1 | ✅ | ~~`init`: one-to-one for unique foreign keys, collections only for dependent rows, owned~~ | **Built** (2026-12-12) | `GeneratorTest`, golden samples. Chinook and AdventureWorks shape scripts rebuild the committed models on PostgreSQL. |
+| R2 | ✅ | ~~`relationships` (children per parent from the database), `edit add-inverse`, `edit owned`~~ | **Built** (2026-12-12) | `EditCommandTest`. User guide: [building-a-definition](../docs/building-a-definition.md#relationships). |
+| R3 | ✅ | ~~Owned rows deleted with their parent by a `delete` write; startup refuses a cascade on a to-one~~ | **Built** (2026-12-12) | `WriteToolsTest.deletingAnOrderDeletesItsLinesButNotItsCustomerOrProducts`. |
+| R4 | ✅ | ~~`many-to-many` mapping that hides a link table of foreign keys only (the README marks it "a many-to-many link"), one way, with the direction recommended by `relationships` and confirmed by the user~~ | **Built** (2026-12-14) | `edit many-to-many`, [S18](decisions.md#s18-many-to-many-for-link-tables-is-one-way-and-the-user-picks-the-side). `ManyToManyTest`. A join table with a qualifier in its key or other values stays an entity. |
+| R9 | ⏳ | Two-way `many-to-many` (`mapped-by` inverse), and writes that add or remove links through it | On request | Today a link agents change stays an entity, which writes and `lock-through` need. |
+| R5 | ⏳ | Inverse of a `one-to-one` (an employee's photo), and owned one-to-one rows | On request | Needs rendering of a non-owning to-one without a foreign key in the row. |
+| R6 | ⏳ | A to-one to a unique key other than the primary key | On request | Stays a basic attribute today; JSON references assume the target's key. |
+| R7 | ✅ | ~~Ordered collections: `edit ordered`, a position on create, a move on update, renumbering on delete~~ | **Built** (2026-12-13) | Chinook playlists ([S17](decisions.md#s17-ordered-collections-renumber-as-ordinary-updates)). `ChinookSampleTest`, `ChinookHistoryTest`, `EditCommandTest`. |
+| R8 | ⏳ | Use EclipseLink's `<order-column>` once it works on VIRTUAL entities and its renumbering is kept in row history | On request | EclipseLink 5.0.2 fails with a `NullPointerException` in `OrderColumnMetadata.process` on a dynamic entity. |
 
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
 
@@ -145,15 +161,15 @@ built them yet: the first releases use only features that work on every database
 of these is scheduled. If you need one, [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) that says which feature and what you would use it for;
 requests decide which comes first. Oracle features are validated in CI on Oracle's supported database versions through Oracle Test Pilot (O0).
 
-| # | Item | Milestone | Notes |
-|---|---|---|---|
-| O1 | Oracle Virtual Private Database (VPD) multitenancy: `edit multitenant <Entity> vpd <COLUMN>` | On request | EclipseLink's `VPD` multitenant type. The database adds the tenant predicate through a VPD policy, so rows stay isolated even for SQL that does not come through EclipseLink. Needs the tenant set on each connection (a session context), and a DBA to create the policy. Today the runtime refuses a VPD mapping with a message. Can be built and tested on Oracle Database 23ai Free, which includes VPD ([licensing information](https://docs.oracle.com/en/database/oracle/oracle-database/23/dblic/Licensing-Information.html), Security table), as EclipseLink's own tests use. |
-| O2 | Oracle Flashback for as-of reads | On request | `asOf` on entities without history tables, through EclipseLink's `AsOfClause` and Flashback Query. Limited by the database's undo retention, so not a replacement for row history as compliance evidence (2.10). |
-| O3 | Database change notification for `reference` entities | On request | EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8). |
-| O4 | PL/SQL procedures, records and collections as tools | On request | EclipseLink's `PLSQLStoredProcedureCall`. Would come after stored-procedure tools in general. |
-| O5 | Oracle proxy authentication | On request | Each call runs as the caller's own database user through one pooled account, so the database enforces per-caller privileges (relates to Q13a, the security model). |
-| O0 | Oracle CI through [Oracle Test Pilot](https://testpilot.oracle.com/) | Before O1 | Oracle's free program for open-source GitHub projects: existing GitHub Actions tests run against Oracle Base Database Service 19c, 21c and 26ai (including 26ai RAC) and Autonomous AI Database 19c and 26ai, on runners Oracle provides. Projects are nominated, then reviewed and onboarded; Hibernate ORM, Micronaut Data, Quarkus and Django use it. Steps: an Oracle test profile (the driver fetched in CI, never shipped, 3.3) that runs the type contract, kinds, multitenancy and write tests on Oracle Database 23ai Free locally, then nominate the repository and run the same profile through Test Pilot on every supported version. It validates portable features on Oracle first, and each O item adds its own tests there. |
-| O6 | Oracle-specific types (`XMLType`, spatial `SDO_GEOMETRY`) | On request | The type contract (4.2) is fixed, so each would need a decided JSON shape. |
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| O1 | ⏳ | Oracle Virtual Private Database (VPD) multitenancy: `edit multitenant <Entity> vpd <COLUMN>` | On request | EclipseLink's `VPD` multitenant type. The database adds the tenant predicate through a VPD policy, so rows stay isolated even for SQL that does not come through EclipseLink. Needs the tenant set on each connection (a session context), and a DBA to create the policy. Today the runtime refuses a VPD mapping with a message. Can be built and tested on Oracle Database 23ai Free, which includes VPD ([licensing information](https://docs.oracle.com/en/database/oracle/oracle-database/23/dblic/Licensing-Information.html), Security table), as EclipseLink's own tests use. |
+| O2 | ⏳ | Oracle Flashback for as-of reads | On request | `asOf` on entities without history tables, through EclipseLink's `AsOfClause` and Flashback Query. Limited by the database's undo retention, so not a replacement for row history as compliance evidence (2.10). |
+| O3 | ⏳ | Database change notification for `reference` entities | On request | EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8). |
+| O4 | ⏳ | PL/SQL procedures, records and collections as tools | On request | EclipseLink's `PLSQLStoredProcedureCall`. Would come after stored-procedure tools in general. |
+| O5 | ⏳ | Oracle proxy authentication | On request | Each call runs as the caller's own database user through one pooled account, so the database enforces per-caller privileges (relates to Q13a, the security model). |
+| O0 | ⏳ | Oracle CI through [Oracle Test Pilot](https://testpilot.oracle.com/) | Before O1 | Oracle's free program for open-source GitHub projects: existing GitHub Actions tests run against Oracle Base Database Service 19c, 21c and 26ai (including 26ai RAC) and Autonomous AI Database 19c and 26ai, on runners Oracle provides. Projects are nominated, then reviewed and onboarded; Hibernate ORM, Micronaut Data, Quarkus and Django use it. Steps: an Oracle test profile (the driver fetched in CI, never shipped, 3.3) that runs the type contract, kinds, multitenancy and write tests on Oracle Database 23ai Free locally, then nominate the repository and run the same profile through Test Pilot on every supported version. It validates portable features on Oracle first, and each O item adds its own tests there. |
+| O6 | ⏳ | Oracle-specific types (`XMLType`, spatial `SDO_GEOMETRY`) | On request | The type contract (4.2) is fixed, so each would need a decided JSON shape. |
 
 ## Other later milestones
 
