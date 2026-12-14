@@ -523,6 +523,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#many-to-many-hiding-a-link-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many-to-many: hiding a link table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#order-collections-whose-rows-have-a-place" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1124,6 +1135,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#many-to-many-hiding-a-link-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Many-to-many: hiding a link table
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#order-collections-whose-rows-have-a-place" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1375,7 +1397,7 @@ count only those, and use <code>--no-counts</code> to skip the database.</p>
 <tr>
 <td>A join table: its key includes two or more foreign keys (<code>PLAYLIST_TRACK</code>), perhaps with a qualifier (<code>ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE)</code>)</td>
 <td>An entity with a relationship to each side, and no collections. The README calls it a many-to-many link when it holds only foreign keys, and otherwise names its qualifier or other values</td>
-<td><code>add-inverse PlaylistTrack playlist tracks</code> for the side agents start from. A many-to-many mapping that hides a link table is not available yet; a qualified one stays an entity, since agents need the qualifier</td>
+<td>A link of foreign keys only (<code>PRODUCT_TAG</code>) can become a one-way many-to-many: <code>many-to-many ProductTag product</code> gives <code>Product.tags</code> and hides the table (see below). Otherwise <code>add-inverse PlaylistTrack playlist tracks</code> for the side agents start from. A qualified one stays an entity, since agents need the qualifier</td>
 </tr>
 <tr>
 <td>A foreign key of several columns</td>
@@ -1405,6 +1427,23 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
 <p><code>describe_entity</code> marks an owned collection <code>"owned": true</code>, and a delete tool's description says what it deletes
 with the row. The owned rows must be <code>writable</code> for a delete to run (see
 <a href="../writes-and-locking/">Writes and optimistic locking</a>). Startup refuses a cascade on a to-one relationship.</p>
+<h4 id="many-to-many-hiding-a-link-table">Many-to-many: hiding a link table<a class="headerlink" href="#many-to-many-hiding-a-link-table" title="Permanent link">&para;</a></h4>
+<p>A link table that holds two foreign keys and nothing else (<code>PRODUCT_TAG(PRODUCT_ID, TAG_ID)</code>) can disappear behind
+a <code>many-to-many</code>, mapped one way. Most links are navigated from one side (a product's tags, rarely a tag's
+products), so you choose the side that holds the collection. <code>relationships</code> recommends one: the side with fewer
+links per parent, as long as it stays small, and on a tie the side the table's name starts with:</p>
+<div class="highlight"><pre><span></span><code>ProductTag links Product and Tag (PRODUCT_TAG, foreign keys only): a many-to-many can hide it, mapped one way
+    Product.tags: per Product max 2, average 2.0 -&gt; small
+    Tag.products: per Tag max 3, average 2.0 -&gt; small
+    recommended: edit many-to-many ProductTag product   (Product.tags). Confirm the direction agents navigate. ...
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/shop<span class="w"> </span>many-to-many<span class="w"> </span>ProductTag<span class="w"> </span>product<span class="w">        </span><span class="c1"># Product.tags</span>
+java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/shop<span class="w"> </span>many-to-many<span class="w"> </span>ProductTag<span class="w"> </span>tag<span class="w"> </span>products<span class="w">   </span><span class="c1"># or Tag.products</span>
+</code></pre></div>
+<p>The link entity, and any collection of it, is removed. Reads and filters go through the table (<code>tags.label</code>).
+Keep the entity instead when agents add or remove links, since writes need it, or when the table holds anything
+else: a qualifier in its key (<code>ROLE</code>) or a value (<code>ADDED_AT</code>). <code>edit</code> refuses those. To undo, run <code>init</code> for the
+table again.</p>
 <h4 id="order-collections-whose-rows-have-a-place">Order: collections whose rows have a place<a class="headerlink" href="#order-collections-whose-rows-have-a-place" title="Permanent link">&para;</a></h4>
 <p>Some children have a place in their parent: the tracks of a playlist, the steps of a recipe. When the child table
 has an integer column for it, 0 for the first row, <code>ordered</code> names it:</p>
@@ -1454,6 +1493,10 @@ report uses until you update the report, so simplify the model before writing re
 <tr>
 <td><code>owned &lt;Entity&gt; &lt;collection&gt; [none]</code></td>
 <td>Makes a collection's rows belong to the entity, so they're deleted with it (or, with <code>none</code>, not)</td>
+</tr>
+<tr>
+<td><code>many-to-many &lt;LinkEntity&gt; &lt;from&gt; [&lt;name&gt;]</code></td>
+<td>Hides a link table of foreign keys only behind a one-way many-to-many on the entity <code>from</code> refers to (<code>ProductTag product</code> gives <code>Product.tags</code>)</td>
 </tr>
 <tr>
 <td><code>ordered &lt;Entity&gt; &lt;collection&gt; &lt;position&gt;\|none</code></td>
