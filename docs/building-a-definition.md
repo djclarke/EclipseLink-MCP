@@ -145,7 +145,7 @@ Cases `init` handles with a default, and what you can change:
 | Case | Default | To change it |
 |---|---|---|
 | A reference to the same table (`REPORTS_TO`) | `reportsTo`, one way | `add-inverse Employee reportsTo directReports` |
-| A join table: its key includes two or more foreign keys (`PLAYLIST_TRACK`), perhaps with a qualifier (`ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE)`) | An entity with a relationship to each side, and no collections. The README calls it a many-to-many link when it holds only foreign keys, and otherwise names its qualifier or other values | `add-inverse PlaylistTrack playlist tracks` for the side agents start from. A many-to-many mapping that hides a link table is not available yet; a qualified one stays an entity, since agents need the qualifier |
+| A join table: its key includes two or more foreign keys (`PLAYLIST_TRACK`), perhaps with a qualifier (`ASSIGNMENT(EMPLOYEE_ID, PROJECT_ID, ROLE)`) | An entity with a relationship to each side, and no collections. The README calls it a many-to-many link when it holds only foreign keys, and otherwise names its qualifier or other values | A link of foreign keys only (`PRODUCT_TAG`) can become a one-way many-to-many: `many-to-many ProductTag product` gives `Product.tags` and hides the table (see below). Otherwise `add-inverse PlaylistTrack playlist tracks` for the side agents start from. A qualified one stays an entity, since agents need the qualifier |
 | A foreign key of several columns | One relationship with a join column per column, named after the target | As for any other |
 | A foreign key to a unique key other than the primary key | A plain attribute holding the value, with a warning | Filter on the value |
 | A unique foreign key | One-to-one, never a collection | `unlink` if the key is enough |
@@ -165,6 +165,30 @@ java -jar eclipselink-mcp-server.jar edit --definition defs/sales owned Order li
 `describe_entity` marks an owned collection `"owned": true`, and a delete tool's description says what it deletes
 with the row. The owned rows must be `writable` for a delete to run (see
 [Writes and optimistic locking](writes-and-locking.md)). Startup refuses a cascade on a to-one relationship.
+
+#### Many-to-many: hiding a link table
+
+A link table that holds two foreign keys and nothing else (`PRODUCT_TAG(PRODUCT_ID, TAG_ID)`) can disappear behind
+a `many-to-many`, mapped one way. Most links are navigated from one side (a product's tags, rarely a tag's
+products), so you choose the side that holds the collection. `relationships` recommends one: the side with fewer
+links per parent, as long as it stays small, and on a tie the side the table's name starts with:
+
+```text
+ProductTag links Product and Tag (PRODUCT_TAG, foreign keys only): a many-to-many can hide it, mapped one way
+    Product.tags: per Product max 2, average 2.0 -> small
+    Tag.products: per Tag max 3, average 2.0 -> small
+    recommended: edit many-to-many ProductTag product   (Product.tags). Confirm the direction agents navigate. ...
+```
+
+```sh
+java -jar eclipselink-mcp-server.jar edit --definition defs/shop many-to-many ProductTag product        # Product.tags
+java -jar eclipselink-mcp-server.jar edit --definition defs/shop many-to-many ProductTag tag products   # or Tag.products
+```
+
+The link entity, and any collection of it, is removed. Reads and filters go through the table (`tags.label`).
+Keep the entity instead when agents add or remove links, since writes need it, or when the table holds anything
+else: a qualifier in its key (`ROLE`) or a value (`ADDED_AT`). `edit` refuses those. To undo, run `init` for the
+table again.
 
 #### Order: collections whose rows have a place
 
@@ -205,6 +229,7 @@ report uses until you update the report, so simplify the model before writing re
 | `remove-attribute <Entity> <attr>... [--with-inverse]` | Hides attributes from agents. Keys can't be removed |
 | `add-inverse <Entity> <relationship> [<name>]` | Adds the one-to-many collection of a many-to-one on its target (`add-inverse Orders customer` gives `Customer.orders`) |
 | `owned <Entity> <collection> [none]` | Makes a collection's rows belong to the entity, so they're deleted with it (or, with `none`, not) |
+| `many-to-many <LinkEntity> <from> [<name>]` | Hides a link table of foreign keys only behind a one-way many-to-many on the entity `from` refers to (`ProductTag product` gives `Product.tags`) |
 | `ordered <Entity> <collection> <position>\|none` | Keeps a collection's rows in the order of their integer `position` attribute, 0 for the first, renumbered by writes (or, with `none`, in no order) |
 | `unlink <Entity> <relationship>` | Turns a to-one relationship back into its key column (`product` becomes `productId`) |
 | `remove-entity <Entity>` | Drops an entity. References to it become key attributes |
