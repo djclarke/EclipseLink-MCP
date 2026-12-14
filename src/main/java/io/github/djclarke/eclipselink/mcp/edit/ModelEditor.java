@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -314,6 +315,118 @@ public final class ModelEditor {
     }
 
     private static final String POSITION = "mcp.position";
+
+    /**
+     * Replaces a link entity, whose table holds two foreign keys and nothing else, with a one-way {@code many-to-many}
+     * on the entity its {@code from} relationship refers to (spec 2.11): {@code ProductTag product} gives
+     * {@code Product.tags}, mapped through the link table, and removes ProductTag and any collection of it. Only one
+     * direction is mapped: the user chooses it ({@code relationships} recommends one from the row counts).
+     */
+    public void manyToMany(String link, String from, String name) {
+        Element e = entity(link);
+        Element fromRel = attribute(e, from);
+        List<Element> toOnes = new ArrayList<>();
+        Set<String> joined = new java.util.HashSet<>();
+        for (Element a : attributesOf(e)) {
+            switch (a.getLocalName()) {
+                case "id" -> { }
+                case "many-to-one", "one-to-one" -> {
+                    if (a.hasAttribute("mapped-by")) {
+                        throw notALink(link, a.getAttribute("name") + " is not an owning relationship");
+                    }
+                    toOnes.add(a);
+                    for (Element jc : children(a, "join-column")) {
+                        joined.add(jc.getAttribute("name").toUpperCase(java.util.Locale.ROOT));
+                    }
+                }
+                default -> throw notALink(link, "it also holds " + a.getAttribute("name"));
+            }
+        }
+        if (toOnes.size() != 2 || !toOnes.contains(fromRel)) {
+            throw notALink(link, "it needs exactly two relationships, and " + from + " must be one of them");
+        }
+        List<Element> ids = attributesOf(e).stream().filter(a -> a.getLocalName().equals("id")).toList();
+        for (Element id : ids) {
+            Element c = first(id, "column");
+            String col = c == null ? id.getAttribute("name") : c.getAttribute("name");
+            if (!joined.contains(col.toUpperCase(java.util.Locale.ROOT))) {
+                throw notALink(link, "its key also has " + col);
+            }
+        }
+        if (ids.isEmpty() || first(e, "multitenant") != null || findProperty(e, "mcp.history") != null) {
+            throw notALink(link, ids.isEmpty() ? "it has no key of its foreign keys"
+                    : "it is multitenant or keeps row history, which a hidden link table cannot");
+        }
+        for (Element other : entities()) {
+            for (Element a : attributesOf(other)) {
+                if (a.hasAttribute("target-entity") && simple(a.getAttribute("target-entity")).equals(link)
+                        && !a.getLocalName().equals("one-to-many")) {
+                    throw notALink(link, owner(a) + "." + a.getAttribute("name") + " refers to it");
+                }
+            }
+        }
+        Element toRel = toOnes.get(0) == fromRel ? toOnes.get(1) : toOnes.get(0);
+        String ownerName = simple(fromRel.getAttribute("target-entity"));
+        String targetName = simple(toRel.getAttribute("target-entity"));
+        Element owner = entity(ownerName);
+        if (name == null) {
+            String plural = DefinitionGenerator.plural(targetName);
+            name = Character.toLowerCase(plural.charAt(0)) + plural.substring(1);
+        }
+        checkName(name);
+        if (findAttribute(owner, name) != null) {
+            throw new DefinitionException(ownerName + " already has an attribute " + name + "; pass another name");
+        }
+        String ns = fromRel.getNamespaceURI();
+        Element mtm = doc.createElementNS(ns, "many-to-many");
+        mtm.setAttribute("name", name);
+        mtm.setAttribute("target-entity", toRel.getAttribute("target-entity"));
+        mtm.setAttribute("attribute-type", "java.util.List");
+        Element joinTable = doc.createElementNS(ns, "join-table");
+        Element table = first(e, "table");
+        for (String attr : List.of("name", "schema", "catalog")) {
+            if (table != null && table.hasAttribute(attr)) {
+                joinTable.setAttribute(attr, table.getAttribute(attr));
+            }
+        }
+        for (Element jc : children(fromRel, "join-column")) {
+            joinTable.appendChild(joinColumn(ns, "join-column", jc));
+        }
+        for (Element jc : children(toRel, "join-column")) {
+            joinTable.appendChild(joinColumn(ns, "inverse-join-column", jc));
+        }
+        mtm.appendChild(joinTable);
+        Element attrs = first(owner, "attributes");
+        insertAttribute(attrs, mtm, List.of("description", "id", "embedded-id", "basic", "basic-collection",
+                "basic-map", "version", "many-to-one", "one-to-many", "one-to-one", "variable-one-to-one",
+                "many-to-many"));
+        // One element per line, like init's relationships
+        String indent = indentOf(mtm);
+        for (Element c : childElements(joinTable)) {
+            joinTable.insertBefore(doc.createTextNode("\n" + indent + "        "), c);
+        }
+        joinTable.appendChild(doc.createTextNode("\n" + indent + "    "));
+        mtm.insertBefore(doc.createTextNode("\n" + indent + "    "), joinTable);
+        mtm.appendChild(doc.createTextNode("\n" + indent));
+        changes.add("Added " + ownerName + "." + name + " (many-to-many to " + targetName + " through "
+                + (table == null ? link : table.getAttribute("name")) + ", one way: " + targetName
+                + " has no collection of " + ownerName + ")");
+        removeEntity(link);
+    }
+
+    private Element joinColumn(String ns, String localName, Element from) {
+        Element c = doc.createElementNS(ns, localName);
+        c.setAttribute("name", from.getAttribute("name"));
+        if (from.hasAttribute("referenced-column-name")) {
+            c.setAttribute("referenced-column-name", from.getAttribute("referenced-column-name"));
+        }
+        return c;
+    }
+
+    private static DefinitionException notALink(String link, String why) {
+        return new DefinitionException(link + " is not a link of foreign keys only (" + why + "), so it stays an "
+                + "entity: agents need what it holds, and writes need the entity");
+    }
 
     /** Inserts an attribute after the last of the elements it may follow, indented like its siblings. */
     private void insertAttribute(Element attrs, Element node, List<String> after) {

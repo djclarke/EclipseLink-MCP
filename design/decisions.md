@@ -100,6 +100,16 @@ are locked, kept in history and recorded like any other change.
 
 ## Security and data access
 
+### S18. Many-to-many for link tables is one way, and the user picks the side
+
+*Decided 2026-12-14 (Doug).* A link table of foreign keys only can be hidden behind a `many-to-many`. Most are
+navigated in one direction, so the mapping is unidirectional, and the direction is identified with the user:
+`relationships` recommends the side from row counts (the small side with fewer links per parent), and the skill
+asks the user to confirm it before `edit many-to-many`. Details: [server-definition 2.11](server-definition.md#211-relationships-ownership-and-order).
+
+Why: a two-way mapping doubles what agents see and what the kind and tenancy rules must allow, for a direction
+rarely used; the data suggests a direction but only the user knows which side agents start from.
+
 ### Q11. Caching
 
 *Decided 2026-11-25.* Only `reference` entities (read-only, shared across tenants, never multitenant) use the shared

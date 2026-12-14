@@ -122,6 +122,9 @@ public final class RelationshipsCommand {
             for (Relationship r : found) {
                 out.println(format(r, max));
             }
+            for (Link l : links(model, found)) {
+                out.println(format(l, max, counts));
+            }
             if (counts) {
                 out.println();
                 out.println("A collection is small when no parent has more than " + max + " children (--max). Map "
@@ -156,6 +159,119 @@ public final class RelationshipsCommand {
             s.append("\n    to add it: edit add-inverse ").append(r.entity()).append(' ').append(r.name());
         }
         return s.toString();
+    }
+
+    /**
+     * A link entity: its table holds two foreign keys, which make up its key, and nothing else. A one-way
+     * many-to-many can hide it (spec 2.11); {@code a} and {@code b} are its relationships, each with the links per
+     * parent on that side.
+     */
+    public record Link(String entity, String table, Relationship a, Relationship b, String aNotAllowed,
+                       String bNotAllowed) {
+
+        /** Why {@code r}'s target may not hold the collection, or null. */
+        String notAllowed(Relationship r) {
+            return r == a ? aNotAllowed : bNotAllowed;
+        }
+    }
+
+    /** The link entities among the relationships listed (both of their relationships listed). */
+    public static List<Link> links(ModelRuntime model, List<Relationship> found) {
+        List<Link> out = new ArrayList<>();
+        for (Map.Entry<String, ClassDescriptor> e : new TreeMap<>(model.entities()).entrySet()) {
+            ClassDescriptor d = e.getValue();
+            List<OneToOneMapping> toOnes = new ArrayList<>();
+            boolean pure = d.getTables().size() == 1 && !Multitenancy.isTenant(d);
+            for (DatabaseMapping m : d.getMappings()) {
+                if (m instanceof OneToOneMapping o && o.isForeignKeyRelationship()) {
+                    toOnes.add(o);
+                } else if (!(m.isDirectToFieldMapping() && d.getPrimaryKeyFields().contains(m.getField()))) {
+                    pure = false;
+                }
+            }
+            if (!pure || toOnes.size() != 2) {
+                continue;
+            }
+            java.util.Set<String> foreign = new java.util.HashSet<>();
+            toOnes.forEach(o -> o.getForeignKeyFields().forEach(f -> foreign.add(f.getName().toUpperCase(Locale.ROOT))));
+            if (d.getPrimaryKeyFields().isEmpty() || !d.getPrimaryKeyFields().stream()
+                    .allMatch(f -> foreign.contains(f.getName().toUpperCase(Locale.ROOT)))) {
+                continue;
+            }
+            Relationship a = find(found, e.getKey(), toOnes.get(0).getAttributeName());
+            Relationship b = find(found, e.getKey(), toOnes.get(1).getAttributeName());
+            if (a != null && b != null) {
+                ClassDescriptor ta = toOnes.get(0).getReferenceDescriptor();
+                ClassDescriptor tb = toOnes.get(1).getReferenceDescriptor();
+                Collection<ClassDescriptor> all = model.entities().values();
+                out.add(new Link(e.getKey(), d.getTableName(), a, b, notAllowed(tb, ta, all), notAllowed(ta, tb, all)));
+            }
+        }
+        return out;
+    }
+
+    private static Relationship find(List<Relationship> found, String entity, String name) {
+        return found.stream().filter(r -> r.entity().equals(entity) && r.name().equals(name)).findFirst().orElse(null);
+    }
+
+    /**
+     * The relationship whose target should hold the many-to-many, or null when neither side is small: the side
+     * with fewer links per parent, and on a tie the side the table's name starts with ({@code PRODUCT_TAG}: a
+     * product's tags). Agents use a collection from the entity they start at, so the user confirms it.
+     */
+    public static Relationship recommended(Link l, int max) {
+        boolean aSmall = l.aNotAllowed() == null && (l.a().counts() == null || l.a().counts().max() <= max);
+        boolean bSmall = l.bNotAllowed() == null && (l.b().counts() == null || l.b().counts().max() <= max);
+        if (aSmall != bSmall) {
+            return aSmall ? l.a() : l.b();
+        }
+        if (!aSmall) {
+            return null;
+        }
+        if (l.a().counts() != null && l.b().counts() != null && l.a().counts().max() != l.b().counts().max()) {
+            return l.a().counts().max() < l.b().counts().max() ? l.a() : l.b();
+        }
+        String table = l.table().toUpperCase(Locale.ROOT).replace("_", "");
+        String bName = l.b().target().toUpperCase(Locale.ROOT);
+        String aName = l.a().target().toUpperCase(Locale.ROOT);
+        return table.startsWith(bName) && !table.startsWith(aName) ? l.b() : l.a();
+    }
+
+    static String format(Link l, int max, boolean counts) {
+        StringBuilder s = new StringBuilder(l.entity()).append(" links ").append(l.a().target()).append(" and ")
+                .append(l.b().target()).append(" (").append(l.table()).append(", foreign keys only): a many-to-many "
+                + "can hide it, mapped one way");
+        for (Relationship r : List.of(l.a(), l.b())) {
+            Relationship other = r == l.a() ? l.b() : l.a();
+            s.append("\n    ").append(r.target()).append('.').append(collectionName(other.target())).append(": ");
+            if (r.counts() == null) {
+                s.append("not counted");
+            } else {
+                s.append(String.format(Locale.ROOT, "per %s max %d, average %.1f", r.target(), r.counts().max(),
+                        r.counts().average())).append(r.counts().max() <= max ? " -> small" : " -> large");
+            }
+            String no = l.notAllowed(r);
+            if (no != null) {
+                s.append(" (not allowed: ").append(no).append(')');
+            }
+        }
+        Relationship pick = recommended(l, max);
+        if (pick == null) {
+            s.append("\n    neither side can hold it: keep ").append(l.entity()).append(" as an entity, and query it "
+                    + "with a filter");
+        } else {
+            Relationship other = pick == l.a() ? l.b() : l.a();
+            s.append("\n    recommended: edit many-to-many ").append(l.entity()).append(' ').append(pick.name())
+                    .append("   (").append(pick.target()).append('.').append(collectionName(other.target()))
+                    .append(counts ? "" : "; by the table's name only, run with counts to compare the sides")
+                    .append("). Confirm the direction agents navigate. Keep the entity if agents add or remove links");
+        }
+        return s.toString();
+    }
+
+    private static String collectionName(String entity) {
+        String plural = io.github.djclarke.eclipselink.mcp.generate.DefinitionGenerator.plural(entity);
+        return Character.toLowerCase(plural.charAt(0)) + plural.substring(1);
     }
 
     /** The owning to-one relationships of the model, sorted by entity, optionally only those named. */
