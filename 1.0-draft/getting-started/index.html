@@ -446,6 +446,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Clone and build the runtime">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From a release
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1041,6 +1058,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Clone and build the runtime">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#from-a-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        From a release
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1141,7 +1175,8 @@
 
 
 <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
-<p>Everything starts from a clone of this repository: there is no packaged download yet. The clone holds the
+<p>Everything starts from a clone of this repository: no release has been published yet (the first, a pre-release,
+is being prepared; see <a href="#from-a-release">From a release</a>). The clone holds the
 runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.</p>
 <p>A second way is planned but not built yet: install only the skills, as a plain skills download for any agent that
@@ -1170,6 +1205,26 @@ and order lines. It has a read-only account, <code>MCP_READER</code>, and an acc
 build or reset only the database:</p>
 <div class="highlight"><pre><span></span><code>mvn<span class="w"> </span>-Psample-db<span class="w"> </span>process-test-resources
 </code></pre></div>
+<h3 id="from-a-release">From a release<a class="headerlink" href="#from-a-release" title="Permanent link">&para;</a></h3>
+<blockquote>
+<p><strong>Pre-release, not published yet.</strong> The first release, <code>0.1.0-alpha.1</code>, is being rehearsed as a draft that only
+the project's committers can see. Until it is published, build the runtime from a clone as above. Pre-releases
+can still change commands and formats.</p>
+</blockquote>
+<p>A release of EclipseLink MCP is a <a href="https://github.com/djclarke/eclipselink-mcp/releases">GitHub Release</a> with the
+runtime JAR, the design-time skills as a zip, the licenses and notices, and a <code>SHA256SUMS</code> file. With a release you
+need Java 21 or later, but no clone and no Maven:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/djclarke/eclipselink-mcp/releases/download/v0.1.0-alpha.1/eclipselink-mcp-server-0.1.0-alpha.1.jar
+curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/djclarke/eclipselink-mcp/releases/download/v0.1.0-alpha.1/SHA256SUMS
+sha256sum<span class="w"> </span>-c<span class="w"> </span>--ignore-missing<span class="w"> </span>SHA256SUMS<span class="w">        </span><span class="c1"># macOS: shasum -a 256 -c --ignore-missing SHA256SUMS</span>
+java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server-0.1.0-alpha.1.jar<span class="w"> </span>--help
+</code></pre></div>
+<p>The JAR is the same runtime the other pages call <code>eclipselink-mcp-server.jar</code>. The skills zip
+(<code>eclipselink-mcp-skills-&lt;version&gt;.zip</code>) holds one folder per skill, in Agent Skills format, to unzip into your
+agent's skills folder (for example <code>.agents/skills/</code> or <code>.claude/skills/</code>); in this pre-release the skill still
+assumes a clone in places (roadmap P9). The runtime is not in any Maven repository: to run it from a Maven build,
+install the downloaded JAR into your local repository with <code>mvn install:install-file</code>
+(<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/RELEASING.md#using-a-release-from-maven">how</a>).</p>
 <h2 id="two-ways-on">Two ways on<a class="headerlink" href="#two-ways-on" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
