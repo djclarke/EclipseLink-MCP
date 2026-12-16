@@ -128,24 +128,26 @@ is whether the descriptor also carries the version, so a runtime started without
 ### S24. Caching in a cluster
 
 *Proposed (2026-12-16), from Doug's ask to look at cache coordination for clustered deployments:* keep "read the
-database every call" as the default, and let a user cache a few rarely changed entities by name
+database every call" as the default, and let a user cache a few rarely changed `writable` entities by name
 ([server-definition 5.8](server-definition.md#58-caching-in-a-cluster); roadmap X1 to X8). The finding behind it:
 EclipseLink cache coordination only propagates writes committed through the cluster's own instances, so it helps
 rarely changed `writable` entities but not `reference` or `external` data, which other systems or releases change.
-Open points:
+Doug's constraints (2026-12-16): a channel that is generally available, needs minimal extra infrastructure, and is not
+tied to one database vendor. Open points:
 
-- **Transport.** Doug (2026-12-16): stay with pub/sub transports that are generally available and need minimal extra
-  infrastructure. Proposed: PostgreSQL `NOTIFY` first (X1), since it needs nothing beyond the database and works on
-  every cloud platform, including Cloud Run, Azure Container Apps and App Runner where instances cannot reach each
-  other ([server-definition 5.8.8](server-definition.md#588-kubernetes-compose-and-cloud-platforms)). JGroups on
-  request (X5), for other databases; JMS and RMI not planned.
-- **Invalidate, never send changes.** Proposed: always `INVALIDATE_CHANGED_OBJECTS`, because entities are dynamic
-  classes generated per instance and the next read reloads from the database anyway.
-- **A time to live is required** on every cached `writable` or `external` entity, as the backstop for a lost message
-  or a write made outside the cluster. Proposed default offered by the skill: 1 hour.
-- **Without coordination.** Proposed: a cached writable entity is allowed with no transport configured (stdio, one
-  instance), staleness bounded by its TTL, and the startup line says so. The stricter alternative refuses it on HTTP
-  unless a transport is configured.
-- **External data.** Proposed: PostgreSQL change notification (X4) with triggers generated as a script for a DBA,
-  never applied by the server, so `external` entities can be cached too. Oracle DCN stays on request (O3).
-- **What comes first.** Proposed order: X1 and X2 (PostgreSQL transport and `invalidate`), then X3 (cached writable), then X4 (change notification, which reuses X1's connection).
+- **Channel.** Proposed: each instance polls the change-record table the server already writes (X1), every 5 seconds.
+  It works with any database on any platform, needs nothing deployed, and is transactional, so no invalidation is
+  lost. The cost is a few seconds of staleness on other instances and one small indexed query per instance per poll.
+  JGroups (push, milliseconds) on request where instances can reach each other; database notifications (PostgreSQL,
+  Oracle) on request as vendor-specific additions only; JMS and RMI not planned.
+- **Change records become required** for a cached writable entity when polling is on. Proposed: yes; the skill already
+  recommends them for every writable entity.
+- **Invalidate, never send changes.** Proposed: always invalidation, because entities are dynamic classes generated
+  per instance and the next read reloads from the database anyway.
+- **A time to live is required** on every cached writable entity, as the backstop for writes made outside the server.
+  Proposed default offered by the skill: 1 hour.
+- **Without a channel.** Proposed: a cached writable entity is allowed with `coordination: none` (stdio, one
+  instance), staleness bounded by its TTL, and the startup line says so. The stricter alternative refuses it on HTTP.
+- **What comes first.** Proposed order: X1 and X2 (polling and `invalidate`), then X3 (cached writable). X4 and X5 on
+  request.
+
