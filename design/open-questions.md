@@ -90,3 +90,21 @@ per accepted step, and pushed or opened as a pull request only when they ask
 the default path in an existing repository (`mcp/<name>/` is proposed), whether the CI template is offered by default
 or only on request, and whether the skill squashes its step commits before a pull request or keeps them as the trail
 (keeping them is proposed).
+
+### S20. Definition tests
+
+*Proposed (2026-12-16):* tests as YAML steps in the definition's `tests/` folder, run by `--test`, each in a
+transaction that is rolled back ([server-definition 3.7](server-definition.md#37-definition-tests-tests); roadmap T1 to
+T6). Open points:
+
+- **Assertion style.** Proposed: structural assertions that the skill picks for each tool (counts as minimums, key
+  fields, the shape of items, expected errors). The alternatives are golden files that keep a whole result with its
+  volatile fields masked, which are quicker to write and catch more but break whenever the data changes, or both, with
+  golden files opt-in per test.
+- **Test database.** Proposed: tests run against whatever database the descriptor names, so the user points them at a
+  test copy with `${env:...}` settings, and CI gets a PostgreSQL service loaded from the user's own schema and seed
+  scripts. The alternatives are Testcontainers started by the runner (needs Docker), or the user's shared development
+  database with only rolled-back tests. Nothing reliably tells a production database apart, so the runner cannot
+  refuse one; the docs will say not to point tests at production.
+- **Write tests on a read-only account.** A rolled-back write still needs an account that may write. Proposed: such
+  tests are reported as skipped, with the reason, when the account cannot write.
