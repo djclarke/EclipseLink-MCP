@@ -69,8 +69,8 @@ services:
       # Metrics for Prometheus on port 9464, reached only on the Compose network (not published on the host).
       AW_METRICS: prometheus
       AW_METRICS_HOST: 0.0.0.0
-      AW_SLOW_QUERY_MILLIS: 250
-      # Empty: the HTTP defaults (max 10, wait 10s). load.sh restarts the server with a tiny pool to show BUSY.
+      AW_SLOW_QUERY_MILLIS: 50                # low for the demo, so the slow-query panel shows some
+      # Empty: the HTTP defaults (max 10, wait 10s). load.sh restarts the server with a demo pool (3, no wait).
       AW_POOL_MAX: ${AW_POOL_MAX:-}
       AW_POOL_WAIT_SECONDS: ${AW_POOL_WAIT_SECONDS:-}
     ports:
@@ -109,7 +109,8 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "3000:3000"

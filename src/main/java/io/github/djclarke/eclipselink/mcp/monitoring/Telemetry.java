@@ -85,6 +85,8 @@ public class Telemetry implements AutoCloseable {
                 .setExplicitBucketBoundariesAdvice(SECONDS).build();
         this.timeouts = meter.counterBuilder("db.client.connection.timeouts").setUnit("{timeout}")
                 .setDescription("Tool calls refused with BUSY: no database connection came free in time").build();
+        // Exported as 0 from the start, so the first refusals count in a rate or increase.
+        timeouts.add(0, pool);
         Attributes used = pool.toBuilder().put(STATE, "used").build();
         Attributes idle = pool.toBuilder().put(STATE, "idle").build();
         meter.upDownCounterBuilder("db.client.connection.count").setUnit("{connection}")
