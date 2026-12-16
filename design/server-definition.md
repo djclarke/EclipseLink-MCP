@@ -31,6 +31,8 @@ sales-db/                          # one server definition
 │   └── ship-order.yaml            # one named write operation per file; exposed only when tools.writes allows its action on its entity (optional)
 ├── prompts/
 │   └── quarterly-review.md        # author-defined MCP prompts (optional)
+├── tests/
+│   └── order-details.yaml         # definition tests: tool calls and expected results; not served (optional, proposed, 3.7)
 ├── drivers/                       # JDBC driver JARs (optional, see 3.3)
 └── README.md                      # generated summary of the definition
 ```
@@ -602,6 +604,72 @@ themselves. The design-time skill will instead generate the definition into a gi
 - **Provenance.** `package` records the commit and whether the tree was clean in `package.json`; the startup line and
   audit records (5.5) carry the commit next to the definition fingerprint when it is known, so the two can be checked
   against each other.
+
+### 3.7 Definition tests: `tests/`
+
+*Proposed (2026-12-16), not built; roadmap T1 to T6, open points in
+[S20](open-questions.md#s20-definition-tests).* `--validate` (6) proves that a definition loads and that every tool
+resolves against the database; it says nothing about what a tool returns. Definition tests record what the user
+expects agents to see, as plain YAML beside the definition, so a model edit, a schema change in the database or a
+runtime upgrade that changes a result fails a test instead of reaching an agent.
+
+```yaml
+# tests/order-details.yaml
+description: Order details show the customer and every line
+steps:
+  - call: query_order_details
+    arguments: { orderId: 1006 }
+    expect:
+      count: 1                                  # items returned (also min / max)
+      fields:                                   # JSON paths into the result
+        items[0].customer.name: Ada Lopez
+        items[0].status: { in: [OPEN, SHIPPED, CANCELLED] }
+        items[0].lines: { minCount: 1 }
+      shape:                                    # every item has these attributes, and no others
+        items[*]: [id, orderDate, status, version, customer, lines]
+```
+
+```yaml
+# tests/customer-update-conflict.yaml
+description: Two updates from the same read; the second is a CONFLICT that tells the agent to re-read
+steps:
+  - name: read
+    call: find_entity
+    arguments: { entity: Customer, id: 42 }
+  - call: update_customer
+    arguments: { id: 42, version: "${read.item.version}", email: first@example.com }
+  - call: update_customer
+    arguments: { id: 42, version: "${read.item.version}", email: second@example.com }
+    expect:
+      error: CONFLICT
+      fields:
+        error.details.refresh.tool: find_entity
+```
+
+- **Steps.** A test is one or more steps. Each calls a tool by name with arguments, as an agent would, through the same
+  code as an MCP call: argument checks, limits, entity kinds, write conditions and locking all apply. A named step's
+  result can be used by later steps (`${read.item.version}`), so a test does not hard-code versions or generated keys.
+- **Assertions.** `count`, `minCount` and `maxCount` on the items, report rows or a collection; `fields` with exact
+  values, `in`, `matches` (a regular expression), `present` or `absent`; `shape`, the attribute names every item has;
+  and `error` with the expected code (`CONFLICT`, `PRECONDITION_FAILED`, `INVALID_PARAMETER`, `NOT_FOUND`, or a write
+  refused because `tools.writes` does not allow it). A step with no `expect` must simply succeed. Whole-result golden
+  files are not part of the proposal (S20).
+- **Transactions.** Each test runs in one database transaction that is rolled back at the end, like `call`'s dry run
+  (7.5), so a write test leaves no rows, history or change records and can be run again. `--commit` does not apply.
+  A later step in the test sees the earlier steps' writes, so a test can create the order it then reads (T6).
+- **Running.** `java -jar eclipselink-mcp-server.jar --definition <dir> --test [<test>...] [--test-report <dir>]` runs
+  the tests against the descriptor's database, prints pass, fail or skipped per test with the first failed assertion
+  and the JSON it saw, writes JUnit XML to `--test-report` for CI, and exits non-zero when a test fails. Test calls are
+  audited like any call (5.5), with `"test": true` in the record.
+- **Not served, not packaged.** `tests/` is left out of the definition fingerprint (5.5) and out of every package
+  (3.5.6): tests never change what agents see, and a package carries only what it serves.
+- **Who writes them.** The design-time skill writes one test for each query, report and write the user accepts, from
+  the example call it already showed them, and runs `--test` after each step as it runs `--validate` (T3). With a
+  target repository (3.6), the test goes in the same commit as the tool. Users and other agents can write or change
+  tests by hand; the format needs no particular agent.
+- **Data that changes.** Assertions default to what stays true as rows change: the shape of the result, keys and
+  reference data, the presence of an error, and counts as `minCount` rather than exact totals. Exact numbers suit a
+  fixed test database, rows the test creates itself, or entities with history read `asOf` a fixed time (2.10).
 
 ## 4. MCP surface
 
