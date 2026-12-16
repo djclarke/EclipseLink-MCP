@@ -1,0 +1,46 @@
+
+== 0. The demo pool: the server restarts with 3 connections and no wait for a free one
+Dashboard: http://localhost:3000 (Prometheus: http://localhost:9090)
+
+== 1. Agents read for 120s: three analysts at once
+Watch: calls per second by tool, p95 call time, database time per entity, connections in use.
+Done.
+
+== 2. A stale write: the order desk approves an order with an old revision
+Order 75128 is at revision 1; the approval (status 2) sends revision 0.
+update_sales_order -> CONFLICT
+update_sales_order -> CONFLICT
+update_sales_order -> CONFLICT
+Watch: CONFLICT, and Errors by code and tool. Nothing was changed.
+
+== 3. Too many calls for the pool: 60 at once against 3 connections
+60 calls at once: 19 answered, 41 BUSY
+Watch: Connections at max, BUSY, and Pool sizing at 100% of max.
+
+== 4. What the metrics hold: names and labels, nothing else
+Metrics:
+  db_client_connection_count
+  db_client_connection_idle_min
+  db_client_connection_max
+  db_client_connection_pending_requests
+  db_client_connection_timeouts_total
+  db_client_connection_wait_time_seconds_bucket
+  db_client_connection_wait_time_seconds_count
+  db_client_connection_wait_time_seconds_sum
+  eclipselink_connection_closes_total
+  eclipselink_connection_opens_total
+  eclipselink_mcp_connection_peak_used
+  eclipselink_query_duration_seconds_bucket
+  eclipselink_query_duration_seconds_count
+  eclipselink_query_duration_seconds_sum
+  mcp_server_operation_duration_seconds_bucket
+  mcp_server_operation_duration_seconds_count
+  mcp_server_operation_duration_seconds_sum
+Labels:
+  __name__, db_client_connection_pool_name, db_client_connection_state, eclipselink_entity, 
+  eclipselink_mcp_tool_kind, eclipselink_query_kind, error_type, gen_ai_operation_name, 
+  gen_ai_tool_name, instance, job, le, mcp_method_name, sample, service_name, telemetry_sdk_language, 
+  telemetry_sdk_name, telemetry_sdk_version
+Entities seen: Address, Customer, Product, ProductListPriceHistory, SalesOrderDetail, SalesOrderHeader, SalesPerson, SalesTerritory, ShipMethod, Store
+Tool, entity and error names come from the server definition. No SQL, argument or row value is exported.
+The server still runs the demo pool. Restore the usual one with: docker compose up -d mcp
