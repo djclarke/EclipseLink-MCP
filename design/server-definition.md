@@ -1373,6 +1373,22 @@ and coordination errors.
   HTTP sample is the place to show it (X7).
 - **PostgreSQL transport:** nothing to set up; it needs only what every instance already has.
 
+**Cloud platforms.** No major cloud network carries multicast (AWS only through Transit Gateway multicast), which is
+why JGroups runs over TCP with DNS discovery. Whether JGroups works then depends on whether instances can reach each
+other directly:
+
+| Platform | JGroups (TCP, `DNS_PING`) | PostgreSQL `NOTIFY` | JMS |
+|---|---|---|---|
+| Kubernetes: EKS, AKS, GKE, self-managed | Works: pods reach each other by default; a NetworkPolicy or firewall must allow port 7800 | Works | Works with a broker |
+| AWS ECS or Fargate | Works: the security group allows 7800 between tasks, and Cloud Map gives the DNS name | Works | Amazon MQ |
+| VMs behind a load balancer | Works: firewall rule for 7800, and a DNS name or static member list | Works | Works with a broker |
+| Google Cloud Run, Azure Container Apps, AWS App Runner | **Does not work:** instances cannot address each other; traffic arrives only through the load balancer | Works | Managed broker (Amazon MQ, Azure Service Bus) |
+
+The PostgreSQL transport and change notification work on managed PostgreSQL (Amazon RDS and Aurora, Azure Database
+for PostgreSQL Flexible Server, Google Cloud SQL), with two conditions: the `LISTEN` connection is a direct session,
+never through a transaction-mode pooler such as PgBouncer, and on Aurora it goes to the writer endpoint. Coordination
+is meant for instances in one region; each region's cluster keeps its own channel.
+
 ## 6. Validation at startup
 
 The runtime refuses to start, with a clear message, if any of these fail:

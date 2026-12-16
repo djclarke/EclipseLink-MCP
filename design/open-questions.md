@@ -137,6 +137,11 @@ Open points:
 - **Transport.** Proposed: JGroups first (Eclipse's own extension module, no broker, DNS discovery that works in
   Kubernetes and Compose). The alternative is a PostgreSQL `NOTIFY` transport (X6): nothing to deploy or open, but
   PostgreSQL only and code we own. JMS on request; RMI not offered.
+  Cloud networking matters here (Doug asked, 2026-12-16): no cloud carries multicast, and on Cloud Run, Azure
+  Container Apps and App Runner instances cannot reach each other at all, so JGroups works on Kubernetes, ECS and VMs
+  only, while the PostgreSQL transport works wherever the database does
+  ([server-definition 5.8.8](server-definition.md#588-kubernetes-and-compose)). That argues for the PostgreSQL
+  transport as the portable default and JGroups for Kubernetes.
 - **Invalidate, never send changes.** Proposed: always `INVALIDATE_CHANGED_OBJECTS`, because entities are dynamic
   classes generated per instance and the next read reloads from the database anyway.
 - **A time to live is required** on every cached `writable` or `external` entity, as the backstop for a lost message
