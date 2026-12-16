@@ -28,7 +28,7 @@ on:
   workflow_dispatch:
 
 env:
-  DRAFT_VERSION: 1.0-draft
+  DRAFT_VERSION: 0.1-draft
 
 permissions:
   contents: read

@@ -1,7 +1,7 @@
 # Getting started
 
-Everything starts from a clone of this repository: no release has been published yet (the first, a pre-release,
-is being prepared; see [From a release](#from-a-release)). The clone holds the
+You can run the runtime from a release download ([From a release](#from-a-release); the first is the pre-release
+`0.1.0-alpha.1`), but the rest of this page starts from a clone of this repository. The clone holds the
 runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.
 
@@ -41,9 +41,8 @@ mvn -Psample-db process-test-resources
 
 ### From a release
 
-> **Pre-release, not published yet.** The first release, `0.1.0-alpha.1`, is being rehearsed as a draft that only
-> the project's committers can see. Until it is published, build the runtime from a clone as above. Pre-releases
-> can still change commands and formats.
+> **Pre-release.** `0.1.0-alpha.1` is the first release of an incubator project. Pre-releases can still change
+> commands and formats, and there is no support.
 
 A release of EclipseLink MCP is a [GitHub Release](https://github.com/djclarke/eclipselink-mcp/releases) with the
 runtime JAR, the design-time skills as a zip, the licenses and notices, and a `SHA256SUMS` file. With a release you

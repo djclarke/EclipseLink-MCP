@@ -369,6 +369,13 @@ public").* Releases are GitHub Releases on this repository, built by a manually 
 Why: it rehearses the real process, on the real repository, with nothing to move later; a private releases
 repository would need a token for every download and a move at the first public release.
 
+### S22. Docs draft version name
+
+*Decided 2026-12-16 (Doug).* The docs site's live draft from `main` is `0.1-draft`, not `1.0-draft`, matching the
+release numbers that start at `0.1.0-alpha.1`. After the final `0.1.0`, the draft moves to `0.2-draft`.
+
+Why: the draft's name labels the docs readers see between releases, so it should name the version they lead to.
+
 ## Project
 
 ### Q18. Repo relationship

@@ -43,8 +43,8 @@ These are specified or proposed but not available. Don't rely on them yet:
 - **Prompts and completions:** `prompts/*.md` and the built-in `explore_data` prompt ([spec 4.5](../design/server-definition.md#45-prompts)).
 - **The tenant from each caller's token** (`tenancy.claim`, roadmap K4); [multitenancy](multitenancy.md) with one tenant per process is built.
 - **Packaging extras:** a runtime linked with a JDK's `jlink` (`--jdk`), a subset of writes (`--writes Order:update`)
-  and a published release of the runtime JAR (the first, a pre-release, is being rehearsed:
-  [From a release](getting-started.md#from-a-release)). The `package` command itself is built ([packaging](packaging.md)).
+  The `package` command itself is built ([packaging](packaging.md)), and the runtime JAR is released
+  ([From a release](getting-started.md#from-a-release)).
 - **MOXy JSON bindings:** JSON follows the mappings' default shape, and `model.bindings` is rejected.
 - **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads, change notification and RAC failover. EclipseLink
   supports them and EclipseLink MCP can, but they are not built yet. See the

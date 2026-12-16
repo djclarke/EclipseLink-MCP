@@ -190,9 +190,8 @@ rights through the identity provider, not through separate servers.
   against Claude, and the sample realm has no dynamic client registration.
 - **Browser sign-in from Claude Code and other native clients** (roadmap H7): today the HTTP sample passes a token
   in a header.
-- **Downloads without a clone** (roadmap P8 and P9): a released runtime JAR, and the design-time skill as a
-  plain skills download for any agent and as a Claude Code plugin. Today the runtime JAR is built from a clone; the
-  first pre-release is being rehearsed ([From a release](getting-started.md#from-a-release)).
+- **The skill without a clone** (roadmap P9): the design-time skill as a Claude Code plugin, and a skill that no
+  longer assumes a clone. The runtime JAR and a skills zip are released ([From a release](getting-started.md#from-a-release)).
 - **The retrieval agent and Theia over streamable HTTP** (roadmap S7). Both use stdio today.
 - **VS Code, and the skill in agents other than Claude Code** (roadmap N3): the documented steps follow each tool's
   own docs, but have not been tried end to end.
