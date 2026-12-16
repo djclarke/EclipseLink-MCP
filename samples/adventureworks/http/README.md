@@ -60,6 +60,10 @@ subject and client. `docker compose down` stops everything. The data resets with
 
 ## Watch it run: metrics
 
+A four-minute narrated walkthrough of one run, from agents reading to a full pool:
+
+https://github.com/user-attachments/assets/07c1acd7-d5da-48a8-841b-3ef93d4a61c0
+
 The server exports OpenTelemetry metrics ([connections and monitoring](../../../docs/connections-and-monitoring.md#metrics-with-opentelemetry)).
 The `monitoring` profile adds Prometheus, which scrapes them, and Grafana, with a ready-made EclipseLink MCP
 dashboard. Ports 3000 and 9090 must also be free.
