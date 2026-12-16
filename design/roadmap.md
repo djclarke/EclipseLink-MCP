@@ -247,6 +247,25 @@ Doug (2026-12-12): every foreign key is mapped on its owning side; the inverse c
 | R7 | ✅ | ~~Ordered collections: `edit ordered`, a position on create, a move on update, renumbering on delete~~ | **Built** (2026-12-13) | Chinook playlists ([S17](decisions.md#s17-ordered-collections-renumber-as-ordinary-updates)). `ChinookSampleTest`, `ChinookHistoryTest`, `EditCommandTest`. |
 | R8 | ⏳ | Use EclipseLink's `<order-column>` once it works on VIRTUAL entities and its renumbering is kept in row history | On request | EclipseLink 5.0.2 fails with a `NullPointerException` in `OrderColumnMetadata.process` on a dynamic entity. |
 
+## Caching in a cluster (spec: [server-definition 5.8](server-definition.md#58-caching-in-a-cluster))
+
+Proposed 2026-12-16 ([S23](open-questions.md#s23-caching-in-a-cluster)). Lets a clustered HTTP deployment cache a few
+rarely changed entities, kept fresh across instances, instead of reading them on every call. EclipseLink cache
+coordination only sees writes made through the cluster's own instances, so it serves rarely changed `writable`
+entities; data changed elsewhere needs database change notification, an explicit invalidation, or a time to live.
+Nothing here is scheduled.
+
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| X1 | ⏳ | `cluster.coordination: jgroups`: EclipseLink cache coordination over JGroups (`org.eclipse.persistence.extension`), TCP with `DNS_PING` discovery, invalidation only, encrypted by default, a channel per definition | Later | JGroups is Apache-2.0: NOTICE.md entry when shipped. `/health/ready` lists members; metrics count invalidations and errors. Test: two runtimes in one JVM on separate channels and ports. |
+| X2 | ⏳ | `eclipselink-mcp invalidate <Entity>[,...]\|--all`: tells every instance to drop cached rows, for `reference` data changed by a release or batch load | With X1 | Needs no database change. Without a transport configured it says to restart or wait for the TTL. |
+| X3 | ⏳ | Cached `writable` entities: `edit set-kind <E> writable --cache --ttl <d>`; rules (TTL required, refers only to cached entities, not multitenant); skill asks only for entities the user calls rarely changed | After X1 | Lifts the 5.6 rule "writable entities are never cached" for opt-in entities. Two-instance test: A writes, B reads the new row after the invalidation; a stale version is a `CONFLICT` with the usual `refresh` guidance. User guide: entity-kinds.md and a new "Running several instances" page. |
+| X4 | ⏳ | PostgreSQL change notification: trigger SQL generated for review (`edit notify <E>` prints it), a `DatabaseEventListener` on a dedicated `LISTEN` connection, full invalidation on reconnect; lets `external` and `reference` entities be cached with `--notify` | Later | The PostgreSQL analogue of Oracle DCN (O3). Catches every writer, not only this server. Triggers are a schema change, so samples document them. |
+| X5 | ⏳ | `cluster.coordination: jms` over a Jakarta Messaging broker (Eclipse OpenMQ or any broker) | On request | For sites that already run a broker. |
+| X6 | ⏳ | `cluster.coordination: postgres`: a `TransportManager` that sends invalidations with PostgreSQL `NOTIFY` | Later, or instead of X1 | No ports, no discovery, nothing to deploy; PostgreSQL only and our own code. Can share X4's `LISTEN` connection. |
+| X7 | ⏳ | AdventureWorks HTTP sample with two instances (`--scale`), coordination on, and Grafana panels for invalidations | With X1, X3 | Also a Kubernetes example: headless Service and NetworkPolicy. |
+| X8 | ⏳ | RMI transport | Not planned | Listed so it is not proposed again: multicast discovery does not work in most containers and clouds. |
+
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
 
 EclipseLink supports several features that work only on Oracle Database. EclipseLink MCP can support them, but has not
@@ -258,7 +277,7 @@ requests decide which comes first. Oracle features are validated in CI on Oracle
 |---|:-:|---|---|---|
 | O1 | ⏳ | Oracle Virtual Private Database (VPD) multitenancy: `edit multitenant <Entity> vpd <COLUMN>` | On request | EclipseLink's `VPD` multitenant type. The database adds the tenant predicate through a VPD policy, so rows stay isolated even for SQL that does not come through EclipseLink. Needs the tenant set on each connection (a session context), and a DBA to create the policy. Today the runtime refuses a VPD mapping with a message. Can be built and tested on Oracle Database 23ai Free, which includes VPD ([licensing information](https://docs.oracle.com/en/database/oracle/oracle-database/23/dblic/Licensing-Information.html), Security table), as EclipseLink's own tests use. |
 | O2 | ⏳ | Oracle Flashback for as-of reads | On request | `asOf` on entities without history tables, through EclipseLink's `AsOfClause` and Flashback Query. Limited by the database's undo retention, so not a replacement for row history as compliance evidence (2.10). |
-| O3 | ⏳ | Database change notification for `reference` entities | On request | EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8). |
+| O3 | ⏳ | Database change notification for `reference` entities | On request | EclipseLink's Oracle DCN invalidates cached rows when they change, instead of a time to live or a restart (2.8). Like X4 (PostgreSQL), it would also let rarely changed `external` entities be cached ([server-definition 5.8.4](server-definition.md#584-database-change-notification)). |
 | O4 | ⏳ | PL/SQL procedures, records and collections as tools | On request | EclipseLink's `PLSQLStoredProcedureCall`. Would come after stored-procedure tools in general. |
 | O5 | ⏳ | Oracle proxy authentication | On request | Each call runs as the caller's own database user through one pooled account, so the database enforces per-caller privileges (relates to Q13a, the security model). |
 | O0 | ⏳ | Oracle CI through [Oracle Test Pilot](https://testpilot.oracle.com/) | Before O1 | Oracle's free program for open-source GitHub projects: existing GitHub Actions tests run against Oracle Base Database Service 19c, 21c and 26ai (including 26ai RAC) and Autonomous AI Database 19c and 26ai, on runners Oracle provides. Projects are nominated, then reviewed and onboarded; Hibernate ORM, Micronaut Data, Quarkus and Django use it. Steps: an Oracle test profile (the driver fetched in CI, never shipped, 3.3) that runs the type contract, kinds, multitenancy and write tests on Oracle Database 23ai Free locally, then nominate the repository and run the same profile through Test Pilot on every supported version. It validates portable features on Oracle first, and each O item adds its own tests there. |

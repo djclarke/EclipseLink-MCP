@@ -124,3 +124,26 @@ repositories. The private Chinook definition repository uses the `pom.xml` form 
 since there is no release yet (Doug, 2026-12-16). Since [decision J](decisions.md#j-the-new-user-journey) has users
 test and package from their own build (D10), the build file is the natural place to fetch the runtime; the open point
 is whether the descriptor also carries the version, so a runtime started without the build can check it.
+
+### S23. Caching in a cluster
+
+*Proposed (2026-12-16), from Doug's ask to look at cache coordination for clustered deployments:* keep "read the
+database every call" as the default, and let a user cache a few rarely changed entities by name
+([server-definition 5.8](server-definition.md#58-caching-in-a-cluster); roadmap X1 to X8). The finding behind it:
+EclipseLink cache coordination only propagates writes committed through the cluster's own instances, so it helps
+rarely changed `writable` entities but not `reference` or `external` data, which other systems or releases change.
+Open points:
+
+- **Transport.** Proposed: JGroups first (Eclipse's own extension module, no broker, DNS discovery that works in
+  Kubernetes and Compose). The alternative is a PostgreSQL `NOTIFY` transport (X6): nothing to deploy or open, but
+  PostgreSQL only and code we own. JMS on request; RMI not offered.
+- **Invalidate, never send changes.** Proposed: always `INVALIDATE_CHANGED_OBJECTS`, because entities are dynamic
+  classes generated per instance and the next read reloads from the database anyway.
+- **A time to live is required** on every cached `writable` or `external` entity, as the backstop for a lost message
+  or a write made outside the cluster. Proposed default offered by the skill: 1 hour.
+- **Without coordination.** Proposed: a cached writable entity is allowed with no transport configured (stdio, one
+  instance), staleness bounded by its TTL, and the startup line says so. The stricter alternative refuses it on HTTP
+  unless a transport is configured.
+- **External data.** Proposed: PostgreSQL change notification (X4) with triggers generated as a script for a DBA,
+  never applied by the server, so `external` entities can be cached too. Oracle DCN stays on request (O3).
+- **What comes first.** Proposed order: X1 and X2 (transport and `invalidate`), then X3 (cached writable), then X4.

@@ -301,7 +301,7 @@ Rules, checked by `edit` and at startup (6):
 
 **Choosing between `reference` and `external`.** The question to ask is "can these rows change while the server is running, other than by a new release?" Product names and prices in the order desk are a judgment call: `reference` when prices change only with a catalogue release (restart the server, or set a TTL), `external` when a back-end pricing system changes them during the day. When in doubt, `external` is always correct; `reference` is only faster.
 
-*Later:* EclipseLink cache coordination or database change notification could invalidate `reference` entities when they change, instead of a TTL or restart. Database change notification is Oracle-specific: not built yet, and on the [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29) (O3) on request.
+*Proposed:* caching in a cluster (5.8) would let a user cache a rarely changed `writable` or `external` entity, kept fresh across instances by EclipseLink cache coordination or by database change notification, and would add an `invalidate` command for `reference` data changed by a release. Oracle Database Change Notification stays on request ([O3](roadmap.md#oracle-specific-features-spec-server-definition-29)).
 
 ### 2.9 Multitenancy
 
@@ -1215,7 +1215,7 @@ monitoring:                         # optional; off by default
 ### 5.6 Scaling and availability
 
 - The server is stateless apart from the connection pool and EclipseLink cache, so HTTP instances scale horizontally behind a load balancer with no sticky sessions (5.4.1). Paging cursors are self-contained (encoded query position), so any instance can serve the next page.
-- **Writable entities are never in the shared cache** (*decided 2026-11-25*; entity kinds in 2.8 make this a per-entity setting). Several instances, or several stdio copies on one desktop (3.4), may write the same rows, and a shared cache in one would serve stale reads after another writes. So every entity whose writes are enabled in `tools.writes`, and every entity locked through one of them (`mcp.lock-through`, such as `OrderLine`), is read from the database on every call. The shared cache is off by default already (`eclipselink.cache.shared.default=false`). Caching is turned on per entity by marking it `reference` (2.8); `external` entities, changed by other systems, stay uncached like writable ones. The runtime keeps writable entities isolated regardless, and startup fails if the definition asks to cache one. Optimistic locking (4.9) still catches concurrent writes to the same row; this rule removes the stale reads before them.
+- **Writable entities are never in the shared cache** (*decided 2026-11-25*; entity kinds in 2.8 make this a per-entity setting). Several instances, or several stdio copies on one desktop (3.4), may write the same rows, and a shared cache in one would serve stale reads after another writes. So every entity whose writes are enabled in `tools.writes`, and every entity locked through one of them (`mcp.lock-through`, such as `OrderLine`), is read from the database on every call. The shared cache is off by default already (`eclipselink.cache.shared.default=false`). Caching is turned on per entity by marking it `reference` (2.8); `external` entities, changed by other systems, stay uncached like writable ones. The runtime keeps writable entities isolated regardless, and startup fails if the definition asks to cache one. Optimistic locking (4.9) still catches concurrent writes to the same row; this rule removes the stale reads before them. Caching a rarely changed writable entity across instances, with cache coordination, is proposed in 5.8.
 - The database is the limit: total connections = instances x `pool.max`. Size the pool to the database's capacity, not the client count. For example, PostgreSQL's default `max_connections` of 100, less a few for administrators, serves about nine instances at the HTTP default of 10.
 - **Pool admission** (*built 2026-12-10*). EclipseLink's internal pool waits without limit when every connection is in use, so a burst of calls would hang rather than fail. The runtime therefore admits at most `pool.max` tool calls to the database at once, first come first served, and a call that finds no free connection within `pool.waitSeconds` fails with `BUSY` before anything runs. The agent is told to wait a few seconds, retry once, and then tell the user, which keeps an overloaded server from being hammered by retries. Each call uses one connection at a time (one EntityManager per call; a write holds its connection until it commits), so one admission per call keeps the pool from running dry. `list_entities` and `describe_entity` read the model from memory and need no connection. The startup line on HTTP prints the pool settings and the instances x `max` reminder; `--validate` prints them too.
 - **Pool defaults.** stdio serves one client, so `min 1, max 4, waitSeconds 30`: a few parallel calls from one agent, and patience rather than errors. HTTP serves everyone, so `min 2, max 10, waitSeconds 10`: a warm pair of connections, a bounded share of the database per instance, and a quick `BUSY` the client can act on instead of a call that outlives its own timeout. Calls that wait count against nothing else: the query timeout (`limits.queryTimeoutSeconds`) starts once the call has its connection.
@@ -1228,6 +1228,148 @@ monitoring:                         # optional; off by default
 
 - The runtime reads any definition with a supported `apiVersion`; a definition states the minimum runtime version it needs (`server.requiresRuntime`, optional).
 - Definition `version` changes whenever tools, schemas or reports change, and is reported in `serverInfo.version`, so clients and logs show which definition answered.
+
+### 5.8 Caching in a cluster
+
+*Proposed 2026-12-16, not built* (roadmap [X1 to X8](roadmap.md#caching-in-a-cluster-spec-server-definition-58), open question
+[S23](open-questions.md#s23-caching-in-a-cluster)). Doug asked whether EclipseLink cache coordination would let a
+clustered deployment cache entities that change only rarely. This section records the investigation and the proposed
+design.
+
+#### 5.8.1 What is cached today, and what it costs
+
+Only `reference` entities use the shared cache (2.8). Each instance has its own cache, filled on first read and kept
+until its time to live or a restart, so instances can disagree for at most the TTL. `external` and `writable` entities
+are read from the database on every call (5.6). That is always correct, but an entity that changes a few times a day,
+such as a product catalogue whose prices an agent updates, or a customer record, pays a database read on every call
+because it *can* change.
+
+#### 5.8.2 What EclipseLink cache coordination does, and what it does not
+
+EclipseLink's cache coordination (the `RemoteCommandManager`, set up with the `eclipselink.cache.coordination.*`
+persistence unit properties) sends a message to the other members of a cluster **when a member commits a change through
+EclipseLink**. Each descriptor says what the message carries (`CacheCoordinationType`): the changes
+(`SEND_OBJECT_CHANGES`, `SEND_NEW_OBJECTS_WITH_CHANGES`) or only the keys of the changed objects
+(`INVALIDATE_CHANGED_OBJECTS`), and receivers update or invalidate their shared cache. It covers only the shared cache:
+isolated entities take no part.
+
+The finding that shapes the design: **coordination only sees writes made by the cluster's own members.** It knows
+nothing of rows changed by another application, a batch job, a SQL script or a catalogue release. So:
+
+- It cannot keep `reference` entities fresh: no instance writes them (they are read-only to agents).
+- It cannot keep `external` entities fresh: by definition other systems change them.
+- It *does* fit a `writable` entity whose rows change **only through this server's write tools**, or mostly so, with a
+  time to live as the backstop for the rare change made elsewhere.
+
+Data changed outside the cluster needs the database to say so (change notification, 5.8.4), an explicit invalidation
+(5.8.5), or a time to live (built).
+
+#### 5.8.3 Transports
+
+EclipseLink offers these transports for coordination messages:
+
+| Transport | Where it comes from | Infrastructure | Fit for EclipseLink MCP |
+|---|---|---|---|
+| **JGroups** | `org.eclipse.persistence.extension` (Eclipse), with the JGroups library (Apache-2.0, an optional dependency of that module; EclipseLink 6 tests JGroups 5.5) | None beyond the instances: members find each other and talk over TCP | **Proposed default.** Discovery in containers by DNS: JGroups' `DNS_PING` asks a Kubernetes headless Service, or a Compose service name, for the members' addresses, so no multicast is needed. Encryption (`SYM_ENCRYPT`) and member authentication (`AUTH`) are JGroups protocols the runtime can switch on. |
+| **JMS** | EclipseLink core (`JMSTopicTransportManager`, `JMSPublishingTransportManager`) | A Jakarta Messaging broker and topic. Eclipse OpenMQ is the Eclipse broker; any broker works | **On request**, for sites that already run a broker. The broker is one more thing to deploy, secure and keep up. |
+| **RMI** | EclipseLink core (`RMITransportManager`) | UDP multicast for discovery, or a JNDI naming service | **Not offered.** Multicast rarely works in containers or clouds, and RMI is a poor fit for a modern image. |
+| **PostgreSQL `NOTIFY`** (new) | A small custom `TransportManager` in the runtime | None: the database every instance already uses carries the messages | **Proposed alternative** (X6). `NOTIFY` delivers to every listening session, only after the sending transaction commits, with payloads up to 8000 bytes: plenty for an invalidation (entity and keys). No ports, no discovery. PostgreSQL only, and code we would own. |
+
+Whatever the transport, the runtime uses **invalidation only** (`INVALIDATE_CHANGED_OBJECTS`):
+
+- Our entities are dynamic (`DynamicEntity`), with classes generated at startup in each instance. Sending changes
+  serializes change sets of those classes between JVMs; invalidation sends only the entity name and keys.
+- The next read on a receiving instance loads the current row from the database, so a receiver never holds a value
+  that a sender merged differently.
+- Messages stay small, which makes the PostgreSQL transport possible and keeps the encrypted JGroups traffic light.
+
+#### 5.8.4 Database change notification
+
+Change notification catches **every** writer, including other applications, which coordination cannot.
+
+- **Oracle Database Change Notification** is built into EclipseLink (`OracleChangeNotificationListener`, set with
+  `eclipselink.cache.database-event-listener`). It is Oracle-specific, so it stays on the roadmap as
+  [O3](roadmap.md#oracle-specific-features-spec-server-definition-29), on request.
+- **PostgreSQL `LISTEN`/`NOTIFY`** can play the same part (X4). A trigger on each notified table sends
+  `NOTIFY` with the table and the changed row's key after insert, update or delete, and the runtime implements
+  EclipseLink's `DatabaseEventListener` on a dedicated connection (outside the pool and outside admission, 5.6) that
+  `LISTEN`s and invalidates the rows named. The triggers are a change to the user's schema, so they are generated as a
+  reviewed SQL script for the user or a DBA to apply, never run by the server, and a sample that uses them documents
+  them like any other schema change. Notifications sent while the listener is disconnected are lost, so on every
+  reconnect the runtime invalidates every notified entity in full. A time to live stays required as the last backstop.
+
+#### 5.8.5 Explicit invalidation
+
+For data that changes by release or batch load, such as a new catalogue loaded overnight, the simplest tool is to say
+so: `eclipselink-mcp invalidate <Entity>[,...] | --all` (X2). With a coordination transport configured, the command
+joins the cluster's channel briefly and sends the invalidation to every instance; without one, the user restarts or
+waits for the time to live, as today. It needs no change to the database and works for `reference` entities too.
+
+#### 5.8.6 Proposed model
+
+The entity kinds (2.8) stay, and stay the first question the skill asks. Caching becomes a choice a user makes for a
+few named entities, with the best defaults and explicit options for the corner cases:
+
+| Entity | Today | Proposed |
+|---|---|---|
+| `reference` | Shared cache, optional TTL | Unchanged. Gains `invalidate` (X2) and, optionally, change notification (X4). |
+| `writable`, changed rarely | Never cached | **Opt in:** `edit set-kind Product writable --cache --ttl 1h` (X3). Shared cache, invalidated across instances by coordination; the TTL bounds anything coordination misses. |
+| `external`, changed rarely | Never cached | **Opt in, PostgreSQL only:** `edit set-kind Price external --cache --notify --ttl 1h` (X4). Shared cache, invalidated by the database's notifications. |
+| Everything else | Never cached | Unchanged: the default stays "read the database every call". |
+
+Rules for a cached `writable` or `external` entity, checked by `edit` and at startup:
+
+- **A time to live is required.** It is the backstop for a lost message, a write made outside the cluster, or a member
+  that was partitioned. The skill proposes one (1 hour) and says what it means: the longest a stale row can be served.
+- **Optimistic locking is unchanged and keeps writes safe.** Every write reads its row and lock holder with a refresh
+  from the database before it compares versions (4.9, step 1), and the version check in the `UPDATE` holds across
+  instances. A stale cached read can therefore make an agent send an old version, which is a `CONFLICT`, never a lost
+  update. The existing `CONFLICT` guidance already tells the agent to re-read with `refresh`, which bypasses the cache
+  and updates it.
+- **Coordination is asynchronous.** EclipseLink sends the invalidation after the commit, on a separate thread
+  (`propagate-asynchronously`, its default), so another instance can serve the old row for a short time, typically
+  milliseconds. Agents and the docs treat a cached entity as "current as of a moment ago"; `refresh: true` gives the
+  current row.
+- **The same relationship rules as `reference`.** A cached entity refers only to cached entities (`reference` or other
+  cached ones), so nothing stale is reached through it and nothing uncached is pulled into the cache. An order with its
+  lines, which change together and often, stays uncached.
+- **Not multitenant**, for now: the shared cache is shared by every caller (2.9).
+- **Reads that never use the cache keep not using it:** named reports (FR-21), as-of reads (historical sessions), and
+  `copy` sources in writes.
+- **stdio and a single instance.** With no coordination configured, a cached writable entity is still correct within
+  its TTL, so it is allowed; `--validate` and the startup line say that each instance caches on its own.
+
+#### 5.8.7 Configuration
+
+Which entities are cached is part of the model (ORM properties `mcp.cache`, `mcp.cache-ttl` and `mcp.notify`, written by
+`edit set-kind`). How instances find each other belongs to the deployment, so it is in the descriptor, with
+`${env:...}` for anything that changes between environments:
+
+```yaml
+cluster:
+  coordination: none              # none (default) | jgroups | postgres | jms
+  jgroups:
+    discovery: ${env:MCP_CLUSTER_DNS}   # DNS name listing the members, e.g. a Kubernetes headless Service
+    port: 7800                    # TCP port between instances
+    encrypt: true                 # default true; the key comes from a secret reference
+    key: ${file:/run/secrets/mcp-cluster-key}
+  notify: false                   # true: listen for PostgreSQL change notifications (X4)
+```
+
+`coordination: none` is the default, so nothing changes for anyone who does not ask. The runtime sets EclipseLink's
+`eclipselink.cache.coordination.*` properties from this section, with a unique channel name per definition (the same
+reason it sets a unique session name, 2.9), so two definitions in one network never invalidate each other. The
+`/health/ready` body (5.5) reports the channel's members, and the metrics (5.5.1) count invalidations sent and received
+and coordination errors.
+
+#### 5.8.8 Kubernetes and Compose
+
+- **Kubernetes:** a headless Service (`clusterIP: None`) over the server's pods gives `DNS_PING` its member list; the
+  pods open TCP 7800 to each other, which a NetworkPolicy can limit to the same app. No extra permissions (unlike
+  JGroups' `KUBE_PING`, which needs to list pods through the API server).
+- **Docker Compose:** `DNS_PING` with the service name works with `docker compose up --scale mcp=2`. The AdventureWorks
+  HTTP sample is the place to show it (X7).
+- **PostgreSQL transport:** nothing to set up; it needs only what every instance already has.
 
 ## 6. Validation at startup
 
