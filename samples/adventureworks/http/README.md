@@ -90,7 +90,7 @@ and says which panels to watch:
 | Act | What happens | Where it shows |
 |---|---|---|
 | 1. Agents read | Three analysts run reports, queries and lookups for two minutes, one call at a time each, so the pool never runs out | Calls per second and p95 call time by tool; database time and queries per entity; connections in use |
-| 2. A stale write | The order desk sends an order's old revision, three times. Each is refused with `CONFLICT`, and nothing changes | CONFLICT since the server started; Errors in the last minute |
+| 2. A stale write | The order desk approves an order with an old revision, three times. Each is refused with `CONFLICT`, and nothing changes | CONFLICT since the server started; Errors in the last minute |
 | 3. Too many calls | 60 calls at once against the 3 connections: a few are answered, the rest get `BUSY` at once | Connections at max; BUSY; Pool sizing at 100% of max |
 
 Last, it lists every metric name and label Prometheus holds, to show that tool, entity and error names are all

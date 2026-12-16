@@ -55,7 +55,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -110,7 +110,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -169,7 +169,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -228,7 +228,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -617,7 +617,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -672,7 +672,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -727,7 +727,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -846,7 +846,7 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "none",
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -991,7 +991,7 @@
     },
     {
       "id": 12,
-      "title": "Slow queries, by entity",
+      "title": "Slow queries in the last minute, by entity",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -1010,7 +1010,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (eclipselink_entity) (increase(eclipselink_query_slow_total[1m]))",
+          "expr": "sum by (eclipselink_entity) (clamp_min(eclipselink_query_slow_total - (((eclipselink_query_slow_total offset 1m) * 1) or (eclipselink_query_slow_total * 0)), 0))",
           "legendFormat": "{{eclipselink_entity}}"
         }
       ],

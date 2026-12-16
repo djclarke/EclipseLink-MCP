@@ -61,11 +61,14 @@ call() {
   curl -s -X POST "$MCP_URL" -H "Authorization: Bearer $1" -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' -d "$body" | jq -c '.result.structuredContent // .result // .'
 }
-# code: the error code of a call's result, "ok" for a result without one, "?" when there was no result at all
+# code: the error code of a call's result; REFUSED when the arguments failed the tool's input schema; "ok" for a
+# result without an error; "?" when there was no result at all
 code() {
   local r
   r=$(cat)
-  if [[ -z "$r" ]]; then echo "?"; else jq -r 'if .error then .error.code else "ok" end' <<< "$r" 2> /dev/null || echo "?"; fi
+  if [[ -z "$r" ]]; then echo "?"; else
+    jq -r 'if .error then .error.code elif .isError then "REFUSED" else "ok" end' <<< "$r" 2> /dev/null || echo "?"
+  fi
 }
 period() { jq -cn --arg f "$1" --arg t "$2" '{fromDate:$f, toDate:$t}'; }
 ready() {
@@ -122,12 +125,12 @@ wait
 echo "${green}Done.${reset}"
 $ONLY_READS && exit 0
 
-step "2. A stale write: the order desk sends an order's old revision"
-order=$(call "$ORDERDESK" query_open_orders '{"pageSize":1}' | jq '.items[0] | {salesOrderId, revisionNumber, status}')
-id=$(jq .salesOrderId <<< "$order"); rev=$(jq .revisionNumber <<< "$order"); status=$(jq .status <<< "$order")
+step "2. A stale write: the order desk approves an order with an old revision"
+order=$(call "$ORDERDESK" query_open_orders '{"pageSize":1}' | jq '.items[0] | {salesOrderId, revisionNumber}')
+id=$(jq .salesOrderId <<< "$order"); rev=$(jq .revisionNumber <<< "$order")
 stale=$(( rev > 0 ? rev - 1 : rev + 1 ))
-echo "Order $id is at revision $rev; the call sends revision $stale and the same status, $status."
-write=$(jq -cn --argjson id "$id" --argjson rev "$stale" --argjson st "$status" '{id:$id, revisionNumber:$rev, status:$st}')
+echo "Order $id is at revision $rev; the approval (status 2) sends revision $stale."
+write=$(jq -cn --argjson id "$id" --argjson rev "$stale" '{id:$id, revisionNumber:$rev, status:2}')
 for _ in 1 2 3; do
   result=$(call "$ORDERDESK" update_sales_order "$write" | code)
   echo "update_sales_order -> ${red}${result}${reset}"
