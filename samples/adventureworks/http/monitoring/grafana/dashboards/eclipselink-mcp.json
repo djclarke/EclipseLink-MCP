@@ -30,7 +30,7 @@
     },
     {
       "id": 1,
-      "title": "Calls in range",
+      "title": "Calls since the server started",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -49,7 +49,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(mcp_server_operation_duration_seconds_count[$__range]))",
+          "expr": "sum(mcp_server_operation_duration_seconds_count) or vector(0)",
           "legendFormat": ""
         }
       ],
@@ -64,7 +64,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -80,11 +81,11 @@
         "graphMode": "none",
         "textMode": "value"
       },
-      "description": "Every tools/call, any outcome"
+      "description": "Every tools/call since the server started, any outcome"
     },
     {
       "id": 2,
-      "title": "Errors in range",
+      "title": "Errors since the server started",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -103,7 +104,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(mcp_server_operation_duration_seconds_count{error_type!=\"\"}[$__range])) or vector(0)",
+          "expr": "sum(mcp_server_operation_duration_seconds_count{error_type!=\"\"}) or vector(0)",
           "legendFormat": ""
         }
       ],
@@ -122,7 +123,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -142,7 +144,7 @@
     },
     {
       "id": 3,
-      "title": "CONFLICT in range",
+      "title": "CONFLICT since the server started",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -161,7 +163,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(mcp_server_operation_duration_seconds_count{error_type=\"CONFLICT\"}[$__range])) or vector(0)",
+          "expr": "sum(mcp_server_operation_duration_seconds_count{error_type=\"CONFLICT\"}) or vector(0)",
           "legendFormat": ""
         }
       ],
@@ -180,7 +182,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -200,7 +203,7 @@
     },
     {
       "id": 4,
-      "title": "BUSY in range",
+      "title": "BUSY since the server started",
       "type": "stat",
       "datasource": {
         "type": "prometheus",
@@ -219,7 +222,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(increase(db_client_connection_timeouts_total[$__range])) or vector(0)",
+          "expr": "sum(db_client_connection_timeouts_total) or vector(0)",
           "legendFormat": ""
         }
       ],
@@ -238,7 +241,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -357,7 +361,7 @@
     },
     {
       "id": 7,
-      "title": "Errors, by code and tool",
+      "title": "Errors in the last minute, by code and tool",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -376,7 +380,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (error_type, gen_ai_tool_name) (increase(mcp_server_operation_duration_seconds_count{error_type!=\"\"}[1m]))",
+          "expr": "sum by (error_type, gen_ai_tool_name) (clamp_min(mcp_server_operation_duration_seconds_count{error_type!=\"\"} - (((mcp_server_operation_duration_seconds_count{error_type!=\"\"} offset 1m) * 1) or (mcp_server_operation_duration_seconds_count{error_type!=\"\"} * 0)), 0))",
           "legendFormat": "{{error_type}} {{gen_ai_tool_name}}"
         }
       ],
@@ -388,7 +392,8 @@
             "lineWidth": 2,
             "fillOpacity": 10,
             "showPoints": "never"
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -403,7 +408,7 @@
           "sort": "desc"
         }
       },
-      "description": "error.type is the MCP error code: CONFLICT, BUSY, NOT_FOUND, INVALID_FILTER, TIMEOUT, DATABASE_ERROR ..."
+      "description": "error.type is the MCP error code: CONFLICT, BUSY, NOT_FOUND, INVALID_FILTER, TIMEOUT, DATABASE_ERROR .... Counted as the change over the last minute, so an error code seen for the first time counts in full (increase() would miss it)"
     },
     {
       "id": 101,
@@ -621,7 +626,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -675,7 +681,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -729,7 +736,8 @@
                 "value": null
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -768,7 +776,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time(eclipselink_mcp_connection_peak_used[$__range])) / max(db_client_connection_max)",
+          "expr": "max_over_time((sum(eclipselink_mcp_connection_peak_used) / sum(db_client_connection_max))[$__range:5s])",
           "legendFormat": ""
         }
       ],
@@ -793,7 +801,8 @@
             ]
           },
           "min": 0,
-          "max": 1
+          "max": 1,
+          "decimals": 0
         },
         "overrides": []
       },
@@ -817,7 +826,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Calls that waited more than 5 ms for a connection. Rising together with BUSY means the pool is too small for the load",
+      "description": "Calls that waited more than 5 ms for a connection. Rising together with BUSY means the pool is too small for the load. The load.sh demo pool has no wait (waitSeconds 0), so calls get BUSY at once instead",
       "gridPos": {
         "x": 18,
         "y": 30,
@@ -850,7 +859,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -1027,7 +1037,7 @@
           "sort": "desc"
         }
       },
-      "description": "Queries slower than monitoring.slowQueryMillis (250 ms in this demo). Each also logs a slow_query line with the call's requestId, never SQL"
+      "description": "Queries slower than monitoring.slowQueryMillis (50 ms in this demo). Each also logs a slow_query line with the call's requestId, never SQL"
     }
   ],
   "templating": {

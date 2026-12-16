@@ -67,9 +67,13 @@ dashboard. Ports 3000 and 9090 must also be free.
 ```sh
 docker compose --profile monitoring up -d --build
 open http://localhost:3000       # the dashboard, no sign-in needed (admin / admin to edit it)
-./load.sh                        # about four minutes of traffic while you watch
+./load.sh                        # about three minutes of traffic while you watch
 docker compose --profile monitoring down
 ```
+
+On a Mac with Colima instead of Docker Desktop, `--build` needs BuildKit (`brew install docker-buildx`), and
+the checkout must be in a folder Colima can mount, such as your home folder: by default it can't read
+`~/Documents`.
 
 ```mermaid
 flowchart LR
@@ -79,16 +83,19 @@ flowchart LR
 ```
 
 The metrics port, 9464, is only on the Compose network: it is not published on your machine, and it is never the
-MCP port. `load.sh` changes no data. It plays three acts, and says which panels to watch:
+MCP port. `load.sh` changes no data. It first restarts the server with a small demo pool, 3 connections with no
+wait for a free one (`AW_POOL_MAX`, `AW_POOL_WAIT_SECONDS`), so that act 3 can fill it. Then it plays three acts,
+and says which panels to watch:
 
 | Act | What happens | Where it shows |
 |---|---|---|
-| 1. Agents read | Four analysts run reports, queries and lookups for two minutes | Calls per second and p95 call time by tool; database time and queries per entity; connections in use |
-| 2. A stale write | The order desk sends an order's old revision, three times. Each is refused with `CONFLICT`, and nothing changes | CONFLICT in range; Errors, by code and tool |
-| 3. Too many calls | The server restarts with a pool of 2 connections and a 1 second wait (`AW_POOL_MAX`, `AW_POOL_WAIT_SECONDS`). 60 calls at once: some wait, the rest get `BUSY`. Then it restarts with the usual pool | Connections at max, calls waiting; Pool sizing at 100% of max; BUSY |
+| 1. Agents read | Three analysts run reports, queries and lookups for two minutes, one call at a time each, so the pool never runs out | Calls per second and p95 call time by tool; database time and queries per entity; connections in use |
+| 2. A stale write | The order desk sends an order's old revision, three times. Each is refused with `CONFLICT`, and nothing changes | CONFLICT since the server started; Errors in the last minute |
+| 3. Too many calls | 60 calls at once against the 3 connections: a few are answered, the rest get `BUSY` at once | Connections at max; BUSY; Pool sizing at 100% of max |
 
 Last, it lists every metric name and label Prometheus holds, to show that tool, entity and error names are all
-there is: no SQL, argument or row value is exported. `./load.sh --reads 30` runs only the first act.
+there is: no SQL, argument or row value is exported. `./load.sh --reads 30` runs only the first act. The server
+keeps the demo pool afterwards; `docker compose up -d mcp` restores the usual one.
 
 The dashboard's **Pool sizing** row answers "is the pool the right size?" for the time range shown, using the
 rules in [sizing the pool](../../../docs/connections-and-monitoring.md#sizing-the-pool): grow `max` when calls wait
@@ -130,8 +137,8 @@ under `transport.http`, filled from environment variables that [`compose.yaml`](
 | `AW_OAUTH_JWKS_URI` | `http://keycloak:8080/.../certs` | Where the server fetches the signing keys. Needed here because the server reaches Keycloak on the Compose network, not at `localhost:8180`; by default the keys are found through the issuer's discovery document |
 | `AW_OAUTH_WRITE_CLAIM` | `realm_access.roles` | The claim that must hold `adventureworks:write`. Default `scope`, an OAuth scope; Keycloak grants per-user permissions as roles, so the demo reads the realm roles |
 | `AW_METRICS`, `AW_METRICS_HOST` | `prometheus`, `0.0.0.0` | Serve Prometheus metrics on port 9464, on every interface of the container. Unset, metrics are off |
-| `AW_SLOW_QUERY_MILLIS` | `250` | Queries slower than this are counted and logged as slow (default 1000) |
-| `AW_POOL_MAX`, `AW_POOL_WAIT_SECONDS` | empty | Pool size and wait. Empty keeps the HTTP defaults (10 connections, 10 s); `load.sh` sets them for one act |
+| `AW_SLOW_QUERY_MILLIS` | `50` | Queries slower than this are counted and logged as slow (default 1000; low here so the demo shows some) |
+| `AW_POOL_MAX`, `AW_POOL_WAIT_SECONDS` | empty | Pool size and wait. Empty keeps the HTTP defaults (10 connections, 10 s); `load.sh` sets 3 and 0 |
 
 The Keycloak realm, [`keycloak/adventureworks-realm.json`](keycloak/adventureworks-realm.json), is imported at
 startup: the public client `mcp-demo` (with an audience mapper that puts the server's URL in `aud`), the role
