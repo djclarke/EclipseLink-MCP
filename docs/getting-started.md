@@ -59,6 +59,14 @@ sales-db/
 └── writes/*.yaml               # named write operations (optional, off unless enabled)
 ```
 
+The definition and the runtime are versioned separately. The descriptor's `apiVersion: eclipselink-mcp/v1` names the
+definition's format, and the runtime refuses a format it does not know. A definition does not yet name the runtime
+release it was tested with, so it runs on whichever runtime JAR starts it: run it with the build you tested, or
+[package](packaging.md) it, which bundles that runtime and records its checksum. Pinning the runtime release in the
+definition, with CI and packaging using exactly that release, is proposed on the
+[roadmap](../design/roadmap.md#definition-repositories-spec-server-definition-36)
+(D7, D8).
+
 [Building a server definition](building-a-definition.md) shows how to generate one from your own database.
 
 ## Check a definition
