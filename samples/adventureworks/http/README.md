@@ -75,6 +75,9 @@ open http://localhost:3000       # the dashboard, no sign-in needed (admin / adm
 docker compose --profile monitoring down
 ```
 
+Then open the dashboard in your browser at <http://localhost:3000> (on a Mac, `open` does it for you). Anyone can view
+it without signing in; sign in as admin / admin to edit it. Prometheus itself is at <http://localhost:9090>.
+
 On a Mac with Colima instead of Docker Desktop, `--build` needs BuildKit (`brew install docker-buildx`), and
 the checkout must be in a folder Colima can mount, such as your home folder: by default it can't read
 `~/Documents`.
