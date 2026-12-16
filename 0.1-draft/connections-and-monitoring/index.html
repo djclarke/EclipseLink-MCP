@@ -952,6 +952,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#running-with-no-monitoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running with no monitoring
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sizing-the-pool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1094,6 +1105,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#running-with-no-monitoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running with no monitoring
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#sizing-the-pool" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1232,7 +1254,8 @@ overloaded server isn't hammered with retries. Without this, a burst of calls wo
 <li>Logs and <a href="../audit/">audit lines</a> are JSON lines on stderr. <code>logging.level</code> sets the level.</li>
 </ul>
 <h2 id="metrics-with-opentelemetry">Metrics with OpenTelemetry<a class="headerlink" href="#metrics-with-opentelemetry" title="Permanent link">&para;</a></h2>
-<p>Metrics are off by default. Turn them on in the descriptor:</p>
+<p>Metrics are off by default. <code>init</code> writes <code>monitoring.metrics: none</code> into every new descriptor, so a definition
+starts with no monitoring, and you turn metrics on through configuration when you want them:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">monitoring</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">metrics</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prometheus</span><span class="w">        </span><span class="c1"># none (default) | prometheus | otlp</span>
 <span class="w">  </span><span class="nt">prometheusHost</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">127.0.0.1</span><span class="w">  </span><span class="c1"># default 127.0.0.1. Use 0.0.0.0 in a container</span>
@@ -1298,6 +1321,23 @@ overloaded server isn't hammered with retries. Without this, a burst of calls wo
 <p>A slow query also logs one line on stderr, with the <code>requestId</code> of the call's audit line:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"event"</span><span class="p">:</span><span class="s2">"slow_query"</span><span class="p">,</span><span class="nt">"entity"</span><span class="p">:</span><span class="s2">"Order"</span><span class="p">,</span><span class="nt">"kind"</span><span class="p">:</span><span class="s2">"read"</span><span class="p">,</span><span class="nt">"ms"</span><span class="p">:</span><span class="mi">1840</span><span class="p">,</span><span class="nt">"requestId"</span><span class="p">:</span><span class="s2">"1a1c2668-..."</span><span class="p">}</span>
 </code></pre></div>
+<h3 id="running-with-no-monitoring">Running with no monitoring<a class="headerlink" href="#running-with-no-monitoring" title="Permanent link">&para;</a></h3>
+<p>With <code>metrics: none</code> (or no <code>monitoring</code> section), the server measures and sends nothing:</p>
+<ul>
+<li>No OpenTelemetry SDK starts, no EclipseLink profiler is installed, no metrics port opens, and nothing is pushed.</li>
+<li>No slow-query lines are logged (they come from the profiler).</li>
+<li><a href="../packaging/#what-is-in-a-package">Packages</a> leave the OpenTelemetry and Prometheus libraries out of the server
+  JAR, about 4 MB of classes, so there are fewer third-party libraries to ship and patch.</li>
+</ul>
+<p>What still runs, because it isn't monitoring:</p>
+<ul>
+<li><a href="../audit/">Audit lines</a>, one per call. They're compliance evidence; <code>logging.audit: false</code> turns them off.</li>
+<li><code>/health/live</code> and <code>/health/ready</code> over HTTP, which load balancers and orchestrators need.</li>
+<li>The pool admission that counts calls in use and refuses with <code>BUSY</code>.</li>
+</ul>
+<p>To turn metrics on later, set <code>metrics</code> to <code>prometheus</code> or <code>otlp</code>, or to <code>${env:NAME:-none}</code> so each deployment
+chooses, and package again. A package built from a definition with <code>metrics: none</code> can't send metrics: if its
+definition is changed to ask for them, startup stops with a message saying to package it again.</p>
 <p>No metric or log line carries argument values, row values or SQL. Names follow OpenTelemetry's semantic
 conventions for MCP servers and database connection pools. Those conventions are still in development upstream,
 so names may change with them.</p>

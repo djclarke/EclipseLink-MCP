@@ -1720,6 +1720,8 @@ working one. The settings you are most likely to change:</p>
 <li>Passwords are references only, never literal values. See <a href="../connections-and-monitoring/#credentials">Credentials</a>.</li>
 <li>Relative paths resolve against the definition folder.</li>
 <li>Unknown keys fail validation, so a typo is caught at startup.</li>
+<li><code>init</code> writes <code>monitoring: { metrics: none }</code>, so a new definition has no monitoring until you turn metrics on.
+  See <a href="../connections-and-monitoring/#running-with-no-monitoring">running with no monitoring</a>.</li>
 <li><code>tools</code>, <code>transport</code>, <code>logging</code>, <code>audit</code> and <code>monitoring</code> are covered on the pages for those features. The full
   descriptor is in <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#21-deployment-descriptor-eclipselink-mcpyaml">spec 2.1</a>.</li>
 </ul>

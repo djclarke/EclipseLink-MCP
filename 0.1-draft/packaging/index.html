@@ -1353,7 +1353,7 @@ environment variables and mounted secrets.</p>
 </tr>
 <tr>
 <td><code>package.json</code></td>
-<td>What was packaged: the definition's name, version and fingerprint, the server JAR's SHA-256, the drivers, the Java runtime's vendor, version, archive and SHA-256, the writes, and the build time</td>
+<td>What was packaged: the definition's name, version and fingerprint, the server JAR's SHA-256, the drivers, whether the monitoring libraries are included, the Java runtime's vendor, version, archive and SHA-256, the writes, and the build time</td>
 </tr>
 <tr>
 <td><code>NOTICE.md</code></td>
@@ -1362,6 +1362,10 @@ environment variables and mounted secrets.</p>
 </tbody>
 </table>
 <p>In the bundled JAR they sit under <code>eclipselink-mcp-package/</code>; in an image under <code>/opt/eclipselink-mcp</code>.</p>
+<p>The server JAR holds the OpenTelemetry and Prometheus libraries only when the definition can send metrics: when
+<code>monitoring.metrics</code> is <code>prometheus</code>, <code>otlp</code> or an <code>${env:...}</code> reference. With <code>metrics: none</code>, the default that
+<code>init</code> writes, <code>package</code> leaves them out and says so (<code>metrics:  none, so the OpenTelemetry libraries are left
+out</code>). See <a href="../connections-and-monitoring/#running-with-no-monitoring">running with no monitoring</a>.</p>
 <p>The audit log's definition fingerprint (<a href="../audit/">audit</a>) is the same for a packaged definition as for its source,
 so audit lines show which definition a package was built from.</p>
 <h2 id="licenses-of-what-you-ship">Licenses of what you ship<a class="headerlink" href="#licenses-of-what-you-ship" title="Permanent link">&para;</a></h2>
