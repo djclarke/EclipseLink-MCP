@@ -236,6 +236,10 @@ java -jar "$JAR" call --definition samples/chinook/music-store --drivers target/
 read tools in [What agents can do](#what-agents-can-do), and the writes, conflicts and constraint violation in
 [Write](#write); they run as dry runs unless you add `--commit`. After a `--commit`, run step 3 again to reset.
 
+Any MCP client that starts a stdio server can use it, with the command, arguments and environment below. Claude
+Desktop and Claude Code are shown here; [Connecting agents and clients](../../docs/connecting-clients.md) covers
+Eclipse Theia, VS Code and your own agent.
+
 **Claude Desktop:** add the server to `~/Library/Application Support/Claude/claude_desktop_config.json` (Settings,
 Developer, Edit Config), then quit and reopen Claude Desktop. Desktop does not read your shell's `PATH`, so give
 the full path to `java` (`/opt/homebrew/opt/openjdk@21/bin/java` with Homebrew), the JAR, the definition and the

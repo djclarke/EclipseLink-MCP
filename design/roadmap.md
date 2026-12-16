@@ -24,12 +24,27 @@ and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djc
 Doug (2026-12-16, [decision U](decisions.md#u-two-ways-to-use-eclipselink-mcp)): both are supported.
 
 1. **Clone the repository** (built today): build the runtime with Maven, run the samples, and run the skill from the
-   clone's `.claude/skills/` ([Getting started](../docs/getting-started.md)).
-2. **Install the skills only** (planned): install the skills as a Claude Code plugin (P9), which fetches the released
-   runtime JAR (P8), and run them to generate the MCP server definition into your own target git repository (D1, D2),
+   clone, where Claude Code finds it through `.claude/skills/` and OpenAI Codex through `.agents/skills/`
+   ([Getting started](../docs/getting-started.md)).
+2. **Install the skills only** (planned): install the skills from a plain skills download for any agent that supports
+   Agent Skills, or as a Claude Code plugin (P9), with the released runtime JAR (P8), and run them to generate the MCP server definition into your own target git repository (D1, D2),
    with no clone and no Maven build. P8, then P9 with D1 and D2, make this path; all three are *Next*.
 
 Generating into a target repository (D1) works from a clone too, so the two paths produce the same result.
+
+## Agent-neutral
+
+Doug (2026-12-16, [decision N](decisions.md#n-agent-neutral-by-default)): EclipseLink MCP is agent-neutral by default,
+with Claude as the worked example. The runtime already is (standard MCP over stdio and streamable HTTP, plain YAML and
+XML definitions, a command line that works by hand, and a retrieval sample on LangChain4j with a local model). These
+items keep the docs and the skill that way, and check them in other agents, Eclipse ones first.
+
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| N1 | ✅ | ~~Docs lead with "any MCP client", with Claude Desktop and Claude Code as worked examples next to Eclipse Theia, VS Code and your own agent~~ | Docs | **Done** (2026-12-16). Root README, [getting started](../docs/getting-started.md), [building a definition](../docs/building-a-definition.md) (where each agent finds the skill), [connecting clients](../docs/connecting-clients.md) (new VS Code section), sample READMEs. |
+| N2 | ✅ | ~~The skill uses only the portable Agent Skills fields (`name`, `description`, `license`, `compatibility`) and keeps its logic in the runtime's commands; the clone links it from `.agents/skills/` as well as `.claude/skills/`~~ | Docs | **Done** (2026-12-16). `.agents/skills/` is read by OpenAI Codex and by VS Code's local agent. The skill says it needs a shell and Java, and how to proceed when the agent cannot run commands. |
+| N3 | ⏳ | Try end to end and document: the skill in the Eclipse Theia IDE (Agent Skills are alpha in Theia AI), VS Code (GitHub Copilot) and OpenAI Codex; the server from VS Code over stdio and streamable HTTP | Later | Theia first. Record what each agent needs (skill folder, command approvals) in [building a definition](../docs/building-a-definition.md#use-the-skill), and any change to the skill's wording that one agent needs. Theia over streamable HTTP is in S7. |
+| N4 | ⏳ | Keep the skill portable: validate it in CI with the Agent Skills reference validator (`skills-ref validate`), and move detailed reference material out of `SKILL.md` into `references/` files | Later | The [specification](https://agentskills.io/specification) recommends a `SKILL.md` under 500 lines and about 5,000 tokens; ours is under 500 lines but about 10,000 tokens, which costs more context in agents with smaller windows. |
 
 ## Credentials (spec: [server-definition 5.3](server-definition.md#53-secrets-and-credentials))
 
@@ -60,7 +75,7 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | P6 | ⏳ | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
 | P7 | ⏳ | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
 | P8 | 🔜 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying EclipseLink MCP needs no clone or Maven build ([#74](https://github.com/djclarke/eclipselink-mcp/issues/74)) | Next | Proposed (2026-12-12). First step of the install-the-skills-only path ([above](#two-ways-to-use-eclipselink-mcp)). Today every path starts from a clone ([Getting started](../docs/getting-started.md)). |
-| P9 | 🔜 | Ship the design-time skill as an installable Claude Code plugin that fetches the released runtime JAR ([#77](https://github.com/djclarke/eclipselink-mcp/issues/77)) | Next, after P8 | Proposed (2026-12-12). With D1 and D2, completes the install-the-skills-only path: the plugin's skill generates into the user's target repository. Today Claude Code finds the skill through the clone's `.claude/skills/`. |
+| P9 | 🔜 | Ship the design-time skills without a clone, through two channels that carry the same `SKILL.md` files: a plain skills download (a zip of `skills/` attached to each GitHub Release, for any agent that supports Agent Skills, with the folder to copy it to for each agent) and an installable Claude Code plugin. Both fetch the released runtime JAR ([#77](https://github.com/djclarke/eclipselink-mcp/issues/77)) | Next, after P8 | Proposed (2026-12-12); reframed 2026-12-16 ([decision N](decisions.md#n-agent-neutral-by-default)): the Claude Code plugin is one channel, not the only one. With D1 and D2, completes the install-the-skills-only path: the skill generates into the user's target repository. Today agents find the skill through the clone's `.claude/skills/` and `.agents/skills/`. Further channels, such as a Theia or VS Code extension that contributes the skill, on request. |
 | P10 | ⏳ | JVM launch defaults per package form: the image adds `-XX:MaxRAMPercentage=75` (the container runs only the server) and `-XX:+ExitOnOutOfMemoryError` (the orchestrator restarts it); the desktop bundle caps the heap (for example `-Xmx256m`) and uses the Serial GC for a small footprint; `package --jvm-options` changes them, and `package.json` records them | Later | Proposed (2026-12-16). Today every form runs `java -jar` on JVM defaults: 25% of the container's or machine's memory, G1 or Serial as the JVM picks. Size the caps from M5's measurements. Heap dumps stay off by default, because they hold row data. |
 | P11 | ⏳ | User guide page "Running the JVM": heap sizing (roughly `pool.max` × `limits.maxRows` × row size, plus the shared cache of reference entities), GC choice (G1 for HTTP, Serial for desktop, ZGC only for large heaps), setting options with `JDK_JAVA_OPTIONS`, threads, and why heap dumps need care | Later, with P10 | Proposed (2026-12-16). `JDK_JAVA_OPTIONS` already works with every form but isn't documented. Threads: Jetty's platform thread pool stays, since `connection.pool.max` already bounds calls at the database. |
 | P12 | ⏳ | Move the default runtime to Java 25 LTS, then try virtual threads for Jetty requests | Later | Proposed (2026-12-16). On Java 21, JDBC drivers pin virtual threads inside `synchronized` blocks; Java 24 and later no longer pin there. Keep Java 21 as the minimum. |

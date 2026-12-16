@@ -451,7 +451,7 @@ Every `*.jar` in that directory is loaded through a child classloader, and each 
 
 ### 3.4 Client configuration
 
-Claude Desktop / Claude Code (`mcpServers`), stdio:
+Claude Desktop / Claude Code (`mcpServers`), stdio. Other clients take the same command, arguments and environment in their own format:
 
 ```json
 {

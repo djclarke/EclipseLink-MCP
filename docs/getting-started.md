@@ -1,18 +1,22 @@
 # Getting started
 
 Everything starts from a clone of this repository: there is no packaged download yet. The clone holds the
-runtime's source, the samples, and the Claude skill that generates a server for your own database. You build the
+runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.
 
-A second way is planned but not built yet: install only the skills as a Claude Code plugin, which fetches a released
-runtime JAR, and generate the server into your own git repository, with no clone or Maven build (roadmap
+A second way is planned but not built yet: install only the skills, as a plain skills download for any agent that
+supports [Agent Skills](https://agentskills.io) or as a Claude Code plugin, with a released runtime JAR, and generate the server into your own git repository, with no clone or Maven build (roadmap
 [P8, P9 and D1](../design/roadmap.md#two-ways-to-use-eclipselink-mcp)).
 
 ## What you need
 
 - Java 21 and Maven 3.9.10 or later (on a Mac: `brew install openjdk@21 maven`).
 - Git.
-- An MCP client: Claude Desktop, Claude Code, or [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
+- An MCP client. Any client that can start a stdio server works, for example Claude Desktop, Claude Code, VS Code,
+  the [Eclipse Theia IDE](https://theia-ide.org), or [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
+  ([Connecting agents and clients](connecting-clients.md)).
+- To generate a server for your own database: a coding agent that supports Agent Skills, such as Claude Code, or
+  nothing at all if you run the commands yourself ([Building a server definition](building-a-definition.md)).
 - For your own database, or the PostgreSQL samples: the database's JDBC driver JAR. Only H2's is bundled.
 
 ## Clone and build the runtime
@@ -39,7 +43,7 @@ mvn -Psample-db process-test-resources
 | You want to | Do this |
 |---|---|
 | See a server working | Carry on with this page, which runs the small H2 sample. The [Chinook](../samples/chinook/README.md) and [AdventureWorks](../samples/adventureworks/README.md) samples are larger, on PostgreSQL. |
-| Generate a server for your own database | Open Claude Code in the clone and ask it to "configure an EclipseLink MCP server for my database". The clone includes the [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill under `.claude/skills/`, so Claude Code finds it with no install. [Building a server definition](building-a-definition.md) explains the steps, and the [Chinook walkthrough](../samples/chinook/from-scratch/README.md) runs them on stock Chinook in PostgreSQL. |
+| Generate a server for your own database | Open your coding agent in the clone, for example Claude Code, and ask it to "configure an EclipseLink MCP server for my database". The clone links the [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill from `.claude/skills/` and `.agents/skills/`, so Claude Code and OpenAI Codex find it with no install; [other agents](building-a-definition.md#use-the-skill) take it from their own skills folder. [Building a server definition](building-a-definition.md) explains the steps, and the [Chinook walkthrough](../samples/chinook/from-scratch/README.md) runs them on stock Chinook in PostgreSQL. |
 
 ## A server is a definition plus the runtime
 
@@ -94,9 +98,11 @@ is how MCP clients end a stdio server, so no Java process is left holding the da
 | `--writes none\|definition` | `none` serves the definition read-only, even if it enables writes. The default is `definition` |
 | `--allow-changes true\|false` | The same as `--writes definition` or `none`: what a desktop bundle's *Allow changes* setting passes ([packaging](packaging.md)) |
 
-## Connect Claude
+## Connect an MCP client
 
-Add the server to the `mcpServers` section of Claude Desktop's or Claude Code's configuration:
+An MCP client starts the server with `java`, the JAR and the definition, and passes the connection settings as
+environment variables. In Claude Desktop and Claude Code, that is an entry in the `mcpServers` section of their
+configuration:
 
 ```json
 {
@@ -119,11 +125,13 @@ Add the server to the `mcpServers` section of Claude Desktop's or Claude Code's 
 - The `env` block leaves the password in plain text in the client's config file. For a real database, set
   `password: ${file:/Users/me/.secrets/sales-db.pw}` in the descriptor instead, and make that file readable by you
   alone. See [Credentials](connections-and-monitoring.md#credentials).
-- Clients may start more than one copy of a server. Claude Desktop starts extra copies for Cowork and Claude Code
+- Other clients take the same command, arguments and environment in their own settings. VS Code, Eclipse Theia
+  and your own agent are covered in [Connecting agents and clients](connecting-clients.md).
+- Clients may start more than one copy of a server. Claude Desktop, for example, starts extra copies for Cowork and Claude Code
   sessions. An embedded H2 file can be opened by one process only, so H2 URLs need `;AUTO_SERVER=TRUE`, which
   lets the copies share it. `init` adds it for you. PostgreSQL and other client/server databases need nothing extra.
 
-Then ask Claude something about the data, for example "Which region had the most sales in September?". It will
+Then ask the agent something about the data, for example "Which region had the most sales in September?". It will
 use `report_sales_by_region`. The server's generated instructions tell the agent which entities, queries and
 reports exist and how to use them.
 
