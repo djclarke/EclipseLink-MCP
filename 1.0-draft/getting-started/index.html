@@ -1199,6 +1199,13 @@ can review in git, with no code and no passwords.</p>
 ├── reports/*.yaml              # named reports (optional)
 └── writes/*.yaml               # named write operations (optional, off unless enabled)
 </code></pre></div>
+<p>The definition and the runtime are versioned separately. The descriptor's <code>apiVersion: eclipselink-mcp/v1</code> names the
+definition's format, and the runtime refuses a format it does not know. A definition does not yet name the runtime
+release it was tested with, so it runs on whichever runtime JAR starts it: run it with the build you tested, or
+<a href="../packaging/">package</a> it, which bundles that runtime and records its checksum. Pinning the runtime release in the
+definition, with CI and packaging using exactly that release, is proposed on the
+<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#definition-repositories-spec-server-definition-36">roadmap</a>
+(D7, D8).</p>
 <p><a href="../building-a-definition/">Building a server definition</a> shows how to generate one from your own database.</p>
 <h2 id="check-a-definition">Check a definition<a class="headerlink" href="#check-a-definition" title="Permanent link">&para;</a></h2>
 <p><code>--validate</code> connects to the database, loads the model, checks every query, report and write operation, prints a
