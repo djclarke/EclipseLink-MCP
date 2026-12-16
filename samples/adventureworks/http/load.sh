@@ -135,7 +135,7 @@ for _ in 1 2 3; do
   result=$(call "$ORDERDESK" update_sales_order "$write" | code)
   echo "update_sales_order -> ${red}${result}${reset}"
 done
-say "Watch: CONFLICT, and Errors by code and tool. Nothing was changed."
+say "Watch: CONFLICT, and Errors in the last minute. Nothing was changed."
 sleep 10
 
 step "3. Too many calls for the pool: 60 at once against 3 connections"

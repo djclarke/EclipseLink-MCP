@@ -11,7 +11,7 @@ Order 75128 is at revision 1; the approval (status 2) sends revision 0.
 update_sales_order -> CONFLICT
 update_sales_order -> CONFLICT
 update_sales_order -> CONFLICT
-Watch: CONFLICT, and Errors by code and tool. Nothing was changed.
+Watch: CONFLICT, and Errors in the last minute. Nothing was changed.
 
 == 3. Too many calls for the pool: 60 at once against 3 connections
 60 calls at once: 19 answered, 41 BUSY
