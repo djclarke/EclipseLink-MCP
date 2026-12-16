@@ -134,14 +134,11 @@ EclipseLink cache coordination only propagates writes committed through the clus
 rarely changed `writable` entities but not `reference` or `external` data, which other systems or releases change.
 Open points:
 
-- **Transport.** Proposed: JGroups first (Eclipse's own extension module, no broker, DNS discovery that works in
-  Kubernetes and Compose). The alternative is a PostgreSQL `NOTIFY` transport (X6): nothing to deploy or open, but
-  PostgreSQL only and code we own. JMS on request; RMI not offered.
-  Cloud networking matters here (Doug asked, 2026-12-16): no cloud carries multicast, and on Cloud Run, Azure
-  Container Apps and App Runner instances cannot reach each other at all, so JGroups works on Kubernetes, ECS and VMs
-  only, while the PostgreSQL transport works wherever the database does
-  ([server-definition 5.8.8](server-definition.md#588-kubernetes-and-compose)). That argues for the PostgreSQL
-  transport as the portable default and JGroups for Kubernetes.
+- **Transport.** Doug (2026-12-16): stay with pub/sub transports that are generally available and need minimal extra
+  infrastructure. Proposed: PostgreSQL `NOTIFY` first (X1), since it needs nothing beyond the database and works on
+  every cloud platform, including Cloud Run, Azure Container Apps and App Runner where instances cannot reach each
+  other ([server-definition 5.8.8](server-definition.md#588-kubernetes-compose-and-cloud-platforms)). JGroups on
+  request (X5), for other databases; JMS and RMI not planned.
 - **Invalidate, never send changes.** Proposed: always `INVALIDATE_CHANGED_OBJECTS`, because entities are dynamic
   classes generated per instance and the next read reloads from the database anyway.
 - **A time to live is required** on every cached `writable` or `external` entity, as the backstop for a lost message
@@ -151,4 +148,4 @@ Open points:
   unless a transport is configured.
 - **External data.** Proposed: PostgreSQL change notification (X4) with triggers generated as a script for a DBA,
   never applied by the server, so `external` entities can be cached too. Oracle DCN stays on request (O3).
-- **What comes first.** Proposed order: X1 and X2 (transport and `invalidate`), then X3 (cached writable), then X4.
+- **What comes first.** Proposed order: X1 and X2 (PostgreSQL transport and `invalidate`), then X3 (cached writable), then X4 (change notification, which reuses X1's connection).

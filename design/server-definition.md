@@ -1268,14 +1268,16 @@ Data changed outside the cluster needs the database to say so (change notificati
 
 #### 5.8.3 Transports
 
-EclipseLink offers these transports for coordination messages:
+Doug (2026-12-16): stay with publish/subscribe transports that are generally available and need minimal extra
+infrastructure. That puts the database the instances already share first, and rules out anything that needs a
+message broker.
 
-| Transport | Where it comes from | Infrastructure | Fit for EclipseLink MCP |
+| Transport | Where it comes from | Extra infrastructure | Fit for EclipseLink MCP |
 |---|---|---|---|
-| **JGroups** | `org.eclipse.persistence.extension` (Eclipse), with the JGroups library (Apache-2.0, an optional dependency of that module; EclipseLink 6 tests JGroups 5.5) | None beyond the instances: members find each other and talk over TCP | **Proposed default.** Discovery in containers by DNS: JGroups' `DNS_PING` asks a Kubernetes headless Service, or a Compose service name, for the members' addresses, so no multicast is needed. Encryption (`SYM_ENCRYPT`) and member authentication (`AUTH`) are JGroups protocols the runtime can switch on. |
-| **JMS** | EclipseLink core (`JMSTopicTransportManager`, `JMSPublishingTransportManager`) | A Jakarta Messaging broker and topic. Eclipse OpenMQ is the Eclipse broker; any broker works | **On request**, for sites that already run a broker. The broker is one more thing to deploy, secure and keep up. |
-| **RMI** | EclipseLink core (`RMITransportManager`) | UDP multicast for discovery, or a JNDI naming service | **Not offered.** Multicast rarely works in containers or clouds, and RMI is a poor fit for a modern image. |
-| **PostgreSQL `NOTIFY`** (new) | A small custom `TransportManager` in the runtime | None: the database every instance already uses carries the messages | **Proposed alternative** (X6). `NOTIFY` delivers to every listening session, only after the sending transaction commits, with payloads up to 8000 bytes: plenty for an invalidation (entity and keys). No ports, no discovery. PostgreSQL only, and code we would own. |
+| **PostgreSQL `NOTIFY`** (new) | A small custom `TransportManager` in the runtime | **None:** the database every instance already uses carries the messages | **Proposed default** (X1). `NOTIFY` delivers to every session that `LISTEN`s on the channel, only after the sending transaction commits, with payloads up to 8000 bytes: plenty for an invalidation (entity and keys). No ports, no discovery, works on every cloud platform and managed PostgreSQL (5.8.8). PostgreSQL only, and code we would own. |
+| **JGroups** | `org.eclipse.persistence.extension` (Eclipse), with the JGroups library (Apache-2.0, an optional dependency of that module; EclipseLink 6 tests JGroups 5.5) | No server, but the instances must reach each other on a TCP port, and need a DNS name that lists them | **Second** (X5), for databases with no `NOTIFY` and for Kubernetes. `DNS_PING` asks a Kubernetes headless Service, or a Compose service name, for the members, so no multicast is needed. Encryption (`SYM_ENCRYPT`) and member authentication (`AUTH`) are JGroups protocols the runtime can switch on. Does not work where instances cannot address each other (5.8.8). |
+| **JMS** | EclipseLink core (`JMSTopicTransportManager`, `JMSPublishingTransportManager`) | A Jakarta Messaging broker and topic | **Not planned** (X6): a broker is one more service to deploy, secure and keep up. |
+| **RMI** | EclipseLink core (`RMITransportManager`) | UDP multicast for discovery, or a JNDI naming service | **Not planned** (X8): no cloud network carries multicast. |
 
 Whatever the transport, the runtime uses **invalidation only** (`INVALIDATE_CHANGED_OBJECTS`):
 
@@ -1283,7 +1285,7 @@ Whatever the transport, the runtime uses **invalidation only** (`INVALIDATE_CHAN
   serializes change sets of those classes between JVMs; invalidation sends only the entity name and keys.
 - The next read on a receiving instance loads the current row from the database, so a receiver never holds a value
   that a sender merged differently.
-- Messages stay small, which makes the PostgreSQL transport possible and keeps the encrypted JGroups traffic light.
+- Messages stay small, which keeps them well inside `NOTIFY`'s payload limit and keeps JGroups traffic light.
 
 #### 5.8.4 Database change notification
 
@@ -1292,7 +1294,7 @@ Change notification catches **every** writer, including other applications, whic
 - **Oracle Database Change Notification** is built into EclipseLink (`OracleChangeNotificationListener`, set with
   `eclipselink.cache.database-event-listener`). It is Oracle-specific, so it stays on the roadmap as
   [O3](roadmap.md#oracle-specific-features-spec-server-definition-29), on request.
-- **PostgreSQL `LISTEN`/`NOTIFY`** can play the same part (X4). A trigger on each notified table sends
+- **PostgreSQL `LISTEN`/`NOTIFY`** can play the same part (X4), on the same `LISTEN` connection as the transport (X1). A trigger on each notified table sends
   `NOTIFY` with the table and the changed row's key after insert, update or delete, and the runtime implements
   EclipseLink's `DatabaseEventListener` on a dedicated connection (outside the pool and outside admission, 5.6) that
   `LISTEN`s and invalidates the rows named. The triggers are a change to the user's schema, so they are generated as a
@@ -1304,7 +1306,7 @@ Change notification catches **every** writer, including other applications, whic
 
 For data that changes by release or batch load, such as a new catalogue loaded overnight, the simplest tool is to say
 so: `eclipselink-mcp invalidate <Entity>[,...] | --all` (X2). With a coordination transport configured, the command
-joins the cluster's channel briefly and sends the invalidation to every instance; without one, the user restarts or
+sends (a `NOTIFY` on the definition's channel, or a brief join of the JGroups channel) the invalidation to every instance; without one, the user restarts or
 waits for the time to live, as today. It needs no change to the database and works for `reference` entities too.
 
 #### 5.8.6 Proposed model
@@ -1349,7 +1351,8 @@ Which entities are cached is part of the model (ORM properties `mcp.cache`, `mcp
 
 ```yaml
 cluster:
-  coordination: none              # none (default) | jgroups | postgres | jms
+  coordination: none              # none (default) | postgres | jgroups
+  # postgres needs no settings: it uses the descriptor's connection, plus one dedicated LISTEN session per instance
   jgroups:
     discovery: ${env:MCP_CLUSTER_DNS}   # DNS name listing the members, e.g. a Kubernetes headless Service
     port: 7800                    # TCP port between instances
@@ -1358,31 +1361,33 @@ cluster:
   notify: false                   # true: listen for PostgreSQL change notifications (X4)
 ```
 
-`coordination: none` is the default, so nothing changes for anyone who does not ask. The runtime sets EclipseLink's
-`eclipselink.cache.coordination.*` properties from this section, with a unique channel name per definition (the same
+`coordination: none` is the default, so nothing changes for anyone who does not ask. The runtime sets up EclipseLink's
+cache coordination from this section (its own `TransportManager` for `postgres`, the
+`eclipselink.cache.coordination.*` properties for `jgroups`), with a unique channel name per definition (the same
 reason it sets a unique session name, 2.9), so two definitions in one network never invalidate each other. The
 `/health/ready` body (5.5) reports the channel's members, and the metrics (5.5.1) count invalidations sent and received
 and coordination errors.
 
-#### 5.8.8 Kubernetes and Compose
+#### 5.8.8 Kubernetes, Compose and cloud platforms
 
-- **Kubernetes:** a headless Service (`clusterIP: None`) over the server's pods gives `DNS_PING` its member list; the
+- **PostgreSQL transport:** nothing to set up anywhere; it needs only what every instance already has.
+
+- **JGroups on Kubernetes:** a headless Service (`clusterIP: None`) over the server's pods gives `DNS_PING` its member list; the
   pods open TCP 7800 to each other, which a NetworkPolicy can limit to the same app. No extra permissions (unlike
   JGroups' `KUBE_PING`, which needs to list pods through the API server).
-- **Docker Compose:** `DNS_PING` with the service name works with `docker compose up --scale mcp=2`. The AdventureWorks
+- **JGroups on Docker Compose:** `DNS_PING` with the service name works with `docker compose up --scale mcp=2`. The AdventureWorks
   HTTP sample is the place to show it (X7).
-- **PostgreSQL transport:** nothing to set up; it needs only what every instance already has.
 
 **Cloud platforms.** No major cloud network carries multicast (AWS only through Transit Gateway multicast), which is
-why JGroups runs over TCP with DNS discovery. Whether JGroups works then depends on whether instances can reach each
+why JGroups runs over TCP with DNS discovery. Whether JGroups works depends on whether instances can reach each
 other directly:
 
-| Platform | JGroups (TCP, `DNS_PING`) | PostgreSQL `NOTIFY` | JMS |
-|---|---|---|---|
-| Kubernetes: EKS, AKS, GKE, self-managed | Works: pods reach each other by default; a NetworkPolicy or firewall must allow port 7800 | Works | Works with a broker |
-| AWS ECS or Fargate | Works: the security group allows 7800 between tasks, and Cloud Map gives the DNS name | Works | Amazon MQ |
-| VMs behind a load balancer | Works: firewall rule for 7800, and a DNS name or static member list | Works | Works with a broker |
-| Google Cloud Run, Azure Container Apps, AWS App Runner | **Does not work:** instances cannot address each other; traffic arrives only through the load balancer | Works | Managed broker (Amazon MQ, Azure Service Bus) |
+| Platform | PostgreSQL `NOTIFY` | JGroups (TCP, `DNS_PING`) |
+|---|---|---|
+| Kubernetes: EKS, AKS, GKE, self-managed | Works | Works: pods reach each other by default; a NetworkPolicy or firewall must allow port 7800 |
+| AWS ECS or Fargate | Works | Works: the security group allows 7800 between tasks, and Cloud Map gives the DNS name |
+| VMs behind a load balancer | Works | Works: firewall rule for 7800, and a DNS name or static member list |
+| Google Cloud Run, Azure Container Apps, AWS App Runner | Works | **Does not work:** instances cannot address each other; traffic arrives only through the load balancer |
 
 The PostgreSQL transport and change notification work on managed PostgreSQL (Amazon RDS and Aurora, Azure Database
 for PostgreSQL Flexible Server, Google Cloud SQL), with two conditions: the `LISTEN` connection is a direct session,
