@@ -1,6 +1,7 @@
 # Getting started
 
-Everything starts from a clone of this repository: there is no packaged download yet. The clone holds the
+Everything starts from a clone of this repository: no release has been published yet (the first, a pre-release,
+is being prepared; see [From a release](#from-a-release)). The clone holds the
 runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.
 
@@ -37,6 +38,30 @@ build or reset only the database:
 ```sh
 mvn -Psample-db process-test-resources
 ```
+
+### From a release
+
+> **Pre-release, not published yet.** The first release, `0.1.0-alpha.1`, is being rehearsed as a draft that only
+> the project's committers can see. Until it is published, build the runtime from a clone as above. Pre-releases
+> can still change commands and formats.
+
+A release of EclipseLink MCP is a [GitHub Release](https://github.com/djclarke/eclipselink-mcp/releases) with the
+runtime JAR, the design-time skills as a zip, the licenses and notices, and a `SHA256SUMS` file. With a release you
+need Java 21 or later, but no clone and no Maven:
+
+```sh
+curl -LO https://github.com/djclarke/eclipselink-mcp/releases/download/v0.1.0-alpha.1/eclipselink-mcp-server-0.1.0-alpha.1.jar
+curl -LO https://github.com/djclarke/eclipselink-mcp/releases/download/v0.1.0-alpha.1/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS        # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
+java -jar eclipselink-mcp-server-0.1.0-alpha.1.jar --help
+```
+
+The JAR is the same runtime the other pages call `eclipselink-mcp-server.jar`. The skills zip
+(`eclipselink-mcp-skills-<version>.zip`) holds one folder per skill, in Agent Skills format, to unzip into your
+agent's skills folder (for example `.agents/skills/` or `.claude/skills/`); in this pre-release the skill still
+assumes a clone in places (roadmap P9). The runtime is not in any Maven repository: to run it from a Maven build,
+install the downloaded JAR into your local repository with `mvn install:install-file`
+([how](../RELEASING.md#using-a-release-from-maven)).
 
 ## Two ways on
 

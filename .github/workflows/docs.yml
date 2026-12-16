@@ -13,7 +13,7 @@
 # Publishes the documentation site (mkdocs.yml) to GitHub Pages, one folder per version on the gh-pages branch,
 # with mike:
 #   - a push to main publishes the live draft, DRAFT_VERSION below;
-#   - a tag v<version> (v1.0-alpha, v1.0) publishes that version and moves the "latest" alias to it;
+#   - a tag v<version> (v0.1.0-alpha.1, v1.0.0), created by publishing a release (RELEASING.md), publishes that version and moves the "latest" alias to it;
 #   - a pull request only builds the site, with broken links failing the build.
 # The site opens on "latest" once a release exists, and on the draft until then.
 # After a release, set DRAFT_VERSION to the next version's draft (1.0 -> 1.1-draft).
