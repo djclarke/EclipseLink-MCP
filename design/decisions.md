@@ -323,7 +323,7 @@ default to Eclipse technologies, Eclipse Theia comes first among the other agent
 *Decided 2026-12-16 (Doug).* A user who wants a new MCP server for their database, without cloning this project:
 
 1. **Install the skills** from the EclipseLink MCP release artifacts (P9, with the runtime JAR from P8).
-2. **Set up what runs locally**: Java 21, git, Maven, the database's JDBC driver and access to the database. The
+2. **Set up what runs locally**: Java 21 or later, git, Maven, the database's JDBC driver and access to the database. The
    skill checks each one and says how to get what is missing (D9).
 3. **Choose the repository**: the user creates it, or the skill creates it with `gh` (or `glab`) when that CLI is
    available and signed in, after asking (D1, D6; amends [decision D](#d-the-user-creates-the-target-repository)).
