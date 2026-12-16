@@ -87,9 +87,9 @@ multitenancy with one tenant per process in K3 (2026-12-12); the token claim wai
 *Proposed (2026-12-16):* into a git repository the user chooses, at a path they choose, on a new branch with one commit
 per accepted step, and pushed or opened as a pull request only when they ask
 ([server-definition 3.6](server-definition.md#36-generating-into-a-git-repository); roadmap D1 to D5). Open points:
-the default path in an existing repository (`mcp/<name>/` is proposed), whether the CI template is offered by default
-or only on request, and whether the skill squashes its step commits before a pull request or keeps them as the trail
-(keeping them is proposed).
+the default path in an existing repository (`mcp/<name>/` is proposed), and whether the CI template is offered by
+default or only on request. Whether to squash is settled: the step commits are kept, and each records its decisions
+([decision R](decisions.md#r-decisions-are-recorded-in-the-commits), 2026-12-16).
 
 ### S20. Definition tests
 
@@ -108,3 +108,15 @@ T6). Open points:
   refuse one; the docs will say not to point tests at production.
 - **Write tests on a read-only account.** A rolled-back write still needs an account that may write. Proposed: such
   tests are reported as skipped, with the reason, when the account cannot write.
+
+### S21. Runtime version pin
+
+*Proposed (2026-12-16):* a definition names the runtime release it was tested with (`runtime: 1.2.0` in the
+descriptor), separately from its format (`apiVersion`); an older runtime refuses to start, a newer one of the same
+major version starts and logs both; CI and `package` use the pinned release from GitHub Releases; upgrading is a
+reviewed commit made by the skill's `upgrade` step
+([server-definition 3.6.2](server-definition.md#362-which-runtime-a-definition-needs); roadmap D7, D8). Open points:
+an exact version or a minimum (proposed: the version tested, read as a minimum within its major version); whether a
+missing `runtime` should become an error after 1.0 (proposed: stays a `--validate` hint); and whether the descriptor
+field or a separate file such as `.eclipselink-mcp-version` holds it (proposed: the descriptor, so the fingerprint
+covers it).

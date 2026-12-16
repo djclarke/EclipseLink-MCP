@@ -315,6 +315,19 @@ Why: for general Eclipse use, people work in many agents and IDEs. The server al
 only the docs, the skill's discovery and the distribution were tied to Claude. Following the project's rule to
 default to Eclipse technologies, Eclipse Theia comes first among the other agents.
 
+### R. Decisions are recorded in the commits
+
+*Decided 2026-12-16 (Doug: "I like tracking decisions in commits").* When the skill generates into a target
+repository ([server-definition 3.6.1](server-definition.md#361-commit-messages-record-the-decisions), roadmap D2),
+each step's commit message records the question the skill asked, the user's answer, what was applied and what was
+checked, with `Skill-Step`, `Runtime` and `Definition-Fingerprint` trailers. The skill keeps its step commits and
+never squashes them, and its pull request asks for a merge commit or rebase merge. This settles the third open point
+of [S19](open-questions.md#s19-where-the-skill-puts-a-definition).
+
+Why: the answers are design decisions about what agents may see and change. Kept next to the change they caused, they
+travel with the definition, survive the conversation that produced them, and give reviewers and auditors the reason
+for each tool and write without a separate log.
+
 ## Project
 
 ### Q18. Repo relationship

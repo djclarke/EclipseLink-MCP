@@ -43,6 +43,7 @@ sales-db/                          # one server definition
 
 ```yaml
 apiVersion: eclipselink-mcp/v1
+runtime: 1.0.0                      # proposed (3.6.2): the runtime release this definition was tested with
 server:
   name: sales-db                    # MCP serverInfo.name; also the default tool prefix scope
   title: Sales database             # MCP serverInfo.title
@@ -594,7 +595,7 @@ themselves. The design-time skill will instead generate the definition into a gi
 - **Branch and commits.** The skill works on a new branch, never the default branch, and refuses a dirty working tree.
   Each step the user accepts and `--validate` passes is one commit with a message naming the change (`init: 6
   entities from sales`, `edit: rename Custmr to Customer`, `writes: add ship_order`). The history is the review and
-  approval trail.
+  approval trail, and each commit records the decisions behind it (3.6.1).
 - **`.gitignore`.** Written in the definition folder: driver JARs (3.3), local secret files (`${file:...}` targets kept
   beside the definition, 5.3) and build output.
 - **Publishing.** Pushing and opening a pull or merge request are optional, and use the user's own `git`, `gh` or
@@ -604,6 +605,83 @@ themselves. The design-time skill will instead generate the definition into a gi
 - **Provenance.** `package` records the commit and whether the tree was clean in `package.json`; the startup line and
   audit records (5.5) carry the commit next to the definition fingerprint when it is known, so the two can be checked
   against each other.
+- **Runtime version.** The definition names the runtime release it was built and tested with (3.6.2), so the
+  repository says which EclipseLink MCP it needs, and CI and `package` use exactly that release.
+
+#### 3.6.1 Commit messages record the decisions
+
+*Decided 2026-12-16 ([decision R](decisions.md#r-decisions-are-recorded-in-the-commits)); roadmap D2.* The skill asks
+the user questions a schema cannot answer: which tables, which names, each entity's kind, whether the database is
+multitenant, which writes to allow and how they lock. Each answer is a decision about what agents may see and do, so
+the commit that applies it says what was asked and what the user answered, in the user's words where they gave
+reasons. A reviewer reads the history as the design record; nobody has to find the conversation.
+
+```
+edit: Customer is writable for contact details only
+
+Asked: may agents change customers, and which attributes?
+Answer: support staff update email, phone and company when a customer
+  calls; nothing else, and never the support rep.
+Applied:
+  - lock-changed Customer (stock Chinook has no version column)
+  - set-kind Customer writable
+  - writes/update_customer_contact.yaml: email, phone, company
+Checked: --validate passed; dry-run update as mcp_support succeeded and
+  a stale expected email returned CONFLICT.
+
+Skill-Step: writes
+Runtime: 1.0.0
+Definition-Fingerprint: sha256:4f1c...e9
+```
+
+- **Subject:** `<step>: <the change>` in under 72 characters. Steps are `init`, `edit`, `kinds`, `tenancy`, `queries`,
+  `reports`, `writes`, `history`, `tests`, `ci` and `runtime`.
+- **Body:** `Asked` and `Answer` for each question in the step (omitted for a step with no question, such as a
+  default the user accepted without comment, which says `Answer: accepted the default`), `Applied` with the commands or
+  files, and `Checked` with what was run. Generated text never includes data values beyond the example call the user
+  already saw, and never a secret.
+- **Trailers** (git's `Key: value` lines, readable with `git log --format=%(trailers)`): `Skill-Step`, `Runtime` (the
+  runtime version, 3.6.2) and `Definition-Fingerprint` (5.5). An agent adds its usual co-author trailer when the user
+  wants one.
+- **Keep the step commits.** The trail is the point, so the skill never squashes, and its pull request description
+  asks for a merge commit or rebase merge rather than a squash merge. A user who squashes anyway still has the pull
+  request as the record.
+- **Changes by hand** need no special form; the skill only writes its own commits this way.
+
+#### 3.6.2 Which runtime a definition needs
+
+*Proposed (2026-12-16), not built; roadmap D7 and D8, open points in
+[S21](open-questions.md#s21-runtime-version-pin).* A definition and the runtime are versioned separately, and today
+a definition says only its format (`apiVersion: eclipselink-mcp/v1`), so it runs on whatever runtime JAR starts it.
+That is enough inside a clone; a definition in its own repository needs to say which release it was tested with.
+
+```yaml
+apiVersion: eclipselink-mcp/v1     # the definition format; changes only with a new runtime major version
+runtime: 1.2.0                      # the runtime release this definition was built and tested with
+server:
+  version: 0.3.0                    # this definition's own version
+```
+
+- **Two numbers, two jobs.** `apiVersion` is the format, which the loader checks today. `runtime` is a release of
+  EclipseLink MCP, semantic versioning: a minor release adds features and keeps every `v1` definition working, a major
+  release may change the format and comes with `migrate` (below).
+- **At startup and `--validate`.** A runtime older than `runtime` refuses to start and names the release to use,
+  because the definition may use features it lacks. A newer runtime of the same major version starts and logs both
+  versions. A different major version refuses and points to `migrate`. With no `runtime` (every definition today), the
+  runtime starts as now and `--validate` suggests adding it. A development build (`-SNAPSHOT`) only warns.
+- **Who writes it.** `init` writes the runtime's own version. The skill and the runtime are released together (P8,
+  P9), so the skill always knows which runtime it drives.
+- **CI and packages use the pin.** The CI template (D4) downloads exactly that release from GitHub Releases (P8) and
+  checks its published SHA-256 before running `--validate` and `--test`; `package` warns when the runtime JAR it
+  bundles is not the pinned release, and records both in `package.json`. A package therefore carries the runtime its
+  definition was tested on.
+- **Upgrading is a commit.** The skill's `upgrade` step (D8) reads the release notes between the two versions,
+  changes `runtime`, runs `migrate` when the format changes, runs `--validate` and `--test`, and commits with step
+  `runtime`, so the upgrade is reviewed like any other change. Tools such as Renovate can open the same change on each
+  release (a custom regex manager on `runtime:` with the GitHub Releases data source); that is the user's choice.
+- **`migrate`** (*proposed with the first format change*): `java -jar eclipselink-mcp-server.jar migrate --definition
+  <dir>` rewrites the descriptor and model from the previous `apiVersion` to the runtime's, and prints each change.
+  There is no `v2` yet.
 
 ### 3.7 Definition tests: `tests/`
 
