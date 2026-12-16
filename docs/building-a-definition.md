@@ -1,7 +1,7 @@
 # Building a server definition
 
 A server definition is generated from your database, then shaped with you until agents get the data they need in
-a form they understand. This page covers the three commands that do that, `init`, `edit` and `call`, and the Claude
+a form they understand. This page covers the three commands that do that, `init`, `edit` and `call`, and the design-time
 skill that drives them with you. The precise rules are in [server definition section 7](../design/server-definition.md#7-generating-a-starter-definition-init).
 
 The loop is:
@@ -18,22 +18,38 @@ The loop is:
 
 ## Use the skill
 
-![You talk to Claude Code; the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](media/skill-flow.png)
+![You talk to your coding agent (here Claude Code); the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](media/skill-flow.png)
 
 [Watch the conversation](https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be) (video, 3:48): what you say, what the skill asks and runs, and an agent using the result.
 
-The Claude skill [`skills/configure-server-from-schema`](../skills/configure-server-from-schema/SKILL.md) walks you
+The skill [`skills/configure-server-from-schema`](../skills/configure-server-from-schema/SKILL.md) walks you
 through the whole loop in conversation. It asks what the server is for, picks tables, runs `init`, proposes
 simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
 ask for. It shows you the agent's JSON after each change.
 
-Work from a clone of this repository ([Getting started](getting-started.md)). Its `.claude/skills/` links the
-skill, so Claude Code opened in the clone finds it with no install. Ask Claude to "configure an EclipseLink MCP
-server for my database". To use the skill from another folder, copy `skills/configure-server-from-schema` to
-`~/.claude/skills/`. The skill runs the runtime JAR from the clone's `target/` folder.
+Work from a clone of this repository ([Getting started](getting-started.md)), and ask your agent to "configure an
+EclipseLink MCP server for my database". The skill runs the runtime JAR from the clone's `target/` folder.
+
+The skill is a plain `SKILL.md` in the open [Agent Skills](https://agentskills.io) format: a name, a description and
+instructions. It uses no features of one particular agent. Everything it does is a shell command (`init`, `edit`,
+`relationships`, `call`, `--validate`) or a file it writes, so any coding agent that supports Agent Skills and can run
+commands can follow it. Where each agent looks for skills:
+
+| Agent | In a clone of this repository | From any folder |
+|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/skills) | Found with no install, through `.claude/skills/` | Copy `skills/configure-server-from-schema` to `~/.claude/skills/` |
+| [OpenAI Codex](https://learn.chatgpt.com/docs/build-skills) | Found with no install, through `.agents/skills/` | Copy the folder to `~/.agents/skills/` |
+| [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (GitHub Copilot) | The local agent reads `.claude/skills/` and `.agents/skills/` too; other Copilot sessions read `.github/skills/` | Copy the folder to `~/.copilot/skills/` |
+| [Eclipse Theia IDE](https://theia-ide.org) (Agent Skills are alpha in Theia AI) | Add `skills/` to Theia's skill directories in its AI settings | Copy the folder to `~/.theia/skills/` |
+
+Claude Code is the one we use and test with, and the [walkthrough video](https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be)
+shows it. The other agents read the same file, but the skill has not been run end to end in them yet
+([roadmap N3](../design/roadmap.md#agent-neutral)). Agents differ in how much they ask before running a command,
+so expect to approve each `init`, `edit` and `call` the first time. Without an agent, run the commands below
+yourself, starting with [`init`](#generate-a-starter-definition-init).
 
 The [Chinook walkthrough](../samples/chinook/from-scratch/README.md) is the whole loop on a real database: stock
-Chinook in PostgreSQL, from an empty folder to Claude answering questions, as a script you can rehearse and demo.
+Chinook in PostgreSQL, from an empty folder to an agent answering questions, as a script you can rehearse and demo.
 
 The skill follows a few rules you can rely on:
 

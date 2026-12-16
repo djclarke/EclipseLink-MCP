@@ -12,7 +12,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 
 | Page | What it covers |
 |---|---|
-| [Getting started](getting-started.md) | Clone and build, then run a sample or generate your own server; connect Claude, and check a definition with `--validate` |
+| [Getting started](getting-started.md) | Clone and build, then run a sample or generate your own server; connect an MCP client, and check a definition with `--validate` |
 | [Building a server definition](building-a-definition.md) | Generate a definition from a database with `init`, refine it with `edit`, choose how creates get keys, preview tools with `call`, and the design-time skill that drives the loop |
 
 ## Using a server
@@ -32,7 +32,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 | Page | What it covers |
 |---|---|
 | [Packaging a server for others](packaging.md) | `package`: a bundled JAR, a desktop bundle (`.mcpb`) with its own Java runtime, or a container image; install-time settings and what a package holds |
-| [Connecting agents and clients](connecting-clients.md) | stdio or streamable HTTP; which package fits Claude Desktop, Claude Code, a Claude custom connector, Eclipse Theia or your own agent; and what works today |
+| [Connecting agents and clients](connecting-clients.md) | stdio or streamable HTTP; which package fits Claude Desktop, Claude Code, a Claude custom connector, VS Code, Eclipse Theia or your own agent; and what works today |
 | [Remote HTTP with OAuth](remote-http-oauth.md) | Streamable HTTP on Jetty, JWT access tokens, read and write access by token, and the Keycloak sample |
 | [Connections, pool and monitoring](connections-and-monitoring.md) | JDBC drivers, credentials, the connection pool and `BUSY`, health checks, and OpenTelemetry metrics |
 

@@ -40,7 +40,7 @@ flowchart LR
     subgraph agents["Agents"]
         analyst["Sales analyst's agent<br/>token without write scope"]
         desk["Order desk agent<br/>token with adventureworks:write"]
-        local["Claude Desktop or Claude Code<br/>stdio, no token"]
+        local["Desktop or IDE client, e.g. Claude Desktop<br/>stdio, no token"]
     end
 
     keycloak["Keycloak<br/>OAuth authorization server:<br/>users, roles, scopes"]
@@ -208,7 +208,11 @@ PGPASSWORD=reader psql -h localhost -U mcp_reader -d adventureworks -c \
 A conflicting or dry-run call leaves no change row. The server's account may insert into `audit.mcp_change`
 but not update or delete it (`db/overlay.sql`), so an agent cannot alter the trail.
 
-### 6. Connect it to Claude
+### 6. Connect it to an MCP client
+
+Any MCP client that starts a stdio server can use it, with the command, arguments and environment below. Claude
+Desktop and Claude Code are shown here; [Connecting agents and clients](../../docs/connecting-clients.md) covers
+Eclipse Theia, VS Code and your own agent.
 
 **Claude Desktop:** add the server to `~/Library/Application Support/Claude/claude_desktop_config.json`
 (Settings, Developer, Edit Config), then quit and reopen Claude Desktop. Desktop does not read your shell's

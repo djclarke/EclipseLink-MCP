@@ -232,5 +232,5 @@ call find_entity '{"entity":"SalesOrderHeader","id":75133,"select":["revisionNum
 Scenario 3 commits; reset the data afterwards (README step 7). Run `query_open_orders` first if your order ids
 differ: the seeded orders are numbered from the end of the historical ones, two per territory.
 
-To try them with an agent, connect the server to Claude (README step 6) and give it the prompts. For scenario 5,
+To try them with an agent, connect the server to an MCP client such as Claude (README step 6) and give it the prompts. For scenario 5,
 start it with `--writes none`.

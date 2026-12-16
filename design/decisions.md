@@ -297,6 +297,24 @@ runtime JAR (roadmap P8), the skills as a Claude Code plugin (P9), and generatin
 Why: most users want a server for their own database in their own repository, not a copy of this project's source;
 contributors and people trying the samples still clone.
 
+*Amended 2026-12-16 by [decision N](#n-agent-neutral-by-default):* the skills ship both as a plain skills download for
+any agent and as a Claude Code plugin (P9).
+
+### N. Agent-neutral by default
+
+*Decided 2026-12-16 (Doug).* EclipseLink MCP is agent-neutral by default, with Claude as the worked example:
+
+- The docs lead with "any MCP client". Claude Desktop and Claude Code instructions stay, next to Eclipse Theia,
+  VS Code and agents built with an MCP library such as LangChain4j, where those are accurate; untried routes say so.
+- The design-time skills stay in the open [Agent Skills](https://agentskills.io) format (`SKILL.md`), use only its
+  portable fields, and keep their logic in the runtime's commands (`init`, `edit`, `relationships`, `call`,
+  `--validate`), never in features of one agent.
+- The Claude Code plugin (roadmap P9) is one distribution channel, next to a plain skills download.
+
+Why: for general Eclipse use, people work in many agents and IDEs. The server already speaks only standard MCP, so
+only the docs, the skill's discovery and the distribution were tied to Claude. Following the project's rule to
+default to Eclipse technologies, Eclipse Theia comes first among the other agents.
+
 ## Project
 
 ### Q18. Repo relationship

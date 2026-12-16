@@ -1,7 +1,8 @@
 # Remote HTTP with OAuth
 
-Over stdio, each user runs their own copy of the server. Over HTTP, you deploy one server and colleagues add it to
-Claude (web, desktop or mobile) as a custom connector, signing in through your organization's identity provider.
+Over stdio, each user runs their own copy of the server. Over HTTP, you deploy one server and colleagues add its URL
+to their MCP client, signing in through your organization's identity provider: for example Claude (web, desktop or
+mobile) as a custom connector, or VS Code, Eclipse Theia or Claude Code with a token.
 Nothing is installed on their machines. The precise rules are in
 [server definition 5.4](../design/server-definition.md#54-http-endpoint-and-oauth).
 

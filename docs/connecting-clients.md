@@ -1,8 +1,10 @@
 # Connecting agents and clients
 
-An EclipseLink MCP server speaks the Model Context Protocol, so any MCP client can use it: Claude Desktop, Claude
-Code, Claude on the web, an IDE such as Eclipse Theia, or an agent you write yourself. This page explains the ways a
-client can reach a server, which [package](packaging.md) fits each way, and what works today.
+An EclipseLink MCP server speaks the Model Context Protocol, so any MCP client can use it: an IDE such as the
+Eclipse Theia IDE or VS Code, Claude Desktop, Claude Code, Claude on the web, MCP Inspector, or an agent you write
+yourself. Nothing in the server is specific to one client or model. This page explains the ways a client can reach a
+server, which [package](packaging.md) fits each way, and what works today. Claude gets the most detail because it is
+the client we test with; the same commands, arguments and URLs work in the others.
 
 There are two transports, and the choice between them decides most of the rest:
 
@@ -21,8 +23,8 @@ can connect to a database anywhere the laptop can reach.
 | Route | Transport | What you hand out | Clients | Status |
 |---|---|---|---|---|
 | Desktop bundle (Claude Desktop extension) | stdio | A `.mcpb` per platform, with its own Java runtime (`package --as mcpb`) | Claude Desktop and other [MCP Bundle](https://github.com/modelcontextprotocol/mcpb) clients | Works |
-| Client config with a JAR | stdio | The bundled JAR (`package --as jar`), or the runtime JAR plus a definition folder | Claude Code, Claude Desktop, Eclipse Theia, MCP Inspector, your own agent, any stdio client | Works. Needs Java 21 on the user's machine |
-| Hosted server, token in a header | Streamable HTTP | A URL and a way to get a token (`package --as image`) | Claude Code, MCP Inspector, any client that can send an `Authorization` header | Works. Tried end to end with the [AdventureWorks HTTP sample](../samples/adventureworks/http/README.md) |
+| Client config with a JAR | stdio | The bundled JAR (`package --as jar`), or the runtime JAR plus a definition folder | Eclipse Theia, VS Code, Claude Code, Claude Desktop, MCP Inspector, your own agent, any stdio client | Works. Needs Java 21 on the user's machine |
+| Hosted server, token in a header | Streamable HTTP | A URL and a way to get a token (`package --as image`) | Claude Code, VS Code, MCP Inspector, any client that can send an `Authorization` header | Works. Tried end to end with the [AdventureWorks HTTP sample](../samples/adventureworks/http/README.md) |
 | Hosted server, local, no sign-in | Streamable HTTP | Nothing: the server listens on `127.0.0.1` only | MCP Inspector or Claude Code on the same machine | Works, for testing only |
 | Claude custom connector | Streamable HTTP | A public HTTPS URL; users sign in through the browser | Claude on the web, Claude Desktop, Claude mobile | Not tried yet (roadmap H5) |
 
@@ -31,7 +33,7 @@ can connect to a database anywhere the laptop can reach.
 - **A few people, often the data owner, using Claude Desktop:** the desktop bundle. Each person installs it as a
   Claude Desktop extension and enters their own database settings. The password stays in their system's credential store.
   No hosting and no identity provider.
-- **Developers using Claude Code, an IDE, or their own agent:** a client config that starts the bundled JAR. It is
+- **Developers using an IDE such as Eclipse Theia or VS Code, Claude Code, or their own agent:** a client config that starts the bundled JAR. It is
   one file to share, and the config can be checked into a project.
 - **Many people, or different read and write rights per person:** one hosted server from the container image,
   behind your identity provider. The database password stays with the deployment, and nothing is installed on
@@ -39,6 +41,25 @@ can connect to a database anywhere the laptop can reach.
 
 The [packaging guide](packaging.md) compares the bundle and the hosted server in its section "Bundle or remote
 server?", and shows how to build each package.
+
+## Eclipse Theia
+
+The [retrieval agent sample](../samples/retrieval-agent/README.md) runs in the AI chat of the [Eclipse Theia IDE](https://theia-ide.org).
+`theia/setup.sh` writes a `.theia/settings.json` that starts the server over stdio, with the read tools allowed
+without asking and the write tools set to ask first. Theia does not pass the server's instructions to the model, so
+`setup.sh` copies them into the chat agent's prompt. See the sample's README.
+
+Theia can also call remote MCP servers by URL, with a token or OAuth. That has not been tried with EclipseLink MCP
+(roadmap S7). Theia AI also reads Agent Skills (alpha in Theia), so the design-time skill can run there
+([Building a server definition](building-a-definition.md#use-the-skill)).
+
+## VS Code
+
+VS Code's chat (GitHub Copilot) uses MCP servers too. Run **MCP: Add Server** from the Command Palette and choose
+*Command (stdio)* with the same `java -jar ...` command and environment as a client config, or *HTTP* with the
+server's URL and an `Authorization: Bearer <token>` header. VS Code can prompt for a password or token and keep it
+in its secret storage instead of the config file. VS Code's [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+has the file formats. This has not been tried with EclipseLink MCP yet ([roadmap N3](../design/roadmap.md#agent-neutral)).
 
 ## Claude Desktop
 
@@ -57,7 +78,7 @@ This needs Java 21 or later and leaves the password in the config file unless th
 
 Claude Desktop may start more than one copy of a stdio server, for example for Cowork. A client/server database
 such as PostgreSQL needs nothing for this; an embedded H2 file needs `;AUTO_SERVER=TRUE`
-([Getting started](getting-started.md#connect-claude)).
+([Getting started](getting-started.md#connect-an-mcp-client)).
 
 **Hosted server.** Claude Desktop reaches a hosted server as a custom connector, the same as Claude on the web,
 not through its config file. See [Claude custom connector](#claude-custom-connector) below.
@@ -97,9 +118,10 @@ has not been tried (roadmap H7).
 `auth.issuer` listens on `127.0.0.1` only, and Claude Code or MCP Inspector can call
 `http://127.0.0.1:8080/mcp` with no token. Don't use this for shared data.
 
-**The design-time skill.** Claude Code is also where you build a definition: the
+**The design-time skill.** Claude Code is also where we build definitions: the
 [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill runs in a clone of this
-repository ([Building a server definition](building-a-definition.md)). That is design time, not a connection to a
+repository. It is in the open Agent Skills format, so other coding agents can run it too
+([Building a server definition](building-a-definition.md#use-the-skill)). That is design time, not a connection to a
 finished server.
 
 ## Claude custom connector
@@ -132,16 +154,6 @@ streamable HTTP with a bearer token, using its language's MCP SDK. The server's 
 the client connects, tell the model which entities, queries, reports and writes exist.
 
 The retrieval agent over streamable HTTP is not in the sample yet (roadmap S7).
-
-## Eclipse Theia
-
-The retrieval agent sample also runs in the AI chat of the [Eclipse Theia IDE](https://theia-ide.org).
-`theia/setup.sh` writes a `.theia/settings.json` that starts the server over stdio, with the read tools allowed
-without asking and the write tools set to ask first. Theia does not pass the server's instructions to the model, so
-`setup.sh` copies them into the chat agent's prompt. See the sample's README.
-
-Theia can also call remote MCP servers by URL, with a token or OAuth. That has not been tried with EclipseLink MCP
-(roadmap S7).
 
 ## MCP Inspector
 
@@ -178,8 +190,10 @@ rights through the identity provider, not through separate servers.
   against Claude, and the sample realm has no dynamic client registration.
 - **Browser sign-in from Claude Code and other native clients** (roadmap H7): today the HTTP sample passes a token
   in a header.
-- **Downloads without a clone** (roadmap P8 and P9): a released runtime JAR, and the design-time skill as an
-  installable Claude Code plugin. Today the runtime JAR is built from a clone ([Getting started](getting-started.md)).
+- **Downloads without a clone** (roadmap P8 and P9): a released runtime JAR, and the design-time skill as a
+  plain skills download for any agent and as a Claude Code plugin. Today the runtime JAR is built from a clone ([Getting started](getting-started.md)).
 - **The retrieval agent and Theia over streamable HTTP** (roadmap S7). Both use stdio today.
+- **VS Code, and the skill in agents other than Claude Code** (roadmap N3): the documented steps follow each tool's
+  own docs, but have not been tried end to end.
 
 EclipseLink MCP is an incubator project: independent, not an official Eclipse Foundation or EclipseLink project.

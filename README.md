@@ -12,6 +12,8 @@ https://github.com/user-attachments/assets/78d865b0-7db7-40e8-a0ca-c197dab0916b
 
 A factory for [MCP](https://modelcontextprotocol.io) servers built on EclipseLink, letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
 
+It is agent-neutral: the server speaks standard MCP over stdio or streamable HTTP, so any MCP client can use it (Claude Desktop and Claude Code, VS Code, the Eclipse Theia IDE, MCP Inspector, or an agent you write with an MCP library such as LangChain4j). The design-time skill is in the open [Agent Skills](https://agentskills.io) format, and the commands it runs work by hand too. Claude is the worked example in these docs. See [Connecting agents and clients](docs/connecting-clients.md).
+
 Each deployment is a configuration: a database connection and account, a model (generated from the schema as dynamic entities, with no code), named reports and tool settings. The runtime turns that into an MCP server that exposes the model as JSON through MOXy, with typed, relationship-aware tools such as list, describe, find and query.
 
 It is delivered as a **generated, codeless standalone server**: point the runtime at a database and a generated server definition, and you get an MCP server with no code to write. Embedding in existing applications is not planned for now.
@@ -66,7 +68,7 @@ java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/
 java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db
 ```
 
-Claude Desktop / Claude Code (`mcpServers`):
+An MCP client starts the server with `java` and these arguments. In Claude Desktop and Claude Code, that is an entry in `mcpServers`; other clients take the same command, arguments and environment in their own settings ([Connecting agents and clients](docs/connecting-clients.md)):
 
 ```json
 {
@@ -87,7 +89,7 @@ Claude Desktop / Claude Code (`mcpServers`):
 
 Use the full path of the JAR that `mvn package` built (`target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar`); the client reports "Unable to access jarfile" otherwise.
 
-**Several copies of the server.** MCP clients may start more than one copy of a server: Claude Desktop starts one for its chat and more for Cowork and Claude Code sessions. Each copy is its own process, and an embedded H2 file database can be opened by only one process at a time. `;AUTO_SERVER=TRUE` lets them share it: the first process serves the file on a local port and the others connect through it with the same user and password, including the read-only `MCP_READER` account. If the first one exits, the others carry on. Without it, every copy after the first stops with "The H2 database file is in use by another process ... Add ;AUTO_SERVER=TRUE". `init` adds it to H2 file URLs it writes. Client/server databases (PostgreSQL, Oracle and so on) need nothing extra.
+**Several copies of the server.** MCP clients may start more than one copy of a server: Claude Desktop, for example, starts one for its chat and more for Cowork and Claude Code sessions. Each copy is its own process, and an embedded H2 file database can be opened by only one process at a time. `;AUTO_SERVER=TRUE` lets them share it: the first process serves the file on a local port and the others connect through it with the same user and password, including the read-only `MCP_READER` account. If the first one exits, the others carry on. Without it, every copy after the first stops with "The H2 database file is in use by another process ... Add ;AUTO_SERVER=TRUE". `init` adds it to H2 file URLs it writes. Client/server databases (PostgreSQL, Oracle and so on) need nothing extra.
 
 ### JDBC drivers
 
@@ -122,7 +124,7 @@ java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar edit --definition /tm
 java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar call --definition /tmp/sales-gen find_entity '{"entity":"Order","id":1001}'
 ```
 
-The Claude skill [`skills/configure-server-from-schema`](skills/configure-server-from-schema/SKILL.md) drives the whole loop with you: table selection, `init`, simplification, then named queries and reports. Claude Code opened in a clone of this repository finds it through `.claude/skills/`; to use it elsewhere, copy the folder to `~/.claude/skills/`. The [Chinook walkthrough](samples/chinook/from-scratch/README.md) runs it from stock Chinook in PostgreSQL to a working server. This video (3:48) shows the conversation:
+The design-time skill [`skills/configure-server-from-schema`](skills/configure-server-from-schema/SKILL.md) drives the whole loop with you: table selection, `init`, simplification, then named queries and reports. It is a plain [Agent Skills](https://agentskills.io) `SKILL.md` that only runs the commands above, so any coding agent that supports Agent Skills and can run shell commands can use it. A clone of this repository links it from `.claude/skills/` (Claude Code) and `.agents/skills/` (OpenAI Codex, and VS Code's local agent); other agents take the folder from their own skills location ([Building a server definition](docs/building-a-definition.md#use-the-skill)). The [Chinook walkthrough](samples/chinook/from-scratch/README.md) runs it from stock Chinook in PostgreSQL to a working server. This video (3:48) shows the conversation in Claude Code:
 
 https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be
 

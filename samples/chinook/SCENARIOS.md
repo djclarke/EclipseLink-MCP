@@ -247,4 +247,4 @@ call find_entity '{"entity":"Track","id":1,"asOf":"2026-12-10T19:38:31Z"}'
 ```
 
 The committed calls change the database: run `db/setup-postgresql.sh` again to start from the published data.
-To try the scenarios with an agent, connect the server to Claude and give it the prompts.
+To try the scenarios with an agent, connect the server to an MCP client such as Claude and give it the prompts.

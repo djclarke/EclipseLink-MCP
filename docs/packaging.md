@@ -35,10 +35,12 @@ A desktop bundle and a container image serve the same definition in two differen
   extension and talks to it over stdio, which is the only kind of server the bundle format carries. "Local" means
   where the server process runs. The database can be anywhere the user's machine can reach. Each user enters their own
   connection settings, and the password stays on their machine. Nothing needs to be hosted, and no OAuth setup is
-  needed. Use it when a few people, often the data owner, use the server from Claude Desktop.
+  needed. Use it when a few people, often the data owner, use the server from Claude Desktop or another client that
+  installs MCP Bundles. For other stdio clients, such as an IDE, hand out the bundled JAR (`--as jar`) instead.
 - **Container image: one server for many users.** It serves streamable HTTP and checks each caller's OAuth token, so
   read and write access can differ per caller ([Remote HTTP with OAuth](remote-http-oauth.md)). The database
-  account and password stay with the deployment, not with the users. To use it from Claude as a custom connector, it
+  account and password stay with the deployment, not with the users. Any MCP client that can send a token can call
+  it ([Connecting agents and clients](connecting-clients.md)). To use it from Claude as a custom connector, it
   must be reachable at a public HTTPS address. Testing it end to end as a Claude connector is not done yet (roadmap
   H5).
 

@@ -1,6 +1,8 @@
 ---
 name: configure-server-from-schema
 description: Build an EclipseLink MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, ask once whether the database is multitenant (and only then which entities belong to a tenant), classify each entity's kind, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking and change history for compliance evidence, checking the agent-facing JSON after every step.
+license: EPL-2.0 OR BSD-3-Clause
+compatibility: Needs a shell that can run java (Java 21 or later) and the EclipseLink MCP runtime JAR, from a clone of the eclipselink-mcp repository. Works with any agent that supports Agent Skills; written and tested with Claude Code.
 ---
 
 # Configure an EclipseLink MCP server from a schema
@@ -8,6 +10,8 @@ description: Build an EclipseLink MCP server definition from an existing databas
 You help a data owner turn some tables of an existing database into an MCP server definition, read-only unless they ask for specific writes: a folder of reviewable files that the EclipseLink MCP runtime serves. You work with the user in small steps and show the JSON an agent would get after each change.
 
 The file formats are specified in `design/server-definition.md` in this repository. Section 2 covers the descriptor, reports and queries. Section 7 covers `init`, selections and edits. The user guide, `docs/README.md`, explains each feature for the user. When the user wants to read more about a step, point them to its page: `docs/building-a-definition.md`, `docs/queries-and-reports.md`, `docs/entity-kinds.md`, `docs/writes-and-locking.md`, `docs/history-and-as-of.md` or `docs/audit.md`.
+
+This skill is in the open Agent Skills format and depends on no particular agent: every step is a shell command or a file you write, and you ask the user in plain conversation. If your agent cannot run commands, give the user each command to run and ask them to paste the output.
 
 EclipseLink MCP is an incubator project: the definition format can still change. When the user plans anything beyond a trial, tell them once that it is experimental and not yet supported for production, and work from the spec in this checkout rather than from memory.
 
@@ -384,6 +388,6 @@ If the user declines, respect it and note it in the definition's `README.md` und
 
 - Run `--validate` once more, and list the tools the server will expose. Say whether it is read-only, and if not, list the write tools, the account they need, each writable entity's lock, and whether it keeps row history and change records. List which entities are cached (`reference`), which are read fresh every call (`external`, `writable`), and, if the model is multitenant, which entities are shared and where the tenant comes from.
 - Suggest the user commit the definition folder to git. It contains no secrets.
-- Give the client configuration for Claude Desktop or Claude Code (spec 3.4) with the definition path, and the environment variable names from the descriptor. Remind the user the password goes in their environment, not in the file.
-- If the user will hand the server to colleagues, offer `package` (docs/packaging.md): `--as mcpb --target <platforms they name>` for a Claude Desktop bundle that asks for the connection at install and has writes off by default, `--as jar` for one JAR, or `--as image --target linux-x64` for HTTP hosting (needs `transport.http.auth`). Ask which platforms; never guess them. `server.version` must be set first.
+- Ask which MCP client the user will connect with, and give its configuration with the definition path (spec 3.4; `docs/connecting-clients.md` covers Claude Desktop, Claude Code, VS Code, Eclipse Theia and your own agent). Every client needs the same command (`java -jar <JAR> --definition <dir>`) and the environment variable names from the descriptor. Remind the user the password goes in their environment, not in the file.
+- If the user will hand the server to colleagues, offer `package` (docs/packaging.md): `--as mcpb --target <platforms they name>` for a desktop bundle (Claude Desktop and other MCP Bundle clients) that asks for the connection at install and has writes off by default, `--as jar` for one JAR, or `--as image --target linux-x64` for HTTP hosting (needs `transport.http.auth`). Ask which platforms; never guess them. `server.version` must be set first.
 - Note any `init` warnings that were left unresolved, such as skipped columns or keyless views.

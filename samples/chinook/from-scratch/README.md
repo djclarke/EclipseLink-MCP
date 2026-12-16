@@ -6,12 +6,17 @@ and the [configure-server-from-schema](../../../skills/configure-server-from-sch
 with you, from an empty folder to Claude answering questions about the store. It is written as a demo script: what
 to say, what Claude runs, and what to point out. Allow about 20 minutes, or 30 with the optional write step.
 
+Claude Code is the agent this script was written and rehearsed with. The skill is a plain
+[Agent Skills](https://agentskills.io) `SKILL.md` that only runs shell commands, so another coding agent that supports
+Agent Skills can run the same acts ([where each agent finds the skill](../../../docs/building-a-definition.md#use-the-skill));
+its wording will differ, and that has not been rehearsed yet. The finished server works with any MCP client.
+
 The [music store](../README.md) in the folder above is the finished, hand-tuned result on a Chinook that a DBA has
 prepared for writes. This walkthrough starts earlier, from the unmodified database, which is where a real data
 owner starts. EclipseLink MCP is an incubator project, independent and not an official Eclipse Foundation or
 EclipseLink project, so commands and formats can still change.
 
-![You talk to Claude Code; the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](../../../docs/media/skill-flow.png)
+![You talk to your coding agent (here Claude Code); the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](../../../docs/media/skill-flow.png)
 
 The same conversation, at a high level (3:48):
 

@@ -125,7 +125,7 @@ tenancy:
   tenant: ${env:TENANT_ID}      # one tenant for the whole process
 ```
 
-A local (stdio) server, such as one started by Claude Desktop, serves **one tenant per process**: every call uses this
+A local (stdio) server, such as one started by a desktop MCP client, serves **one tenant per process**: every call uses this
 tenant. Each user, or each tenant's configuration, sets `TENANT_ID` before the server starts.
 
 !!! warning "In a local server the tenant is a convenience, not a security boundary"

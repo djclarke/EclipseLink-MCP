@@ -111,21 +111,22 @@ Decided (2026-11-23): report queries are **named reports only**. MCP callers can
 - **XML output:** serialize the same MOXy-bound model to XML (and XML Schema) for clients that need it. Deferred because MCP clients use JSON (decided 2026-12-10, see 4.2); the MOXy binding keeps it a small addition.
 - **Credential sources:** OS keychain, cloud secret managers (AWS, Azure, GCP, OCI, HashiCorp Vault) and token-based database login, as optional resolver plugins (server-definition 5.3, [roadmap](roadmap.md)).
 
-### 4.7 Claude skills
+### 4.7 Design-time skills
 
-The repo ships its own Claude skills for working with the factory. They double as living documentation for the config format.
+The repo ships its own skills for working with the factory, in the open [Agent Skills](https://agentskills.io) format (`SKILL.md`), so any coding agent that supports that format can run them; Claude Code is the one they are written and tested with. They double as living documentation for the config format.
 
 - FR-24: Skills for the factory's main tasks:
   - **Configure a server from a schema:** inspect a database, generate the model config, and refine it (names, hidden tables and columns, relationships, descriptions).
   - **Author named reports:** turn a request such as "sales by region" into a report definition that passes startup validation (FR-22).
   - **Validate and troubleshoot:** explain startup failures, mapping mismatches and invalid reports.
 - FR-25: Self-contained (decided 2026-11-23). The skills live in this repo and do not depend on the EclipseLink-JPA-skills repo. Shared material can be factored out later if that proves useful.
+- FR-25a: Agent-neutral (decided 2026-12-16, [decision N](decisions.md#n-agent-neutral-by-default)). A skill uses only the format's portable parts (name, description, instructions) and keeps its logic in the runtime's commands (`init`, `edit`, `relationships`, `call`, `--validate`), never in features of one agent.
 - FR-26: Timing. Skills are written once the POC config format settles, so they do not churn with it.
 - First skill (2026-11-23): `skills/configure-server-from-schema`. It chooses tables precisely, runs `init`, simplifies the model with `edit`, then helps write named queries and reports, checking each step with `call`. It covers the "author named reports" task too.
 
 ### 4.8 Design-time workflow
 
-The work splits into **design time** and **run time**. At design time, the skills (4.7) drive an iterative session in which Claude and the user connect to the database, explore the schema, choose the tables of interest and shape the mappings. At run time, the server only loads the result.
+The work splits into **design time** and **run time**. At design time, the skills (4.7) drive an iterative session in which the agent and the user connect to the database, explore the schema, choose the tables of interest and shape the mappings. At run time, the server only loads the result.
 
 - FR-27: Live working context. During the session, EclipseLink dynamic persistence plus default MOXy JSON bindings give a working JPA context over the chosen tables, which can run queries and convert results to JSON before any config is final.
 - FR-28: Iterate with feedback. After each change (adding a table, renaming an attribute, fixing a relationship, defining a report), the skill runs a sample query and shows the JSON that agents would receive, so the user sees the effect immediately.
