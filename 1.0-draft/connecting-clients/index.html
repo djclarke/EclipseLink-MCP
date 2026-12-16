@@ -847,6 +847,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#eclipse-theia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eclipse Theia
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vs-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VS Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#claude-desktop" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -884,17 +906,6 @@
     <span class="md-ellipsis">
       
         Your own agent
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#eclipse-theia" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Eclipse Theia
       
     </span>
   </a>
@@ -1066,6 +1077,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#eclipse-theia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eclipse Theia
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vs-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VS Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#claude-desktop" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1103,17 +1136,6 @@
     <span class="md-ellipsis">
       
         Your own agent
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#eclipse-theia" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Eclipse Theia
       
     </span>
   </a>
@@ -1185,9 +1207,11 @@
 
 
 <h1 id="connecting-agents-and-clients">Connecting agents and clients<a class="headerlink" href="#connecting-agents-and-clients" title="Permanent link">&para;</a></h1>
-<p>An EclipseLink MCP server speaks the Model Context Protocol, so any MCP client can use it: Claude Desktop, Claude
-Code, Claude on the web, an IDE such as Eclipse Theia, or an agent you write yourself. This page explains the ways a
-client can reach a server, which <a href="../packaging/">package</a> fits each way, and what works today.</p>
+<p>An EclipseLink MCP server speaks the Model Context Protocol, so any MCP client can use it: an IDE such as the
+Eclipse Theia IDE or VS Code, Claude Desktop, Claude Code, Claude on the web, MCP Inspector, or an agent you write
+yourself. Nothing in the server is specific to one client or model. This page explains the ways a client can reach a
+server, which <a href="../packaging/">package</a> fits each way, and what works today. Claude gets the most detail because it is
+the client we test with; the same commands, arguments and URLs work in the others.</p>
 <p>There are two transports, and the choice between them decides most of the rest:</p>
 <ul>
 <li><strong>stdio: the client starts the server.</strong> The client runs <code>java -jar ...</code> as a child process on the user's machine
@@ -1222,14 +1246,14 @@ can connect to a database anywhere the laptop can reach.</p>
 <td>Client config with a JAR</td>
 <td>stdio</td>
 <td>The bundled JAR (<code>package --as jar</code>), or the runtime JAR plus a definition folder</td>
-<td>Claude Code, Claude Desktop, Eclipse Theia, MCP Inspector, your own agent, any stdio client</td>
+<td>Eclipse Theia, VS Code, Claude Code, Claude Desktop, MCP Inspector, your own agent, any stdio client</td>
 <td>Works. Needs Java 21 on the user's machine</td>
 </tr>
 <tr>
 <td>Hosted server, token in a header</td>
 <td>Streamable HTTP</td>
 <td>A URL and a way to get a token (<code>package --as image</code>)</td>
-<td>Claude Code, MCP Inspector, any client that can send an <code>Authorization</code> header</td>
+<td>Claude Code, VS Code, MCP Inspector, any client that can send an <code>Authorization</code> header</td>
 <td>Works. Tried end to end with the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/adventureworks/http/README.md">AdventureWorks HTTP sample</a></td>
 </tr>
 <tr>
@@ -1253,7 +1277,7 @@ can connect to a database anywhere the laptop can reach.</p>
 <li><strong>A few people, often the data owner, using Claude Desktop:</strong> the desktop bundle. Each person installs it as a
   Claude Desktop extension and enters their own database settings. The password stays in their system's credential store.
   No hosting and no identity provider.</li>
-<li><strong>Developers using Claude Code, an IDE, or their own agent:</strong> a client config that starts the bundled JAR. It is
+<li><strong>Developers using an IDE such as Eclipse Theia or VS Code, Claude Code, or their own agent:</strong> a client config that starts the bundled JAR. It is
   one file to share, and the config can be checked into a project.</li>
 <li><strong>Many people, or different read and write rights per person:</strong> one hosted server from the container image,
   behind your identity provider. The database password stays with the deployment, and nothing is installed on
@@ -1261,6 +1285,20 @@ can connect to a database anywhere the laptop can reach.</p>
 </ul>
 <p>The <a href="../packaging/">packaging guide</a> compares the bundle and the hosted server in its section "Bundle or remote
 server?", and shows how to build each package.</p>
+<h2 id="eclipse-theia">Eclipse Theia<a class="headerlink" href="#eclipse-theia" title="Permanent link">&para;</a></h2>
+<p>The <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/retrieval-agent/README.md">retrieval agent sample</a> runs in the AI chat of the <a href="https://theia-ide.org">Eclipse Theia IDE</a>.
+<code>theia/setup.sh</code> writes a <code>.theia/settings.json</code> that starts the server over stdio, with the read tools allowed
+without asking and the write tools set to ask first. Theia does not pass the server's instructions to the model, so
+<code>setup.sh</code> copies them into the chat agent's prompt. See the sample's README.</p>
+<p>Theia can also call remote MCP servers by URL, with a token or OAuth. That has not been tried with EclipseLink MCP
+(roadmap S7). Theia AI also reads Agent Skills (alpha in Theia), so the design-time skill can run there
+(<a href="../building-a-definition/#use-the-skill">Building a server definition</a>).</p>
+<h2 id="vs-code">VS Code<a class="headerlink" href="#vs-code" title="Permanent link">&para;</a></h2>
+<p>VS Code's chat (GitHub Copilot) uses MCP servers too. Run <strong>MCP: Add Server</strong> from the Command Palette and choose
+<em>Command (stdio)</em> with the same <code>java -jar ...</code> command and environment as a client config, or <em>HTTP</em> with the
+server's URL and an <code>Authorization: Bearer &lt;token&gt;</code> header. VS Code can prompt for a password or token and keep it
+in its secret storage instead of the config file. VS Code's <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration">MCP configuration reference</a>
+has the file formats. This has not been tried with EclipseLink MCP yet (<a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#agent-neutral">roadmap N3</a>).</p>
 <h2 id="claude-desktop">Claude Desktop<a class="headerlink" href="#claude-desktop" title="Permanent link">&para;</a></h2>
 <p><strong>Desktop bundle, installed as an extension.</strong> Claude Desktop installs a <code>.mcpb</code> as a desktop extension. In
 <strong>Settings → Extensions</strong> (in newer versions, <strong>Settings → Desktop app</strong>, then <strong>Manage</strong> next to <strong>Extensions</strong>),
@@ -1275,7 +1313,7 @@ This needs Java 21 or later and leaves the password in the config file unless th
 <code>${file:...}</code> secret (<a href="../connections-and-monitoring/#credentials">Credentials</a>).</p>
 <p>Claude Desktop may start more than one copy of a stdio server, for example for Cowork. A client/server database
 such as PostgreSQL needs nothing for this; an embedded H2 file needs <code>;AUTO_SERVER=TRUE</code>
-(<a href="../getting-started/#connect-claude">Getting started</a>).</p>
+(<a href="../getting-started/#connect-an-mcp-client">Getting started</a>).</p>
 <p><strong>Hosted server.</strong> Claude Desktop reaches a hosted server as a custom connector, the same as Claude on the web,
 not through its config file. See <a href="#claude-custom-connector">Claude custom connector</a> below.</p>
 <h2 id="claude-code">Claude Code<a class="headerlink" href="#claude-code" title="Permanent link">&para;</a></h2>
@@ -1301,9 +1339,10 @@ has not been tried (roadmap H7).</p>
 <p><strong>Local HTTP without sign-in.</strong> For testing on one machine, a server started with <code>--transport http</code> and no
 <code>auth.issuer</code> listens on <code>127.0.0.1</code> only, and Claude Code or MCP Inspector can call
 <code>http://127.0.0.1:8080/mcp</code> with no token. Don't use this for shared data.</p>
-<p><strong>The design-time skill.</strong> Claude Code is also where you build a definition: the
+<p><strong>The design-time skill.</strong> Claude Code is also where we build definitions: the
 <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/skills/configure-server-from-schema/SKILL.md">configure-server-from-schema</a> skill runs in a clone of this
-repository (<a href="../building-a-definition/">Building a server definition</a>). That is design time, not a connection to a
+repository. It is in the open Agent Skills format, so other coding agents can run it too
+(<a href="../building-a-definition/#use-the-skill">Building a server definition</a>). That is design time, not a connection to a
 finished server.</p>
 <h2 id="claude-custom-connector">Claude custom connector<a class="headerlink" href="#claude-custom-connector" title="Permanent link">&para;</a></h2>
 <p>Claude on the web, Claude Desktop and Claude mobile reach a hosted server as a custom connector, added by its URL.
@@ -1330,13 +1369,6 @@ beside its own server.</p>
 streamable HTTP with a bearer token, using its language's MCP SDK. The server's generated instructions, sent when
 the client connects, tell the model which entities, queries, reports and writes exist.</p>
 <p>The retrieval agent over streamable HTTP is not in the sample yet (roadmap S7).</p>
-<h2 id="eclipse-theia">Eclipse Theia<a class="headerlink" href="#eclipse-theia" title="Permanent link">&para;</a></h2>
-<p>The retrieval agent sample also runs in the AI chat of the <a href="https://theia-ide.org">Eclipse Theia IDE</a>.
-<code>theia/setup.sh</code> writes a <code>.theia/settings.json</code> that starts the server over stdio, with the read tools allowed
-without asking and the write tools set to ask first. Theia does not pass the server's instructions to the model, so
-<code>setup.sh</code> copies them into the chat agent's prompt. See the sample's README.</p>
-<p>Theia can also call remote MCP servers by URL, with a token or OAuth. That has not been tried with EclipseLink MCP
-(roadmap S7).</p>
 <h2 id="mcp-inspector">MCP Inspector<a class="headerlink" href="#mcp-inspector" title="Permanent link">&para;</a></h2>
 <p><a href="https://github.com/modelcontextprotocol/inspector">MCP Inspector</a> (<code>npx @modelcontextprotocol/inspector</code>) lets you
 call tools by hand. Use the stdio transport with the same command as a client config, or <em>Streamable HTTP</em> with
@@ -1398,9 +1430,11 @@ rights through the identity provider, not through separate servers.</p>
   against Claude, and the sample realm has no dynamic client registration.</li>
 <li><strong>Browser sign-in from Claude Code and other native clients</strong> (roadmap H7): today the HTTP sample passes a token
   in a header.</li>
-<li><strong>Downloads without a clone</strong> (roadmap P8 and P9): a released runtime JAR, and the design-time skill as an
-  installable Claude Code plugin. Today the runtime JAR is built from a clone (<a href="../getting-started/">Getting started</a>).</li>
+<li><strong>Downloads without a clone</strong> (roadmap P8 and P9): a released runtime JAR, and the design-time skill as a
+  plain skills download for any agent and as a Claude Code plugin. Today the runtime JAR is built from a clone (<a href="../getting-started/">Getting started</a>).</li>
 <li><strong>The retrieval agent and Theia over streamable HTTP</strong> (roadmap S7). Both use stdio today.</li>
+<li><strong>VS Code, and the skill in agents other than Claude Code</strong> (roadmap N3): the documented steps follow each tool's
+  own docs, but have not been tried end to end.</li>
 </ul>
 <p>EclipseLink MCP is an incubator project: independent, not an official Eclipse Foundation or EclipseLink project.</p>
 

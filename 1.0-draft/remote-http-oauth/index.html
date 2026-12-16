@@ -1097,8 +1097,9 @@
 
 
 <h1 id="remote-http-with-oauth">Remote HTTP with OAuth<a class="headerlink" href="#remote-http-with-oauth" title="Permanent link">&para;</a></h1>
-<p>Over stdio, each user runs their own copy of the server. Over HTTP, you deploy one server and colleagues add it to
-Claude (web, desktop or mobile) as a custom connector, signing in through your organization's identity provider.
+<p>Over stdio, each user runs their own copy of the server. Over HTTP, you deploy one server and colleagues add its URL
+to their MCP client, signing in through your organization's identity provider: for example Claude (web, desktop or
+mobile) as a custom connector, or VS Code, Eclipse Theia or Claude Code with a token.
 Nothing is installed on their machines. The precise rules are in
 <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/server-definition.md#54-http-endpoint-and-oauth">server definition 5.4</a>.</p>
 <p>The quickest way to see it working is the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/adventureworks/http/README.md">AdventureWorks HTTP sample</a>:

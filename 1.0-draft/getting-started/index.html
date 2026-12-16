@@ -493,10 +493,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#connect-claude" class="md-nav__link">
+  <a href="#connect-an-mcp-client" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Connect Claude
+        Connect an MCP client
       
     </span>
   </a>
@@ -1088,10 +1088,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#connect-claude" class="md-nav__link">
+  <a href="#connect-an-mcp-client" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Connect Claude
+        Connect an MCP client
       
     </span>
   </a>
@@ -1142,16 +1142,20 @@
 
 <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
 <p>Everything starts from a clone of this repository: there is no packaged download yet. The clone holds the
-runtime's source, the samples, and the Claude skill that generates a server for your own database. You build the
+runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.</p>
-<p>A second way is planned but not built yet: install only the skills as a Claude Code plugin, which fetches a released
-runtime JAR, and generate the server into your own git repository, with no clone or Maven build (roadmap
+<p>A second way is planned but not built yet: install only the skills, as a plain skills download for any agent that
+supports <a href="https://agentskills.io">Agent Skills</a> or as a Claude Code plugin, with a released runtime JAR, and generate the server into your own git repository, with no clone or Maven build (roadmap
 <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#two-ways-to-use-eclipselink-mcp">P8, P9 and D1</a>).</p>
 <h2 id="what-you-need">What you need<a class="headerlink" href="#what-you-need" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Java 21 and Maven 3.9.10 or later (on a Mac: <code>brew install openjdk@21 maven</code>).</li>
 <li>Git.</li>
-<li>An MCP client: Claude Desktop, Claude Code, or <a href="https://github.com/modelcontextprotocol/inspector">MCP Inspector</a>.</li>
+<li>An MCP client. Any client that can start a stdio server works, for example Claude Desktop, Claude Code, VS Code,
+  the <a href="https://theia-ide.org">Eclipse Theia IDE</a>, or <a href="https://github.com/modelcontextprotocol/inspector">MCP Inspector</a>
+  (<a href="../connecting-clients/">Connecting agents and clients</a>).</li>
+<li>To generate a server for your own database: a coding agent that supports Agent Skills, such as Claude Code, or
+  nothing at all if you run the commands yourself (<a href="../building-a-definition/">Building a server definition</a>).</li>
 <li>For your own database, or the PostgreSQL samples: the database's JDBC driver JAR. Only H2's is bundled.</li>
 </ul>
 <h2 id="clone-and-build-the-runtime">Clone and build the runtime<a class="headerlink" href="#clone-and-build-the-runtime" title="Permanent link">&para;</a></h2>
@@ -1181,7 +1185,7 @@ build or reset only the database:</p>
 </tr>
 <tr>
 <td>Generate a server for your own database</td>
-<td>Open Claude Code in the clone and ask it to "configure an EclipseLink MCP server for my database". The clone includes the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/skills/configure-server-from-schema/SKILL.md">configure-server-from-schema</a> skill under <code>.claude/skills/</code>, so Claude Code finds it with no install. <a href="../building-a-definition/">Building a server definition</a> explains the steps, and the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/from-scratch/README.md">Chinook walkthrough</a> runs them on stock Chinook in PostgreSQL.</td>
+<td>Open your coding agent in the clone, for example Claude Code, and ask it to "configure an EclipseLink MCP server for my database". The clone links the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/skills/configure-server-from-schema/SKILL.md">configure-server-from-schema</a> skill from <code>.claude/skills/</code> and <code>.agents/skills/</code>, so Claude Code and OpenAI Codex find it with no install; <a href="../building-a-definition/#use-the-skill">other agents</a> take it from their own skills folder. <a href="../building-a-definition/">Building a server definition</a> explains the steps, and the <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/chinook/from-scratch/README.md">Chinook walkthrough</a> runs them on stock Chinook in PostgreSQL.</td>
 </tr>
 </tbody>
 </table>
@@ -1252,8 +1256,10 @@ is how MCP clients end a stdio server, so no Java process is left holding the da
 </tr>
 </tbody>
 </table>
-<h2 id="connect-claude">Connect Claude<a class="headerlink" href="#connect-claude" title="Permanent link">&para;</a></h2>
-<p>Add the server to the <code>mcpServers</code> section of Claude Desktop's or Claude Code's configuration:</p>
+<h2 id="connect-an-mcp-client">Connect an MCP client<a class="headerlink" href="#connect-an-mcp-client" title="Permanent link">&para;</a></h2>
+<p>An MCP client starts the server with <code>java</code>, the JAR and the definition, and passes the connection settings as
+environment variables. In Claude Desktop and Claude Code, that is an entry in the <code>mcpServers</code> section of their
+configuration:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"sales-db"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -1274,11 +1280,13 @@ is how MCP clients end a stdio server, so no Java process is left holding the da
 <li>The <code>env</code> block leaves the password in plain text in the client's config file. For a real database, set
   <code>password: ${file:/Users/me/.secrets/sales-db.pw}</code> in the descriptor instead, and make that file readable by you
   alone. See <a href="../connections-and-monitoring/#credentials">Credentials</a>.</li>
-<li>Clients may start more than one copy of a server. Claude Desktop starts extra copies for Cowork and Claude Code
+<li>Other clients take the same command, arguments and environment in their own settings. VS Code, Eclipse Theia
+  and your own agent are covered in <a href="../connecting-clients/">Connecting agents and clients</a>.</li>
+<li>Clients may start more than one copy of a server. Claude Desktop, for example, starts extra copies for Cowork and Claude Code
   sessions. An embedded H2 file can be opened by one process only, so H2 URLs need <code>;AUTO_SERVER=TRUE</code>, which
   lets the copies share it. <code>init</code> adds it for you. PostgreSQL and other client/server databases need nothing extra.</li>
 </ul>
-<p>Then ask Claude something about the data, for example "Which region had the most sales in September?". It will
+<p>Then ask the agent something about the data, for example "Which region had the most sales in September?". It will
 use <code>report_sales_by_region</code>. The server's generated instructions tell the agent which entities, queries and
 reports exist and how to use them.</p>
 <h2 id="what-the-sample-serves">What the sample serves<a class="headerlink" href="#what-the-sample-serves" title="Permanent link">&para;</a></h2>

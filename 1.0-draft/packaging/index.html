@@ -1206,10 +1206,12 @@ Wrote target/packages/my-server-1.0.0-macos-aarch64.mcpb (52.3 MB, Java jdk-21.0
   extension and talks to it over stdio, which is the only kind of server the bundle format carries. "Local" means
   where the server process runs. The database can be anywhere the user's machine can reach. Each user enters their own
   connection settings, and the password stays on their machine. Nothing needs to be hosted, and no OAuth setup is
-  needed. Use it when a few people, often the data owner, use the server from Claude Desktop.</li>
+  needed. Use it when a few people, often the data owner, use the server from Claude Desktop or another client that
+  installs MCP Bundles. For other stdio clients, such as an IDE, hand out the bundled JAR (<code>--as jar</code>) instead.</li>
 <li><strong>Container image: one server for many users.</strong> It serves streamable HTTP and checks each caller's OAuth token, so
   read and write access can differ per caller (<a href="../remote-http-oauth/">Remote HTTP with OAuth</a>). The database
-  account and password stay with the deployment, not with the users. To use it from Claude as a custom connector, it
+  account and password stay with the deployment, not with the users. Any MCP client that can send a token can call
+  it (<a href="../connecting-clients/">Connecting agents and clients</a>). To use it from Claude as a custom connector, it
   must be reachable at a public HTTPS address. Testing it end to end as a Claude connector is not done yet (roadmap
   H5).</li>
 </ul>

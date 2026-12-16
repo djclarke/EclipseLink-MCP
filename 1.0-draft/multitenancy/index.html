@@ -1355,7 +1355,7 @@ entity shared again, run <code>edit multitenant Order none</code>.</p>
 <div class="highlight"><pre><span></span><code><span class="nt">tenancy</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">tenant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${env:TENANT_ID}</span><span class="w">      </span><span class="c1"># one tenant for the whole process</span>
 </code></pre></div>
-<p>A local (stdio) server, such as one started by Claude Desktop, serves <strong>one tenant per process</strong>: every call uses this
+<p>A local (stdio) server, such as one started by a desktop MCP client, serves <strong>one tenant per process</strong>: every call uses this
 tenant. Each user, or each tenant's configuration, sets <code>TENANT_ID</code> before the server starts.</p>
 <div class="admonition warning">
 <p class="admonition-title">In a local server the tenant is a convenience, not a security boundary</p>
