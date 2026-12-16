@@ -45,7 +45,7 @@ These are specified or proposed but not available. Don't rely on them yet:
 - **Packaging extras:** a runtime linked with a JDK's `jlink` (`--jdk`), a subset of writes (`--writes Order:update`)
   and published releases of the runtime JAR. The `package` command itself is built ([packaging](packaging.md)).
 - **MOXy JSON bindings:** JSON follows the mappings' default shape, and `model.bindings` is rejected.
-- **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
+- **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads, change notification and RAC failover. EclipseLink
   supports them and EclipseLink MCP can, but they are not built yet. See the
   [roadmap](../design/roadmap.md#oracle-specific-features-spec-server-definition-29), and [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) to ask for one.
 - **Per-caller security** (row filters, field visibility): any caller can read what the server's database account can read.
