@@ -137,7 +137,7 @@ tied to one database vendor. Open points:
 
 - **Channel.** Proposed: each instance polls the change-record table the server already writes (X1), every 5 seconds.
   It works with any database on any platform, needs nothing deployed, and is transactional, so no invalidation is
-  lost. The cost is a few seconds of staleness on other instances and one small indexed query per instance per poll.
+  lost. It is independent of EclipseLink cache coordination: the poller evicts rows with the JPA `Cache` API. The cost is a few seconds of staleness on other instances and one small indexed query per instance per poll.
   JGroups (push, milliseconds) on request where instances can reach each other; database notifications (PostgreSQL,
   Oracle) on request as vendor-specific additions only; JMS and RMI not planned.
 - **Change records become required** for a cached writable entity when polling is on. Proposed: yes; the skill already

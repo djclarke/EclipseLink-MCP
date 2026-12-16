@@ -1250,7 +1250,7 @@ because it *can* change.
 #### 5.8.2 What EclipseLink cache coordination does, and what it does not
 
 EclipseLink's cache coordination (the `RemoteCommandManager`, set up with the `eclipselink.cache.coordination.*`
-persistence unit properties, or a custom `TransportManager`) sends a message to the other members of a cluster **when a
+persistence unit properties) sends a message to the other members of a cluster **when a
 member commits a change through EclipseLink**. Each descriptor says what the message carries
 (`CacheCoordinationType`): the changes (`SEND_OBJECT_CHANGES`, `SEND_NEW_OBJECTS_WITH_CHANGES`) or only the keys of
 the changed objects (`INVALIDATE_CHANGED_OBJECTS`), and receivers update or invalidate their shared cache. It covers
@@ -1266,6 +1266,12 @@ nothing of rows changed by another application, a batch job, a SQL script or a c
 
 Data changed outside the cluster needs an explicit invalidation (5.8.5), a time to live (built), or the database to
 say so, which only vendor-specific features can do (5.8.4).
+
+**The default channel does not use EclipseLink cache coordination** (Doug's observation, 2026-12-16). Coordination's
+value is its transports and its commit hook, and the polled change records (5.8.3) need neither: the record *is* the
+message, written by our own write path. The poller evicts rows directly with the JPA `Cache` API
+(`emf.getCache().evict(Entity, id)`, which EclipseLink maps to invalidating the object in its shared cache) or
+EclipseLink's `JpaCache.evict`. EclipseLink coordination is used only by the optional push channel, JGroups (X5).
 
 #### 5.8.3 Channels
 
@@ -1293,7 +1299,7 @@ say so, which only vendor-specific features can do (5.8.4).
   recommends them for every writable entity, for compliance evidence.
 - A user who wants no polling at all leaves `coordination: none`; a cached entity is then correct within its TTL.
 
-Whatever the channel, the runtime uses **invalidation only** (`INVALIDATE_CHANGED_OBJECTS` semantics):
+Whatever the channel, the runtime uses **invalidation only** (eviction; `INVALIDATE_CHANGED_OBJECTS` for JGroups):
 
 - Our entities are dynamic (`DynamicEntity`), with classes generated at startup in each instance. Sending changes
   serializes change sets of those classes between JVMs; invalidation sends only the entity name and keys.
@@ -1380,8 +1386,9 @@ cluster:
 ```
 
 `coordination: none` is the default, so nothing changes for anyone who does not ask. `changes` needs nothing else: it
-reads the change table already named in `audit.changes`. The runtime plugs the channel into EclipseLink's cache
-coordination (a custom `TransportManager`), so EclipseLink applies the invalidations to its own cache. The
+reads the change table already named in `audit.changes`. The poller evicts the named rows
+through the JPA `Cache` API; no EclipseLink coordination properties are set. `jgroups` sets EclipseLink's
+`eclipselink.cache.coordination.*` properties instead. The
 `/health/ready` body (5.5) reports the channel and the last record applied, and the metrics (5.5.1) count
 invalidations applied and poll errors.
 
