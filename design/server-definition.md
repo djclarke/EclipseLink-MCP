@@ -579,6 +579,30 @@ order-desk-0.1.0-macos-aarch64.mcpb     # a zip
 - *As built:* the bundled JAR is the server JAR with the package under `eclipselink-mcp-package/`. Started without `--definition`, it unpacks that folder once into `~/.eclipselink-mcp/packages/<name>-<version>-<hash>` (the temporary folder when the home folder is not writable) and runs from there, since JDBC drivers load from files. The hash covers `package.json`, so a rebuilt package never reuses an old folder.
 - *As built:* a bundle is written as MCPB's own tools write one: files only (no folder entries), each with its Unix mode, so `runtime/bin/java` stays executable. `mcp_config.command` is `${__dirname}/runtime/bin/java` on every platform (Windows runs `java.exe`), and `compatibility.platforms` names the target's platform.
 
+### 3.6 Generating into a git repository
+
+*Proposed (2026-12-16), not built; roadmap D1 to D5.* Today `init` writes to a local folder and the user commits it
+themselves. The design-time skill will instead generate the definition into a git repository the user chooses:
+
+- **Target.** An existing repository the user has created (a local checkout, or one the skill clones with the user's
+  credentials), and a path in it, such as `mcp/sales-db/` beside the application that owns the database. The definition is the
+  folder at that path; nothing outside it is written, apart from the CI template (D4) when the user accepts it.
+  The skill never creates the repository: for a new one, the user creates an empty repository on their host first
+  ([decision D](decisions.md#d-the-user-creates-the-target-repository), 2026-12-16).
+- **Branch and commits.** The skill works on a new branch, never the default branch, and refuses a dirty working tree.
+  Each step the user accepts and `--validate` passes is one commit with a message naming the change (`init: 6
+  entities from sales`, `edit: rename Custmr to Customer`, `writes: add ship_order`). The history is the review and
+  approval trail.
+- **`.gitignore`.** Written in the definition folder: driver JARs (3.3), local secret files (`${file:...}` targets kept
+  beside the definition, 5.3) and build output.
+- **Publishing.** Pushing and opening a pull or merge request are optional, and use the user's own `git`, `gh` or
+  `glab` sign-in. Nothing stores or asks for a token.
+- **Dependencies.** Plain `git` is the only requirement. `gh` and `glab` are optional, used only to open a pull or merge
+  request; without them the skill pushes with `git` and the user opens the request. The runtime JAR does not depend on git; `package` reads the commit with Eclipse JGit.
+- **Provenance.** `package` records the commit and whether the tree was clean in `package.json`; the startup line and
+  audit records (5.5) carry the commit next to the definition fingerprint when it is known, so the two can be checked
+  against each other.
+
 ## 4. MCP surface
 
 ### 4.1 Server metadata

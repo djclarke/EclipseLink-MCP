@@ -157,7 +157,7 @@ access ([requirements 5.0](requirements.md)). Per-caller identity or policy is d
 
 *Decided 2026-12-12.* The first releases use only features that work on every supported database, and samples use
 free databases such as PostgreSQL. Oracle-specific features that EclipseLink supports (VPD multitenancy, Flashback,
-change notification, PL/SQL types, proxy authentication) are not excluded: EclipseLink MCP can support them, they are
+change notification, PL/SQL types, proxy authentication, RAC failover) are not excluded: EclipseLink MCP can support them, they are
 listed on the [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29) as "on request", and the user
 guide says where each would fit and asks users to request what they need. A mapping that uses one is refused with a
 message, never half-supported.
@@ -277,6 +277,15 @@ and asks about it only when the choice is not clear.
 
 Why: most keys are identity columns or natural keys, so most users should not have to answer questions about rare
 cases; a wrong choice is checked against the database by `edit key` and again at startup, before any create.
+
+### D. The user creates the target repository
+
+*Decided 2026-12-16 (Doug).* When the design-time skill generates a definition into a git repository (roadmap D1,
+[server-definition 3.6](server-definition.md#36-generating-into-a-git-repository)), the user creates that repository
+themselves, on any host, and the skill uses it: a local checkout or one it clones. The skill never creates a repository.
+
+Why: it keeps plain `git` the only dependency and works the same in local and cloud sessions; creating repositories
+with `gh` or `glab` stays on the roadmap as D6, on request.
 
 ## Project
 

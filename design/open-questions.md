@@ -81,3 +81,12 @@ single table or table per tenant (no VPD); the tenant fixed per process for stdi
 shared entities never refer to tenant entities ([server-definition 2.8, 2.9](server-definition.md)). That shared
 entities are read-only in a multitenant definition is decided ([S12](decisions.md#s12-part-shared-entities-in-a-multitenant-definition)). Kinds were built as proposed in K1 and K2, and
 multitenancy with one tenant per process in K3 (2026-12-12); the token claim waits for K4.
+
+### S19. Where the skill puts a definition
+
+*Proposed (2026-12-16):* into a git repository the user chooses, at a path they choose, on a new branch with one commit
+per accepted step, and pushed or opened as a pull request only when they ask
+([server-definition 3.6](server-definition.md#36-generating-into-a-git-repository); roadmap D1 to D5). Open points:
+the default path in an existing repository (`mcp/<name>/` is proposed), whether the CI template is offered by default
+or only on request, and whether the skill squashes its step commits before a pull request or keeps them as the trail
+(keeping them is proposed).
