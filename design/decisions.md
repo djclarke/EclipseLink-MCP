@@ -376,6 +376,18 @@ release numbers that start at `0.1.0-alpha.1`. After the final `0.1.0`, the draf
 
 Why: the draft's name labels the docs readers see between releases, so it should name the version they lead to.
 
+### S23. No monitoring by default
+
+*Decided 2026-12-16 (Doug).* A definition starts with `monitoring.metrics: none`: `init` and the
+`configure-server-from-schema` skill write it, and the user turns metrics on through configuration (`prometheus`,
+`otlp`, or an `${env:...}` reference). `none` is the no-monitoring mode: nothing is measured or sent, no OpenTelemetry
+class is loaded, and `package` leaves the OpenTelemetry and Prometheus libraries out of the packaged server JAR. There
+is no separate packaging flag; the definition decides. Audit lines, `/health` and pool admission stay, because they are
+compliance and operations, not monitoring.
+
+Why: most local and desktop servers never export metrics, so they should not carry the libraries, the overhead or
+their CVEs; one setting in the reviewed definition keeps the server and its package in step.
+
 ## Project
 
 ### Q18. Repo relationship

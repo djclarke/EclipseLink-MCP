@@ -163,12 +163,10 @@ public final class ToolService {
         this.configuredTenant = d.tenancy().tenant();
         this.multitenant = model.multitenant();
         this.changeTable = ChangeTable.of(d.audit().changes());
-        if (model.telemetry().profiler() != null) {
-            model.telemetry().profiler().requestIds(() -> {
-                Call current = CURRENT.get();
-                return current == null ? null : current.context.requestId();
-            });
-        }
+        model.telemetry().requestIds(() -> {
+            Call current = CURRENT.get();
+            return current == null ? null : current.context.requestId();
+        });
 
         for (ReportDefinition r : model.definition().reports()) {
             reports.put(r.toolName(), NamedReport.compile(r, model));

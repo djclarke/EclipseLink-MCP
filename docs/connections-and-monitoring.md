@@ -100,7 +100,8 @@ overloaded server isn't hammered with retries. Without this, a burst of calls wo
 
 ## Metrics with OpenTelemetry
 
-Metrics are off by default. Turn them on in the descriptor:
+Metrics are off by default. `init` writes `monitoring.metrics: none` into every new descriptor, so a definition
+starts with no monitoring, and you turn metrics on through configuration when you want them:
 
 ```yaml
 monitoring:
@@ -133,6 +134,25 @@ A slow query also logs one line on stderr, with the `requestId` of the call's au
 ```json
 {"event":"slow_query","entity":"Order","kind":"read","ms":1840,"requestId":"1a1c2668-..."}
 ```
+
+### Running with no monitoring
+
+With `metrics: none` (or no `monitoring` section), the server measures and sends nothing:
+
+- No OpenTelemetry SDK starts, no EclipseLink profiler is installed, no metrics port opens, and nothing is pushed.
+- No slow-query lines are logged (they come from the profiler).
+- [Packages](packaging.md#what-is-in-a-package) leave the OpenTelemetry and Prometheus libraries out of the server
+  JAR, about 4 MB of classes, so there are fewer third-party libraries to ship and patch.
+
+What still runs, because it isn't monitoring:
+
+- [Audit lines](audit.md), one per call. They're compliance evidence; `logging.audit: false` turns them off.
+- `/health/live` and `/health/ready` over HTTP, which load balancers and orchestrators need.
+- The pool admission that counts calls in use and refuses with `BUSY`.
+
+To turn metrics on later, set `metrics` to `prometheus` or `otlp`, or to `${env:NAME:-none}` so each deployment
+chooses, and package again. A package built from a definition with `metrics: none` can't send metrics: if its
+definition is changed to ask for them, startup stops with a message saying to package it again.
 
 No metric or log line carries argument values, row values or SQL. Names follow OpenTelemetry's semantic
 conventions for MCP servers and database connection pools. Those conventions are still in development upstream,
