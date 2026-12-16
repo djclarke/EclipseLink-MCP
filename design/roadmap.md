@@ -52,6 +52,21 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | P11 | ⏳ | User guide page "Running the JVM": heap sizing (roughly `pool.max` × `limits.maxRows` × row size, plus the shared cache of reference entities), GC choice (G1 for HTTP, Serial for desktop, ZGC only for large heaps), setting options with `JDK_JAVA_OPTIONS`, threads, and why heap dumps need care | Later, with P10 | Proposed (2026-12-16). `JDK_JAVA_OPTIONS` already works with every form but isn't documented. Threads: Jetty's platform thread pool stays, since `connection.pool.max` already bounds calls at the database. |
 | P12 | ⏳ | Move the default runtime to Java 25 LTS, then try virtual threads for Jetty requests | Later | Proposed (2026-12-16). On Java 21, JDBC drivers pin virtual threads inside `synchronized` blocks; Java 24 and later no longer pin there. Keep Java 21 as the minimum. |
 
+## Definition repositories (spec: [server-definition 3.6](server-definition.md#36-generating-into-a-git-repository))
+
+Today the skill runs inside a clone of this repository and `init` writes the definition to a local folder; the docs say
+a definition is "reviewed in git", but nothing creates a repository, a branch or a commit. Once the runtime is a release
+(P8) and the skill a plugin (P9), users no longer work inside our clone, so the definition should go where their own
+work lives: a git repository they choose (Doug, 2026-12-16). Proposed (2026-12-16); none of these is scheduled yet.
+
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| D1 | ⏳ | Skill: generate into a target git repository the user chooses, an existing one (a local checkout, or one the skill clones) or a new one, at a path in it (for example `mcp/<name>/` beside their application), on a new branch | After P9 | The core case. The skill asks for the repository and path once, refuses a dirty working tree or a path that already holds other files, and never commits to the default branch. Works with any git host, since it only needs `git`. A new local repository (`git init`) is the fallback when the user has none. |
+| D2 | ⏳ | Skill: commit each accepted step (`init`, each `edit`, queries, reports, writes) with a clear message naming the change, and write a `.gitignore` in the definition folder for driver JARs, local secret files and `target/` | With D1 | The commits are the approval trail: each one is a change the user accepted, with `--validate` passing. The definition never holds a secret (5.3), so it is safe to commit as is. Whether drivers are committed stays the user's choice (3.3); the default leaves JARs out. |
+| D3 | ⏳ | Skill: optionally push the branch and open a pull request (or merge request) with the user's own sign-in: `gh` for GitHub, `glab` for GitLab, plain `git push` for any other host | With D1 | Never asks for or stores a token; it uses whatever the user's git and CLI are already signed in with. The request's description lists the tools, writes, entity kinds and the definition fingerprint. |
+| D4 | ⏳ | CI template written by the skill: on every pull request, run `--validate` against a test database (or the descriptor and model checks alone when CI has no database); on a version tag, `package --as image` and publish to the repository's container registry | After P8 | GitHub Actions and GitHub Container Registry first, since the template only downloads the released runtime JAR (P8) and a Temurin JDK; GitLab CI next. Any OCI registry works. Database credentials come from the CI system's secrets, never the repository. |
+| D5 | ⏳ | Tie the audit's definition fingerprint (A1) to a commit: `package` records the commit and whether the tree was clean in `package.json`, the startup line and audit records carry it when known, and `--validate` prints the fingerprint | With D4 | An auditor can then check out the exact definition that served a call. The fingerprint already covers only the definition folder (5.5), so a definition inside a larger application repository still has a stable fingerprint. Works without git too: the commit is simply absent. |
+
 ## HTTP and OAuth (spec: [server-definition 5.4](server-definition.md#54-http-endpoint-and-oauth))
 
 Phases in order; sizes are rough working days.
