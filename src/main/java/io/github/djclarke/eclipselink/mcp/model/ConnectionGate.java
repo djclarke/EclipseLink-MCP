@@ -16,7 +16,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.IntSupplier;
 
 import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 
@@ -38,6 +40,8 @@ public final class ConnectionGate {
     private final AtomicLong refused = new AtomicLong();
     private final AtomicLong waitedMillis = new AtomicLong();
     private volatile int peakInUse;
+    private final AtomicInteger peakSinceTaken = new AtomicInteger();
+    private volatile IntSupplier idle = () -> -1;
 
     /** @param settings resolved pool settings ({@link Descriptor.Pool#resolve}) */
     public ConnectionGate(Descriptor.Pool settings) {
@@ -71,6 +75,7 @@ public final class ConnectionGate {
         admitted.incrementAndGet();
         waitedMillis.addAndGet(waited);
         int inUse = inUse();
+        peakSinceTaken.accumulateAndGet(inUse, Math::max);
         if (inUse > peakInUse) {
             synchronized (this) {
                 peakInUse = Math.max(peakInUse, inUse);
@@ -89,6 +94,25 @@ public final class ConnectionGate {
         return permits.getQueueLength();
     }
 
+    /**
+     * The most calls that held a connection at once since the previous call of this method (or startup), and
+     * starts the next period from the calls holding one now. Metrics read it once per export, so a short burst
+     * between two exports still shows.
+     */
+    public int takePeak() {
+        return Math.max(peakSinceTaken.getAndSet(inUse()), inUse());
+    }
+
+    /** Where to read how many open connections the pool holds unused (set once the pool exists). */
+    public void idleConnections(IntSupplier source) {
+        this.idle = source;
+    }
+
+    /** Open connections not in use now, or -1 when unknown. */
+    public int idle() {
+        return idle.getAsInt();
+    }
+
     /** Pool usage since startup, for health checks and monitoring (docs 5.5). */
     public Map<String, Object> snapshot() {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -97,6 +121,10 @@ public final class ConnectionGate {
         m.put("waitSeconds", settings.waitSeconds());
         m.put("inUse", inUse());
         m.put("waiting", waiting());
+        int idleNow = idle();
+        if (idleNow >= 0) {
+            m.put("idle", idleNow);
+        }
         m.put("peakInUse", peakInUse);
         m.put("admitted", admitted.get());
         m.put("refused", refused.get());

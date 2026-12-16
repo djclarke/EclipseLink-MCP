@@ -118,7 +118,10 @@ monitoring:
 | Metric | What it measures |
 |---|---|
 | `mcp.server.operation.duration` | Tool call time, by tool (`gen_ai.tool.name`), kind (`read`, `create`, `update`, `delete`) and error code (`error.type`). Call counts and error rates come from it |
-| `db.client.connection.count`, `db.client.connection.max` | Connections in use, and the pool's maximum |
+| `db.client.connection.count` | Connections by `db.client.connection.state`: `used` (held by tool calls) and `idle` (open, unused) |
+| `db.client.connection.max`, `db.client.connection.idle.min` | The pool's `max` and `min` |
+| `eclipselink.mcp.connection.peak_used` | The most connections in use at once since the previous export, so a burst between two scrapes still shows |
+| `eclipselink.connection.opens`, `eclipselink.connection.closes` | Connections opened and closed since startup, counted by EclipseLink |
 | `db.client.connection.pending_requests` | Calls waiting for a connection |
 | `db.client.connection.wait_time` | How long calls waited |
 | `db.client.connection.timeouts` | Calls refused with `BUSY` |
@@ -134,6 +137,26 @@ A slow query also logs one line on stderr, with the `requestId` of the call's au
 No metric or log line carries argument values, row values or SQL. Names follow OpenTelemetry's semantic
 conventions for MCP servers and database connection pools. Those conventions are still in development upstream,
 so names may change with them.
+
+### Sizing the pool
+
+`max` limits both the connections the server opens and the calls at the database at once. Read these over a
+period that includes your busiest time, such as a day or a week:
+
+| What you see | What it means | What to do |
+|---|---|---|
+| `wait_time` rising, `pending_requests` above 0, or any `timeouts` (`BUSY`) | Calls queue for a connection | Raise `max`, if the database has room for instances × `max` connections. If it hasn't, first look for slow queries (`eclipselink.query.slow`) that hold connections |
+| Peak in use (`max_over_time` of `peak_used`) reaches `max`, but no waits | Full at the peak, and just keeping up | Leave it, or raise `max` a little for headroom |
+| Peak in use stays well under `max`, for example under half | The pool may open more connections than it ever needs | Lower `max`. It frees database sessions, and lets more instances share the database |
+| `opens` keeps rising while the server is busy | More calls run at once than `min`. EclipseLink keeps at most `min` connections open between calls, so it opens each extra connection for a call and closes it afterwards | Raise `min` toward the usual number in use, so busy periods reuse connections instead of connecting each time |
+| `idle` equals `min` in quiet periods | That is what `min` costs | Each open connection costs the database a session and some memory. 1 or 2 is usual for a quiet server |
+
+Because of this, `idle` never goes above `min`. The server has no idle timeout and no maximum connection lifetime: the `min`
+connections stay open until the server stops, or until the database drops them (EclipseLink then replaces them).
+Those settings need an external pool (roadmap [M4](../design/roadmap.md#connection-pool-and-monitoring-spec-server-definition-551-56)).
+
+The AdventureWorks HTTP sample's [metrics demo](../samples/adventureworks/http/README.md#watch-it-run-metrics) runs
+Prometheus and Grafana with a dashboard that has a pool sizing row, and a script that drives a pool into `BUSY`.
 
 ## Not built yet
 

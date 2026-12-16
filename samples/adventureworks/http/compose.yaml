@@ -14,6 +14,10 @@
 #   docker compose up -d --build            # first time: a few minutes (database load, Maven build)
 #   ./demo.sh                               # the guided tour (README.md)
 #   docker compose down                     # stop; `up -d --force-recreate` also resets the data
+# With metrics (README.md, "Watch it run"): Prometheus on :9090 and Grafana on :3000 as well:
+#   docker compose --profile monitoring up -d --build
+#   ./load.sh                               # traffic for the dashboard: reads, a CONFLICT, BUSY
+#   docker compose --profile monitoring down
 name: adventureworks-http
 
 services:
@@ -62,6 +66,13 @@ services:
       # Clients reach Keycloak at localhost:8180, the server reaches it on the Compose network.
       AW_OAUTH_JWKS_URI: http://keycloak:8080/realms/adventureworks/protocol/openid-connect/certs
       AW_OAUTH_WRITE_CLAIM: realm_access.roles
+      # Metrics for Prometheus on port 9464, reached only on the Compose network (not published on the host).
+      AW_METRICS: prometheus
+      AW_METRICS_HOST: 0.0.0.0
+      AW_SLOW_QUERY_MILLIS: 250
+      # Empty: the HTTP defaults (max 10, wait 10s). load.sh restarts the server with a tiny pool to show BUSY.
+      AW_POOL_MAX: ${AW_POOL_MAX:-}
+      AW_POOL_WAIT_SECONDS: ${AW_POOL_WAIT_SECONDS:-}
     ports:
       - "8080:8080"
     depends_on:
@@ -69,3 +80,38 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+
+  # The monitoring profile: docker compose --profile monitoring up -d. Both are free and open source, and only
+  # pulled with the profile; neither is built into an image here. See README.md, "Sources and licences".
+  prometheus:
+    # Scrapes the server's metrics every 5 seconds. UI: http://localhost:9090
+    profiles: [monitoring]
+    image: prom/prometheus:v3.16.0
+    command: ["--config.file=/etc/prometheus/prometheus.yaml", "--storage.tsdb.retention.time=2d"]
+    volumes:
+      - ./monitoring/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - mcp
+
+  grafana:
+    # The EclipseLink MCP dashboard, provisioned from monitoring/grafana. http://localhost:3000 opens it
+    # without signing in (read-only); sign in as admin / admin to edit.
+    profiles: [monitoring]
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/eclipselink-mcp.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
