@@ -85,7 +85,7 @@ folder on the `gh-pages` branch, with a version picker on every page.
 
 | Version | Published when | Shows |
 |---|---|---|
-| `1.0-draft` | Every push to `main` | The live docs, with a draft banner |
+| `0.1-draft` | Every push to `main` | The live docs, with a draft banner |
 | `0.1.0-alpha.1`, `1.0.0`, ... | A release is published, which creates its tag `v0.1.0-alpha.1`, ... | A frozen copy of the docs at that tag. The newest also gets the `latest` alias |
 
 The site opens on `latest` once a release exists, and on the draft until then. Nothing on `gh-pages` is edited by
@@ -100,8 +100,8 @@ GitHub Release as described in [RELEASING.md](RELEASING.md), which covers the wh
 1. Make sure `main` has the docs for the release, and that the last docs run on `main` passed.
 2. After publishing the release, check the run under **Actions → docs**.
 3. After a final release (not an alpha or other pre-release), start the next draft: set `DRAFT_VERSION` in
-   `.github/workflows/docs.yml` to the next version (`1.1-draft` after `1.0`) in a PR. The old draft stays
-   published until removed with `mike delete --push 1.0-draft`.
+   `.github/workflows/docs.yml` and `extra.version.default` in `mkdocs.yml` to the next version (`0.2-draft`
+   after `0.1.0`) in a PR. The old draft stays published until removed with `mike delete --push 0.1-draft`.
 
 To republish a version, for example after fixing its docs on a maintenance branch, rerun the workflow for that tag,
 or run `mike deploy --push <version>` from a checkout of it with `DOCS_REF=<tag>` set.

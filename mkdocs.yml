@@ -53,7 +53,7 @@ extra:
   draft: !ENV [DOCS_DRAFT, false]     # true for the build of main, which shows a draft banner
   version:
     provider: mike
-    default: [latest, 1.0-draft]
+    default: [latest, 0.1-draft]
 
 markdown_extensions:
   - admonition
