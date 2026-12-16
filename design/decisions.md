@@ -348,6 +348,27 @@ Why: the answers are design decisions about what agents may see and change. Kept
 travel with the definition, survive the conversation that produced them, and give reviewers and auditors the reason
 for each tool and write without a separate log.
 
+## Releases
+
+### B. Releases start as GitHub drafts
+
+*Decided 2026-12-16 (Doug: work through the release process "without publishing EclipseLink-MCP releases to the
+public").* Releases are GitHub Releases on this repository, built by a manually run workflow
+([RELEASING.md](../RELEASING.md)):
+
+- The workflow builds and tests at the release version and attaches the runtime JAR, the skills zip
+  (Agent Skills format), `LICENSE.md`, `NOTICE.md` and `SHA256SUMS` to a **draft** release. A draft is visible only to
+  people with write access and creates no tag, so nothing is public and no docs version is published until a committer
+  publishes it. Rehearsals download the draft with an authenticated `gh release download`.
+- Versions are `MAJOR.MINOR.PATCH` with an optional `-alpha.N`, `-beta.N` or `-rc.N`; the first is `0.1.0-alpha.1`,
+  tagged `v0.1.0-alpha.1` and marked pre-release.
+- `main` keeps its `-SNAPSHOT` version: the release build sets the version only in its own checkout, so there is no
+  release commit, and the tag lands on an ordinary `main` commit.
+- No Maven Central or GitHub Packages for now; Maven builds install the downloaded JAR into their local repository.
+
+Why: it rehearses the real process, on the real repository, with nothing to move later; a private releases
+repository would need a token for every download and a move at the first public release.
+
 ## Project
 
 ### Q18. Repo relationship

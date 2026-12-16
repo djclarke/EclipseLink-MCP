@@ -2,7 +2,7 @@
 name: configure-server-from-schema
 description: Build an EclipseLink MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, ask once whether the database is multitenant (and only then which entities belong to a tenant), classify each entity's kind, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking and change history for compliance evidence, checking the agent-facing JSON after every step.
 license: EPL-2.0 OR BSD-3-Clause
-compatibility: Needs a shell that can run java (Java 21 or later) and the EclipseLink MCP runtime JAR, from a clone of the eclipselink-mcp repository. Works with any agent that supports Agent Skills; written and tested with Claude Code.
+compatibility: Needs a shell that can run java (Java 21 or later) and the EclipseLink MCP runtime JAR, from a clone of the eclipselink-mcp repository or a release download. Works with any agent that supports Agent Skills; written and tested with Claude Code.
 ---
 
 # Configure an EclipseLink MCP server from a schema
@@ -25,7 +25,7 @@ EclipseLink MCP is an incubator project: the definition format can still change.
 - **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them, settle each entity's lock, and recommend change history for it (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Versions are never settable, and keys never change; confirm how a created row gets its key before enabling a create (step 8c).
 - **Never commit a write while designing.** `call` runs write tools as a dry run (rolled back). Do not pass `--commit`.
 
-Work from a clone of this repository. Commands, with `$JAR` the runtime JAR (`target/eclipselink-mcp-server-*.jar` after `mvn package` in the clone; if it is missing, run `mvn -q package -DskipTests` first):
+Work from a clone of this repository. Commands, with `$JAR` the runtime JAR (`target/eclipselink-mcp-server-*.jar` after `mvn package` in the clone; if it is missing, run `mvn -q package -DskipTests` first). If the user downloaded a release instead, `$JAR` is its `eclipselink-mcp-server-<version>.jar`:
 
 ```sh
 java -jar $JAR init --url <jdbc-url> --user <user> --password-env <VAR> --out <dir> [selection flags]

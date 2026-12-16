@@ -109,6 +109,14 @@ T6). Open points:
 - **Write tests on a read-only account.** A rolled-back write still needs an account that may write. Proposed: such
   tests are reported as skipped, with the reason, when the account cannot write.
 
+### S22. Docs draft version name
+
+*Proposed (2026-12-16):* rename the docs site's live draft from `1.0-draft` to `0.1-draft` (`DRAFT_VERSION` in
+`.github/workflows/docs.yml`), since releases start at `0.1.0-alpha.1` ([decision B](decisions.md#b-releases-start-as-github-drafts)).
+Publishing `0.1.0-alpha.1` publishes docs version `0.1.0-alpha.1` and moves `latest` to it either way; the
+draft's name only labels the live docs from `main`. Alternatively keep `1.0-draft` as the name of the line of work
+toward 1.0.
+
 ### S21. Runtime version pin
 
 *Proposed (2026-12-16):* a definition names the runtime release it was tested with (`runtime: 1.2.0` in the

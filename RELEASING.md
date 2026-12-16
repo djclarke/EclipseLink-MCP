@@ -1,0 +1,117 @@
+# Releasing EclipseLink MCP (committers)
+
+This is how a committer builds, rehearses and publishes a release of EclipseLink MCP. Contributors don't need it:
+see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+EclipseLink MCP is an incubator project, independent and not an official Eclipse Foundation or EclipseLink project.
+Until 1.0, every release is a pre-release.
+
+## What a release is
+
+A release is a **GitHub Release** on this repository, tagged `v<version>`, with these files attached:
+
+| File | What it is |
+|---|---|
+| `eclipselink-mcp-server-<version>.jar` | The runtime: the shaded JAR from `mvn verify`, with all its dependencies. Its manifest carries `Implementation-Version: <version>`. |
+| `eclipselink-mcp-skills-<version>.zip` | The contents of `skills/`, one folder per skill, in [Agent Skills](https://agentskills.io) format ([decision N](design/decisions.md#n-agent-neutral-by-default)), to unzip into an agent's skills folder. |
+| `LICENSE.md`, `NOTICE.md` | The licenses and the notices for what the runtime bundles. `NOTICE.md` covers only what ships; sample notices stay in `samples/NOTICE.md`. |
+| `SHA256SUMS` | SHA-256 of every file above, in `sha256sum` format. |
+
+Nothing goes to Maven Central or GitHub Packages. Anyone who wants the runtime in a Maven build downloads the JAR and
+installs it into their local repository (see [Using a release from Maven](#using-a-release-from-maven)).
+
+The same files can be built locally, without GitHub, with `etc/release/build-release.sh <version>`; they land in
+`target/release/`.
+
+## Versions
+
+- Releases use `MAJOR.MINOR.PATCH`, with an optional pre-release suffix `-alpha.N`, `-beta.N` or `-rc.N`: the first
+  is `0.1.0-alpha.1`. The tag is the version with a `v` in front (`v0.1.0-alpha.1`). The release workflow refuses
+  any other form.
+- A version with a suffix is marked **pre-release** on GitHub, so it never becomes the repository's "Latest" release.
+- **`main` always keeps a `-SNAPSHOT` version** (now `0.1.0-SNAPSHOT`). The release build sets the version only in
+  its own checkout (`versions:set`), so no release commit or version bump lands on `main`, and the tag points at an
+  ordinary `main` commit. The JAR built from that commit at the release version is the release.
+- Move `main` to the next snapshot (`0.2.0-SNAPSHOT`) in an ordinary PR when the next release's scope changes the
+  minor version. Pre-releases of the same version (`0.1.0-alpha.1`, `-alpha.2`, `-rc.1`, then `0.1.0`) don't need a
+  bump.
+- A version is released once. If something is wrong after publishing, release the next version; never move or
+  reuse a tag.
+
+## Draft first, publish later
+
+Every release starts as a **draft**. A draft release on GitHub:
+
+- is visible only to people with write access to the repository, so nothing is public;
+- **creates no tag** until it is published, so the [docs workflow](.github/workflows/docs.yml), which publishes a
+  frozen docs version on every `v*` tag, does not run;
+- can be deleted or rebuilt as often as needed. Its assets can be downloaded only with a signed-in account that has
+  write access (`gh release download`), not with a plain URL.
+
+This is how to rehearse the whole release, including the install journey from a definition repository such as
+`chinook-mcp-sample`, without publishing anything.
+
+### 1. Build the draft
+
+1. Make sure `main` has what the release needs, including the user guide pages, and that its last docs run passed.
+2. Under **Actions → release → Run workflow**, pick `main` and enter the version (`0.1.0-alpha.1`). From the
+   command line: `gh workflow run release.yml --ref main -f version=0.1.0-alpha.1`.
+3. The [release workflow](.github/workflows/release.yml), on Eclipse Temurin 21:
+   1. refuses the version if its tag already exists;
+   2. runs `etc/release/build-release.sh`, which sets the version, runs `mvn clean verify` (all tests), and builds
+      the files above into `target/release/`;
+   3. writes the release notes from [`etc/release/release-notes.md`](etc/release/release-notes.md);
+   4. deletes any earlier **draft** for the same tag (it refuses if a published release exists), and creates a new
+      draft, targeting the exact commit it built, with the files attached. The run summary lists the checksums.
+
+Running it again for the same version replaces the draft, including any notes edited by hand, so edit the notes
+just before publishing, or edit the template.
+
+### 2. Rehearse with the draft
+
+Download the draft's files with your own `gh` sign-in and check them:
+
+```sh
+mkdir -p /tmp/emcp && cd /tmp/emcp
+gh release download v0.1.0-alpha.1 --repo djclarke/eclipselink-mcp --clobber
+sha256sum -c SHA256SUMS                       # macOS: shasum -a 256 -c SHA256SUMS
+java -jar eclipselink-mcp-server-0.1.0-alpha.1.jar --help
+```
+
+To try it the way users will, use it from a definition repository. The private `chinook-mcp-sample` repository
+installs the draft's JAR into the local Maven repository with its `etc/install-runtime.sh` and pins that version in
+its `pom.xml`. The skills zip can be unzipped into a scratch project's `.agents/skills/` or `.claude/skills/`.
+
+Anything that needs fixing is fixed on `main` by an ordinary PR; then run the workflow again for the same version.
+
+### 3. Publish
+
+When the rehearsal passes:
+
+1. Under **Releases**, open the draft, check the target commit, the pre-release box and the notes, and choose
+   **Publish release**.
+2. Publishing creates the tag `v<version>` on the draft's target commit. The tag starts the docs workflow, which
+   publishes the docs at that version and moves `latest` to it. Check **Actions → docs**; if it did not run, run
+   **docs** by hand on the tag (**Run workflow**, "Use workflow from" the tag).
+3. The release, its files and its tag are now public and permanent: don't delete or move them. Downloads need no
+   sign-in: `https://github.com/djclarke/eclipselink-mcp/releases/download/v<version>/<file>`.
+4. After a final release (no suffix), start the next docs draft as described in
+   [CONTRIBUTING.md](CONTRIBUTING.md#the-published-site), and move `main` to the next snapshot if it isn't already.
+
+A draft that is no longer wanted can be deleted under **Releases**; it leaves nothing behind.
+
+## Using a release from Maven
+
+The runtime is not in any Maven repository. A definition repository that runs it from its build (roadmap D10) puts
+the downloaded JAR into the local Maven repository once, and then pins the version as usual:
+
+```sh
+mvn install:install-file -Dfile=eclipselink-mcp-server-0.1.0-alpha.1.jar \
+    -DgroupId=io.github.djclarke -DartifactId=eclipselink-mcp-server -Dversion=0.1.0-alpha.1 -Dpackaging=jar
+```
+
+## Not done yet
+
+- Signing and build provenance (for example GitHub artifact attestations) for the release files.
+- Testing each release on the Java versions after 21 (roadmap V1).
+- The skills as a Claude Code plugin, and skills that work without a clone (roadmap P9).
