@@ -121,4 +121,6 @@ missing `runtime` should become an error after 1.0 (proposed: stays a `--validat
 the descriptor (proposed, so the fingerprint covers it and the runtime can check it), a separate file such as
 `.eclipselink-mcp-version`, or a Maven `pom.xml` whose `mvn package` copies the runtime and drivers from Maven
 repositories. The private Chinook definition repository uses the `pom.xml` form today, from the local Maven repository,
-since there is no release yet (Doug, 2026-12-16); it adds Maven to plain `git` as a requirement.
+since there is no release yet (Doug, 2026-12-16). Since [decision J](decisions.md#j-the-new-user-journey) has users
+test and package from their own build (D10), the build file is the natural place to fetch the runtime; the open point
+is whether the descriptor also carries the version, so a runtime started without the build can check it.

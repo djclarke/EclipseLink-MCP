@@ -287,6 +287,9 @@ themselves, on any host, and the skill uses it: a local checkout or one it clone
 Why: it keeps plain `git` the only dependency and works the same in local and cloud sessions; creating repositories
 with `gh` or `glab` stays on the roadmap as D6, on request.
 
+*Amended 2026-12-16 by [decision J](#j-the-new-user-journey):* the user creates the repository, or the skill creates
+it with `gh` (or `glab`) when that CLI is installed and signed in, after asking. D6 moves to *Next*.
+
 ### U. Two ways to use EclipseLink MCP
 
 *Decided 2026-12-16 (Doug).* Two ways are supported: clone the repository (as today), or install the skills only and
@@ -314,6 +317,23 @@ any agent and as a Claude Code plugin (P9).
 Why: for general Eclipse use, people work in many agents and IDEs. The server already speaks only standard MCP, so
 only the docs, the skill's discovery and the distribution were tied to Claude. Following the project's rule to
 default to Eclipse technologies, Eclipse Theia comes first among the other agents.
+
+### J. The new-user journey
+
+*Decided 2026-12-16 (Doug).* A user who wants a new MCP server for their database, without cloning this project:
+
+1. **Install the skills** from the EclipseLink MCP release artifacts (P9, with the runtime JAR from P8).
+2. **Set up what runs locally**: Java 21, git, Maven, the database's JDBC driver and access to the database. The
+   skill checks each one and says how to get what is missing (D9).
+3. **Choose the repository**: the user creates it, or the skill creates it with `gh` (or `glab`) when that CLI is
+   available and signed in, after asking (D1, D6; amends [decision D](#d-the-user-creates-the-target-repository)).
+4. **Walk through creating the server and its test cases** with the skill, one commit per accepted step, each
+   recording its decisions (D2, T3, [decision R](#r-decisions-are-recorded-in-the-commits)).
+5. **Test and package the server from within their own code base**: the repository's own build runs the definition's
+   checks and tests and packages it, with the pinned runtime (D10, T4, D7).
+
+Why: it is the install-the-skills-only path of [decision U](#u-two-ways-to-use-eclipselink-mcp), made concrete from
+the user's side; every step happens in the user's repository and tools, and nothing needs this project's source.
 
 ### R. Decisions are recorded in the commits
 

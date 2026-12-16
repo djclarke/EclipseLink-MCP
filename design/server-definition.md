@@ -590,8 +590,9 @@ themselves. The design-time skill will instead generate the definition into a gi
 - **Target.** An existing repository the user has created (a local checkout, or one the skill clones with the user's
   credentials), and a path in it, such as `mcp/sales-db/` beside the application that owns the database. The definition is the
   folder at that path; nothing outside it is written, apart from the CI template (D4) when the user accepts it.
-  The skill never creates the repository: for a new one, the user creates an empty repository on their host first
-  ([decision D](decisions.md#d-the-user-creates-the-target-repository), 2026-12-16).
+  For a new one, the user creates it on their host, or the skill creates it with `gh` or `glab` when that CLI is
+  installed and signed in, after asking ([decision J](decisions.md#j-the-new-user-journey), amending
+  [decision D](decisions.md#d-the-user-creates-the-target-repository), 2026-12-16).
 - **Branch and commits.** The skill works on a new branch, never the default branch, and refuses a dirty working tree.
   Each step the user accepts and `--validate` passes is one commit with a message naming the change (`init: 6
   entities from sales`, `edit: rename Custmr to Customer`, `writes: add ship_order`). The history is the review and
@@ -600,11 +601,15 @@ themselves. The design-time skill will instead generate the definition into a gi
   beside the definition, 5.3) and build output.
 - **Publishing.** Pushing and opening a pull or merge request are optional, and use the user's own `git`, `gh` or
   `glab` sign-in. Nothing stores or asks for a token.
-- **Dependencies.** Plain `git` is the only requirement. `gh` and `glab` are optional, used only to open a pull or merge
-  request; without them the skill pushes with `git` and the user opens the request. The runtime JAR does not depend on git; `package` reads the commit with Eclipse JGit.
+- **Dependencies.** `git` and Java 21, plus Maven for the build file (D10). `gh` and `glab` are optional, used only to
+  create the repository (D6) or open a pull or merge request; without them the skill pushes with `git` and the user opens the request. The runtime JAR does not depend on git; `package` reads the commit with Eclipse JGit.
 - **Provenance.** `package` records the commit and whether the tree was clean in `package.json`; the startup line and
   audit records (5.5) carry the commit next to the definition fingerprint when it is known, so the two can be checked
   against each other.
+- **Build file.** *Proposed (D10).* The skill writes a build file at the repository root (Maven `pom.xml` first; no
+  code) that fetches the pinned runtime and the JDBC driver, runs `--validate` and `--test` in `mvn verify`, and
+  `package` in `mvn package`, so the user tests and packages the server from their own code base and CI runs the same
+  build.
 - **Runtime version.** The definition names the runtime release it was built and tested with (3.6.2), so the
   repository says which EclipseLink MCP it needs, and CI and `package` use exactly that release.
 

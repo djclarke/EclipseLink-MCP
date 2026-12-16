@@ -33,6 +33,19 @@ Doug (2026-12-16, [decision U](decisions.md#u-two-ways-to-use-eclipselink-mcp)):
 
 Generating into a target repository (D1) works from a clone too, so the two paths produce the same result.
 
+The second path, step by step ([decision J](decisions.md#j-the-new-user-journey), 2026-12-16):
+
+| Step | The user | Roadmap |
+|---|---|---|
+| 1 | Installs the skills from the release artifacts | P8, P9 |
+| 2 | Sets up what runs locally (Java 21, git, Maven, JDBC driver, database access); the skill checks it | D9 |
+| 3 | Creates the target repository, or lets the skill create it with `gh` or `glab` | D1, D6 |
+| 4 | Walks through creating the server and its test cases, one commit per decision | D2, T3 |
+| 5 | Tests and packages the server from within their own code base, on the pinned runtime | D10, T4, D7 |
+
+The private [chinook-mcp-sample](https://github.com/djclarke/chinook-mcp-sample) repository is the first worked
+example of steps 3 to 5 (no tests yet), generated with the runtime from the local Maven repository.
+
 ## Agent-neutral
 
 Doug (2026-12-16, [decision N](decisions.md#n-agent-neutral-by-default)): EclipseLink MCP is agent-neutral by default,
@@ -86,9 +99,9 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 Today the skill runs inside a clone of this repository and `init` writes the definition to a local folder; the docs say
 a definition is "reviewed in git", but nothing creates a repository, a branch or a commit. Once the runtime is a release
 (P8) and the skill a plugin (P9), users no longer work inside our clone, so the definition should go where their own
-work lives: a git repository they choose (Doug, 2026-12-16). Proposed (2026-12-16). D1 and D2 are scheduled with P9, as part of the install-the-skills-only path ([above](#two-ways-to-use-eclipselink-mcp)); the rest are not scheduled yet. Dependencies: plain `git` is the only requirement. `gh` or `glab` is optional and used only to open a pull
+work lives: a git repository they choose (Doug, 2026-12-16). Proposed (2026-12-16). D1, D2, D6, D9 and D10 are scheduled with P9, as part of the install-the-skills-only path ([above](#two-ways-to-use-eclipselink-mcp)); the rest are not scheduled yet. Dependencies: `git` and Java 21, plus Maven for the build file (D10). `gh` or `glab` is optional and used only to create the repository (D6) or open a pull
 request; without it, the skill pushes with `git` and the user's existing credentials, and the user opens the request.
-The user creates the target repository ([decision D](decisions.md#d-the-user-creates-the-target-repository)). The runtime JAR takes no git dependency; where it needs git (D5) it uses Eclipse
+The user creates the target repository, or the skill does with `gh` or `glab` after asking ([decision J](decisions.md#j-the-new-user-journey)). The runtime JAR takes no git dependency; where it needs git (D5) it uses Eclipse
 JGit.
 
 | # | | Item | Milestone | Notes |
@@ -98,9 +111,11 @@ JGit.
 | D3 | ⏳ | Skill: optionally push the branch and open a pull request (or merge request) with the user's own sign-in: `gh` for GitHub, `glab` for GitLab, plain `git push` for any other host | With D1 | Never asks for or stores a token; it uses whatever the user's git and CLI are already signed in with. The request's description lists the tools, writes, entity kinds and the definition fingerprint. |
 | D4 | ⏳ | CI template written by the skill: on every pull request, run `--validate` against a test database (or the descriptor and model checks alone when CI has no database); on a version tag, `package --as image` and publish to the repository's container registry | After P8 | With T4, it also runs the definition's tests (`--test`). GitHub Actions and GitHub Container Registry first, since the template only downloads the released runtime JAR (P8) and a Temurin JDK; GitLab CI next. Any OCI registry works. Database credentials come from the CI system's secrets, never the repository. Downloads the runtime release the definition pins (D7) and checks its checksum. |
 | D5 | ⏳ | Tie the audit's definition fingerprint (A1) to a commit: `package` records the commit and whether the tree was clean in `package.json` (read with Eclipse JGit, not the `git` command), the startup line and audit records carry it when known, and `--validate` prints the fingerprint | With D4 | An auditor can then check out the exact definition that served a call. The fingerprint already covers only the definition folder (5.5), so a definition inside a larger application repository still has a stable fingerprint. Works without git too: the commit is simply absent. |
-| D6 | ⏳ | Skill: create the target repository on the host with the user's own `gh` or `glab` sign-in, after asking, when it runs on the user's machine | On request | Left out for now ([decision D](decisions.md#d-the-user-creates-the-target-repository), 2026-12-16): the user creates the repository. A cloud or web session could not do it anyway. |
+| D6 | 🔜 | Skill: create the target repository on the host with the user's own `gh` or `glab` sign-in, after asking, when that CLI is installed and signed in; otherwise the user creates it ([#102](https://github.com/djclarke/eclipselink-mcp/issues/102)) | Next, with D1 | Moved to Next by [decision J](decisions.md#j-the-new-user-journey) (2026-12-16), amending [decision D](decisions.md#d-the-user-creates-the-target-repository). Private by default. Only where the skill runs on the user's machine with their sign-in; a cloud session asks the user to create it. |
 | D7 | ⏳ | Runtime version pin: `runtime: <version>` in the descriptor, written by `init`; startup and `--validate` refuse an older runtime or another major version and log a newer one; `package` and the CI template use the pinned release ([3.6.2](server-definition.md#362-which-runtime-a-definition-needs), [S21](open-questions.md#s21-runtime-version-pin)) | With P8 | Proposed (2026-12-16). Today a definition names only its format (`apiVersion`), so it runs on whatever runtime starts it. Without a pin, nothing in a definition repository says which EclipseLink MCP it was tested with. |
 | D8 | ⏳ | Skill: `upgrade` step that moves a definition to a newer runtime release: reads the release notes, changes `runtime`, runs `migrate` when the format changes, runs `--validate` and `--test`, and commits the result as one reviewed step | After D7 | Proposed (2026-12-16). `migrate` is built with the first format change (there is no `v2` yet). Renovate or similar can open the same change on each release; that is the user's choice. |
+| D9 | 🔜 | Skill: check what runs locally before it starts (Java 21, git, Maven, the database's JDBC driver, that the database answers, and optionally `gh` or `glab`), and say how to get each missing piece for the user's platform ([#103](https://github.com/djclarke/eclipselink-mcp/issues/103)) | Next, with D1 | Proposed (2026-12-16), step 2 of [decision J](decisions.md#j-the-new-user-journey). Checks only; it installs nothing without asking. |
+| D10 | 🔜 | Skill: write a build file into the target repository that pins the runtime (D7), fetches it and the JDBC driver, and lets the user test and package from their own code base: `mvn verify` runs `--validate` and `--test`, `mvn package` runs `package` ([#104](https://github.com/djclarke/eclipselink-mcp/issues/104)) | Next, with D2 | Proposed (2026-12-16), step 5 of [decision J](decisions.md#j-the-new-user-journey). Maven first (no code; it only runs the runtime JAR); Gradle on request. Until P8, the runtime comes from the local Maven repository, as in the chinook-mcp-sample repository. CI (D4) then runs the same build. |
 
 ## Definition tests (spec: [server-definition 3.7](server-definition.md#37-definition-tests-tests))
 
