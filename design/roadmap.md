@@ -250,7 +250,7 @@ Doug (2026-12-12): every foreign key is mapped on its owning side; the inverse c
 
 ## Caching in a cluster (spec: [server-definition 5.8](server-definition.md#58-caching-in-a-cluster))
 
-Proposed 2026-12-16 ([S23](open-questions.md#s23-caching-in-a-cluster)). Lets a clustered HTTP deployment cache a few
+Proposed 2026-12-16 ([S24](open-questions.md#s24-caching-in-a-cluster)). Lets a clustered HTTP deployment cache a few
 rarely changed entities, kept fresh across instances, instead of reading them on every call. EclipseLink cache
 coordination only sees writes made through the cluster's own instances, so it serves rarely changed `writable`
 entities; data changed elsewhere needs database change notification, an explicit invalidation, or a time to live.

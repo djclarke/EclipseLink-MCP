@@ -125,7 +125,7 @@ since there is no release yet (Doug, 2026-12-16). Since [decision J](decisions.m
 test and package from their own build (D10), the build file is the natural place to fetch the runtime; the open point
 is whether the descriptor also carries the version, so a runtime started without the build can check it.
 
-### S23. Caching in a cluster
+### S24. Caching in a cluster
 
 *Proposed (2026-12-16), from Doug's ask to look at cache coordination for clustered deployments:* keep "read the
 database every call" as the default, and let a user cache a few rarely changed entities by name

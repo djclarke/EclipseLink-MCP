@@ -1234,7 +1234,7 @@ monitoring:                         # optional; off by default
 ### 5.8 Caching in a cluster
 
 *Proposed 2026-12-16, not built* (roadmap [X1 to X8](roadmap.md#caching-in-a-cluster-spec-server-definition-58), open question
-[S23](open-questions.md#s23-caching-in-a-cluster)). Doug asked whether EclipseLink cache coordination would let a
+[S24](open-questions.md#s24-caching-in-a-cluster)). Doug asked whether EclipseLink cache coordination would let a
 clustered deployment cache entities that change only rarely. This section records the investigation and the proposed
 design.
 
