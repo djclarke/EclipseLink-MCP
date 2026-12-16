@@ -117,6 +117,8 @@ major version starts and logs both; CI and `package` use the pinned release from
 reviewed commit made by the skill's `upgrade` step
 ([server-definition 3.6.2](server-definition.md#362-which-runtime-a-definition-needs); roadmap D7, D8). Open points:
 an exact version or a minimum (proposed: the version tested, read as a minimum within its major version); whether a
-missing `runtime` should become an error after 1.0 (proposed: stays a `--validate` hint); and whether the descriptor
-field or a separate file such as `.eclipselink-mcp-version` holds it (proposed: the descriptor, so the fingerprint
-covers it).
+missing `runtime` should become an error after 1.0 (proposed: stays a `--validate` hint); and where the pin lives:
+the descriptor (proposed, so the fingerprint covers it and the runtime can check it), a separate file such as
+`.eclipselink-mcp-version`, or a Maven `pom.xml` whose `mvn package` copies the runtime and drivers from Maven
+repositories. The private Chinook definition repository uses the `pom.xml` form today, from the local Maven repository,
+since there is no release yet (Doug, 2026-12-16); it adds Maven to plain `git` as a requirement.
