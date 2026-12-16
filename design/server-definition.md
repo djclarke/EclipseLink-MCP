@@ -598,6 +598,9 @@ themselves. The design-time skill will instead generate the definition into a gi
   beside the definition, 5.3) and build output.
 - **Publishing.** Pushing and opening a pull or merge request are optional, and use the user's own `git`, `gh` or
   `glab` sign-in. Nothing stores or asks for a token.
+- **Dependencies.** Plain `git` is the only requirement. `gh` and `glab` are optional, used only to create a
+  repository on the host or open a request; without them the user creates the repository and the skill pushes with
+  `git`. The runtime JAR does not depend on git; `package` reads the commit with Eclipse JGit.
 - **Provenance.** `package` records the commit and whether the tree was clean in `package.json`; the startup line and
   audit records (5.5) carry the commit next to the definition fingerprint when it is known, so the two can be checked
   against each other.
