@@ -124,30 +124,3 @@ repositories. The private Chinook definition repository uses the `pom.xml` form 
 since there is no release yet (Doug, 2026-12-16). Since [decision J](decisions.md#j-the-new-user-journey) has users
 test and package from their own build (D10), the build file is the natural place to fetch the runtime; the open point
 is whether the descriptor also carries the version, so a runtime started without the build can check it.
-
-### S24. Caching in a cluster
-
-*Proposed (2026-12-16), from Doug's ask to look at cache coordination for clustered deployments:* keep "read the
-database every call" as the default, and let a user cache a few rarely changed `writable` entities by name
-([server-definition 5.8](server-definition.md#58-caching-in-a-cluster); roadmap X1 to X8). The finding behind it:
-EclipseLink cache coordination only propagates writes committed through the cluster's own instances, so it helps
-rarely changed `writable` entities but not `reference` or `external` data, which other systems or releases change.
-Doug's constraints (2026-12-16): a channel that is generally available, needs minimal extra infrastructure, and is not
-tied to one database vendor. Open points:
-
-- **Channel.** Proposed: each instance polls the change-record table the server already writes (X1), every 5 seconds.
-  It works with any database on any platform, needs nothing deployed, and is transactional, so no invalidation is
-  lost. It is independent of EclipseLink cache coordination: the poller evicts rows with the JPA `Cache` API. The cost is a few seconds of staleness on other instances and one small indexed query per instance per poll.
-  JGroups (push, milliseconds) on request where instances can reach each other; database notifications (PostgreSQL,
-  Oracle) on request as vendor-specific additions only; JMS and RMI not planned.
-- **Change records become required** for a cached writable entity when polling is on. Proposed: yes; the skill already
-  recommends them for every writable entity.
-- **Invalidate, never send changes.** Proposed: always invalidation, because entities are dynamic classes generated
-  per instance and the next read reloads from the database anyway.
-- **A time to live is required** on every cached writable entity, as the backstop for writes made outside the server.
-  Proposed default offered by the skill: 1 hour.
-- **Without a channel.** Proposed: a cached writable entity is allowed with `coordination: none` (stdio, one
-  instance), staleness bounded by its TTL, and the startup line says so. The stricter alternative refuses it on HTTP.
-- **What comes first.** Proposed order: X1 and X2 (polling and `invalidate`), then X3 (cached writable). X4 and X5 on
-  request.
-
