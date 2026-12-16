@@ -4,6 +4,10 @@ Everything starts from a clone of this repository: there is no packaged download
 runtime's source, the samples, and the Claude skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.
 
+A second way is planned but not built yet: install only the skills as a Claude Code plugin, which fetches a released
+runtime JAR, and generate the server into your own git repository, with no clone or Maven build (roadmap
+[P8, P9 and D1](../design/roadmap.md#two-ways-to-use-eclipselink-mcp)).
+
 ## What you need
 
 - Java 21 and Maven 3.9.10 or later (on a Mac: `brew install openjdk@21 maven`).
