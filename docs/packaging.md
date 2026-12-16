@@ -188,10 +188,15 @@ Every form holds the same pieces:
 | `drivers/` | JDBC drivers given with `--drivers` or kept outside the definition |
 | `runtime/` | The Java runtime for the target (desktop bundle only) |
 | `manifest.json` | The MCP Bundle manifest (desktop bundle only) |
-| `package.json` | What was packaged: the definition's name, version and fingerprint, the server JAR's SHA-256, the drivers, the Java runtime's vendor, version, archive and SHA-256, the writes, and the build time |
+| `package.json` | What was packaged: the definition's name, version and fingerprint, the server JAR's SHA-256, the drivers, whether the monitoring libraries are included, the Java runtime's vendor, version, archive and SHA-256, the writes, and the build time |
 | `NOTICE.md` | Notices for what the package holds |
 
 In the bundled JAR they sit under `eclipselink-mcp-package/`; in an image under `/opt/eclipselink-mcp`.
+
+The server JAR holds the OpenTelemetry and Prometheus libraries only when the definition can send metrics: when
+`monitoring.metrics` is `prometheus`, `otlp` or an `${env:...}` reference. With `metrics: none`, the default that
+`init` writes, `package` leaves them out and says so (`metrics:  none, so the OpenTelemetry libraries are left
+out`). See [running with no monitoring](connections-and-monitoring.md#running-with-no-monitoring).
 
 The audit log's definition fingerprint ([audit](audit.md)) is the same for a packaged definition as for its source,
 so audit lines show which definition a package was built from.

@@ -142,6 +142,15 @@ final class InstallSettings {
         return !n.isMissingNode() && !n.isNull() && !(n.isString() && n.asString().isBlank());
     }
 
+    /** The value the descriptor writes at a dotted path, before any reference is resolved; null when unset. */
+    String raw(String path) {
+        JsonNode n = tree;
+        for (String part : path.split("\\.")) {
+            n = n.path(part);
+        }
+        return n.isString() ? n.asString() : null;
+    }
+
     List<Setting> settings() {
         return settings;
     }

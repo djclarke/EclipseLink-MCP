@@ -53,7 +53,7 @@ public class QueryProfiler extends SessionProfilerAdapter {
     QueryProfiler(Meter meter, int slowMillis) {
         this.duration = meter.histogramBuilder("eclipselink.query.duration").setUnit("s")
                 .setDescription("Time EclipseLink spent running a query, by entity and kind")
-                .setExplicitBucketBoundariesAdvice(Telemetry.SECONDS).build();
+                .setExplicitBucketBoundariesAdvice(OpenTelemetryMetrics.SECONDS).build();
         this.slow = meter.counterBuilder("eclipselink.query.slow").setUnit("{query}")
                 .setDescription("Queries slower than monitoring.slowQueryMillis").build();
         // EclipseLink's pool keeps at most pool.min connections open between calls: it closes any connection above

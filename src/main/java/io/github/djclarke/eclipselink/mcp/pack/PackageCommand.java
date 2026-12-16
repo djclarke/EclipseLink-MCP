@@ -62,6 +62,10 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>The definition is checked first without its database, since the build machine often cannot reach it. The
  * package carries the definition unchanged: packaging adds a runtime and install-time settings, never tools,
  * entities or writes.
+ *
+ * <p>A definition whose {@code monitoring.metrics} is {@code none} (or unset) can never send metrics, so its package
+ * leaves the OpenTelemetry and Prometheus libraries out of the server JAR (docs 3.5, 5.5.1). One that names
+ * {@code prometheus}, {@code otlp} or an {@code ${env:...}} reference keeps them.
  */
 public final class PackageCommand {
 
@@ -195,18 +199,22 @@ public final class PackageCommand {
         try {
             Packager p = new Packager(definitionDir, drivers, outDir, author,
                     serverJar != null ? serverJar : runningJar());
-            p.check(validateAgainst);
-            for (String form : forms) {
-                switch (form) {
-                    case "jar" -> p.jar();
-                    case "mcpb" -> {
-                        JavaRuntimes temurin = new JavaRuntimes(runtimeCache(), apiUrl(), out);
-                        for (Target t : targets) {
-                            p.mcpb(t, runtimes.containsKey(t) ? given(runtimes.get(t), t) : temurin.temurin(t));
+            try {
+                p.check(validateAgainst);
+                for (String form : forms) {
+                    switch (form) {
+                        case "jar" -> p.jar();
+                        case "mcpb" -> {
+                            JavaRuntimes temurin = new JavaRuntimes(runtimeCache(), apiUrl(), out);
+                            for (Target t : targets) {
+                                p.mcpb(t, runtimes.containsKey(t) ? given(runtimes.get(t), t) : temurin.temurin(t));
+                            }
                         }
+                        default -> p.image(targets.stream().filter(t -> t.dockerPlatform() != null).toList(), build);
                     }
-                    default -> p.image(targets.stream().filter(t -> t.dockerPlatform() != null).toList(), build);
                 }
+            } finally {
+                p.cleanUp();
             }
             return 0;
         } catch (DefinitionException e) {
@@ -261,6 +269,32 @@ public final class PackageCommand {
         }
     }
 
+    /** Whether a server JAR entry belongs to the OpenTelemetry or Prometheus libraries. */
+    static boolean monitoringEntry(String name) {
+        return name.startsWith("io/opentelemetry/") || name.startsWith("io/prometheus/")
+                || name.matches("META-INF/versions/\\d+/io/(opentelemetry|prometheus)/.*")
+                || name.startsWith("META-INF/services/io.opentelemetry.")
+                || name.startsWith("META-INF/maven/io.opentelemetry/") || name.startsWith("META-INF/maven/io.prometheus/")
+                || name.startsWith("META-INF/native-image/io.opentelemetry");
+    }
+
+    /** Copies the server JAR without the monitoring libraries, keeping every other entry and its order. */
+    static void withoutMonitoring(Path in, Path out) throws IOException {
+        try (ZipInputStream zin = new ZipInputStream(Files.newInputStream(in));
+             ZipOutputStream zout = new ZipOutputStream(Files.newOutputStream(out))) {
+            for (ZipEntry e; (e = zin.getNextEntry()) != null; ) {
+                if (monitoringEntry(e.getName())) {
+                    continue;
+                }
+                ZipEntry copy = new ZipEntry(e.getName());
+                copy.setLastModifiedTime(Archives.EPOCH);
+                zout.putNextEntry(copy);
+                zin.transferTo(zout);
+                zout.closeEntry();
+            }
+        }
+    }
+
     /** One definition being packaged in one or more forms. */
     private final class Packager {
         private final ServerDefinition definition;
@@ -275,6 +309,7 @@ public final class PackageCommand {
         private final String version;
         private final String fingerprint;
         private final InstallSettings settings;
+        private final boolean monitoring;
         private final List<ToolInfo> tools = new ArrayList<>();
         private final List<String> writeTools = new ArrayList<>();
         private final List<String> driverJars = new ArrayList<>();
@@ -306,10 +341,25 @@ public final class PackageCommand {
             if (!Files.isRegularFile(serverJar)) {
                 throw new DefinitionException("Server JAR not found: " + serverJar);
             }
-            this.serverJar = serverJar;
-            this.serverJarSha = JavaRuntimes.sha256(serverJar);
             this.fingerprint = Fingerprint.of(definitionDir);
             this.settings = InstallSettings.of(definitionDir.resolve(DefinitionLoader.DESCRIPTOR_FILE));
+            String metrics = settings.raw("monitoring.metrics");
+            this.monitoring = metrics != null && !metrics.isBlank() && !"none".equals(metrics.strip());
+            if (monitoring) {
+                this.serverJar = serverJar;
+            } else {
+                Files.createDirectories(this.outDir);
+                this.serverJar = Files.createTempFile(this.outDir, "server-", ".jar.part");
+                withoutMonitoring(serverJar, this.serverJar);
+            }
+            this.serverJarSha = JavaRuntimes.sha256(this.serverJar);
+        }
+
+        /** Deletes the server JAR made for this package, if any. */
+        void cleanUp() throws IOException {
+            if (!monitoring) {
+                Files.deleteIfExists(serverJar);
+            }
         }
 
         private static boolean hidden(Path relative) {
@@ -357,6 +407,9 @@ public final class PackageCommand {
                 out.println("  entities: " + String.join(", ", model.entities().keySet()));
             }
             out.println("  tools:    " + String.join(", ", tools.stream().map(ToolInfo::name).toList()));
+            out.println("  metrics:  " + (monitoring ? "OpenTelemetry libraries included (monitoring.metrics: "
+                    + settings.raw("monitoring.metrics") + ")" : "none, so the OpenTelemetry libraries are left out "
+                    + "(set monitoring.metrics to keep them)"));
             out.println("  writes:   " + (writeTools.isEmpty() ? "none (read-only)"
                     : String.join(", ", writeTools) + " (a desktop bundle asks at install, default off)"));
             out.println("  settings: " + (settings.settings().isEmpty() ? "none" : String.join(", ",
@@ -648,6 +701,7 @@ public final class PackageCommand {
             m.put("definition", ordered("name", name, "version", version, "fingerprint", fingerprint));
             m.put("server", ordered("file", SERVER_JAR, "sha256", serverJarSha));
             m.put("drivers", driverJars);
+            m.put("monitoring", monitoring);
             if (runtime != null) {
                 Map<String, Object> r = new LinkedHashMap<>();
                 r.put("target", runtime.target().id());
