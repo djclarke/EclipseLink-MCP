@@ -77,6 +77,10 @@ class PackageCommandTest {
     static final AtomicInteger downloads = new AtomicInteger();
     static final Map<String, byte[]> archives = new HashMap<>();
     static String corrupt; // a target whose download does not match its checksum
+    // Stand-ins for the monitoring libraries in the server JAR
+    static final String OTEL_CLASS = "io/opentelemetry/sdk/OpenTelemetrySdk.class";
+    static final String PROMETHEUS_CLASS = "io/prometheus/metrics/model/registry/PrometheusRegistry.class";
+    static final String OTEL_SERVICE = "META-INF/services/io.opentelemetry.sdk.common.export.HttpSenderProvider";
 
     @BeforeAll
     static void setUp() throws IOException {
@@ -85,9 +89,12 @@ class PackageCommandTest {
         mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
         mf.getMainAttributes().put(Attributes.Name.MAIN_CLASS, "io.github.djclarke.eclipselink.mcp.Main");
         try (JarOutputStream jar = new JarOutputStream(Files.newOutputStream(serverJar), mf)) {
-            jar.putNextEntry(new ZipEntry("io/github/djclarke/eclipselink/mcp/Main.class"));
-            jar.write(new byte[] {(byte) 0xCA, (byte) 0xFE});
-            jar.closeEntry();
+            for (String entry : List.of("io/github/djclarke/eclipselink/mcp/Main.class", OTEL_CLASS, PROMETHEUS_CLASS,
+                    OTEL_SERVICE)) {
+                jar.putNextEntry(new ZipEntry(entry));
+                jar.write(new byte[] {(byte) 0xCA, (byte) 0xFE});
+                jar.closeEntry();
+            }
         }
         drivers = Path.of("target/test-drivers").toAbsolutePath(); // HSQLDB, copied by the build
         for (String target : List.of("linux-x64", "macos-aarch64")) {
@@ -170,6 +177,15 @@ class PackageCommandTest {
             assertEquals("0.1.0", meta.at("/definition/version").asString());
             assertTrue(meta.at("/definition/fingerprint").asString().startsWith("sha256:"));
             assertTrue(meta.path("runtime").isMissingNode(), "the jar form carries no Java runtime");
+            // No monitoring.metrics: the definition can never send metrics, so the libraries are left out.
+            assertFalse(meta.path("monitoring").asBoolean(true));
+            assertNull(zip.getEntry(OTEL_CLASS));
+            assertNull(zip.getEntry(PROMETHEUS_CLASS));
+            assertNull(zip.getEntry(OTEL_SERVICE));
+        }
+        assertTrue(log.get(0).contains("metrics:  none, so the OpenTelemetry libraries are left out"), log.get(0));
+        try (var files = Files.list(out)) {
+            assertTrue(files.noneMatch(f -> f.getFileName().toString().endsWith(".part")), "no work files left");
         }
 
         Path first = EmbeddedPackage.unpackInto(jar, out.resolve("home"), "order-desk-0.1.0-x");
@@ -329,9 +345,28 @@ class PackageCommandTest {
         assertTrue(dockerfile.contains("\"--drivers\", \"/opt/eclipselink-mcp/drivers\""), dockerfile);
         assertTrue(dockerfile.contains("#   AW_DB_PASSWORD, secret"), dockerfile);
         assertTrue(Files.isRegularFile(context.resolve("server/eclipselink-mcp-server.jar")));
+        // monitoring.metrics: ${env:AW_METRICS:-none}: each deployment chooses, so the libraries stay.
+        try (ZipFile server = new ZipFile(context.resolve("server/eclipselink-mcp-server.jar").toFile())) {
+            assertTrue(server.getEntry(OTEL_CLASS) != null);
+            assertTrue(server.getEntry(OTEL_SERVICE) != null);
+        }
+        assertTrue(log.get(0).contains("OpenTelemetry libraries included"), log.get(0));
         assertTrue(Files.isRegularFile(context.resolve("definition/eclipselink-mcp.yaml")));
         assertTrue(Files.isRegularFile(context.resolve("drivers/hsqldb-2.7.4.jar")));
         assertTrue(log.get(0).contains("docker build --platform linux/amd64 -t adventureworks:0.1.0 "), log.get(0));
+    }
+
+    @Test
+    void monitoringEntries() {
+        assertTrue(PackageCommand.monitoringEntry(OTEL_CLASS));
+        assertTrue(PackageCommand.monitoringEntry(PROMETHEUS_CLASS));
+        assertTrue(PackageCommand.monitoringEntry(OTEL_SERVICE));
+        assertTrue(PackageCommand.monitoringEntry(
+                "META-INF/versions/9/io/opentelemetry/exporter/internal/marshal/VarHandleStringEncoder.class"));
+        assertTrue(PackageCommand.monitoringEntry("META-INF/maven/io.prometheus/prometheus-metrics-model/pom.xml"));
+        assertFalse(PackageCommand.monitoringEntry("io/github/djclarke/eclipselink/mcp/monitoring/Telemetry.class"));
+        assertFalse(PackageCommand.monitoringEntry("META-INF/services/java.sql.Driver"));
+        assertFalse(PackageCommand.monitoringEntry("META-INF/MANIFEST.MF"));
     }
 
     @Test

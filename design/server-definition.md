@@ -567,11 +567,11 @@ order-desk-0.1.0-macos-aarch64.mcpb     # a zip
 │                        #   user_config (3.5.4, 3.5.5), and mcp_config launching the bundled runtime
 ├── runtime/             # Java runtime for the target (3.5.3); absent in --as jar
 ├── server/
-│   └── eclipselink-mcp-server.jar
+│   └── eclipselink-mcp-server.jar   # without the OpenTelemetry libraries when metrics is none (5.5.1)
 ├── definition/          # the validated definition, unchanged (hidden files left out); its drivers/
 ├── drivers/             # only for drivers given with --drivers or kept outside the definition
 ├── package.json         # package metadata: form, definition name, version and fingerprint, server JAR
-│                        #   SHA-256, driver JARs, Java runtime vendor, version, target, archive and
+│                        #   SHA-256, driver JARs, monitoring (libraries included), Java runtime vendor, version, target, archive and
 │                        #   checksum, the write tools, build time
 └── NOTICE.md            # what the package holds and under which licenses (Temurin: GPLv2 + CE)
 ```
@@ -1211,6 +1211,8 @@ monitoring:                         # optional; off by default
 ```
 
 `--validate` and the startup line say where metrics go.
+
+**No monitoring** (*built 2026-12-16*, roadmap M13, [S23](decisions.md#s23-no-monitoring-by-default)). `init` writes `monitoring.metrics: none`, so every definition starts with no monitoring, and metrics are turned on through configuration. With `none` the server loads no OpenTelemetry class: `Telemetry.NONE` records nothing, no `SessionProfiler` is set, and no slow-query line is logged. Only `OpenTelemetryMetrics` and `QueryProfiler` use OpenTelemetry, and they load only when metrics are asked for. `package` (3.5) reads the descriptor's raw `monitoring.metrics`: when it is unset or `none`, the packaged server JAR leaves out `io/opentelemetry/**`, `io/prometheus/**` and their `META-INF` service, Maven and native-image entries, and `package.json` records `"monitoring": false`; a value of `prometheus`, `otlp` or an `${env:...}` reference keeps them. A server without the libraries that is asked for metrics stops at startup with a message to package again; `--validate` says `metrics:  off (packaged without the OpenTelemetry libraries)`. Audit lines, `/health` and pool admission are not monitoring and are unchanged.
 
 ### 5.6 Scaling and availability
 

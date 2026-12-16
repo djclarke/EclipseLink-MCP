@@ -508,6 +508,11 @@ public final class DefinitionGenerator {
         y.append("  password: \"").append(options.passwordEnv() == null ? "${env:" + prefix + "_DB_PASSWORD:-}"
                 : "${env:" + options.passwordEnv() + "}").append("\"\n");
         y.append("model:\n  mappings: model/eclipselink-orm.xml\n");
+        // Every definition starts with no monitoring; configuration turns metrics on (docs 5.5.1).
+        y.append("monitoring:\n");
+        y.append("  # none: no metrics, and a package leaves the OpenTelemetry libraries out. Set prometheus or otlp\n");
+        y.append("  # to turn metrics on (docs/connections-and-monitoring.md).\n");
+        y.append("  metrics: none\n");
         return y.toString();
     }
 

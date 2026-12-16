@@ -30,6 +30,7 @@ import io.github.djclarke.eclipselink.mcp.generate.InitCommand;
 import io.github.djclarke.eclipselink.mcp.http.McpHttpServer;
 import io.github.djclarke.eclipselink.mcp.model.EntityKind;
 import io.github.djclarke.eclipselink.mcp.model.ModelRuntime;
+import io.github.djclarke.eclipselink.mcp.monitoring.Telemetry;
 import io.github.djclarke.eclipselink.mcp.pack.EmbeddedPackage;
 import io.github.djclarke.eclipselink.mcp.pack.PackageCommand;
 import io.github.djclarke.eclipselink.mcp.tools.ToolService;
@@ -337,7 +338,8 @@ public final class Main {
         return switch (m.metrics()) {
             case "prometheus" -> "Prometheus at http://" + m.prometheusHost() + ":" + m.prometheusPort() + "/metrics";
             case "otlp" -> "OTLP (OTEL_EXPORTER_OTLP_* settings)";
-            default -> "off";
+            default -> Telemetry.available() ? "off"
+                    : "off (packaged without the OpenTelemetry libraries)";
         };
     }
 

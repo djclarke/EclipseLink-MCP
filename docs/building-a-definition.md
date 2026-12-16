@@ -353,5 +353,7 @@ limits:
 - Passwords are references only, never literal values. See [Credentials](connections-and-monitoring.md#credentials).
 - Relative paths resolve against the definition folder.
 - Unknown keys fail validation, so a typo is caught at startup.
+- `init` writes `monitoring: { metrics: none }`, so a new definition has no monitoring until you turn metrics on.
+  See [running with no monitoring](connections-and-monitoring.md#running-with-no-monitoring).
 - `tools`, `transport`, `logging`, `audit` and `monitoring` are covered on the pages for those features. The full
   descriptor is in [spec 2.1](../design/server-definition.md#21-deployment-descriptor-eclipselink-mcpyaml).

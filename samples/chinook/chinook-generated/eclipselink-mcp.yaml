@@ -8,3 +8,7 @@ connection:
   password: "${env:CHINOOK_DB_PASSWORD}"
 model:
   mappings: model/eclipselink-orm.xml
+monitoring:
+  # none: no metrics, and a package leaves the OpenTelemetry libraries out. Set prometheus or otlp
+  # to turn metrics on (docs/connections-and-monitoring.md).
+  metrics: none

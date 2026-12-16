@@ -51,7 +51,6 @@ import io.github.djclarke.eclipselink.mcp.definition.DefinitionException;
 import io.github.djclarke.eclipselink.mcp.definition.Descriptor;
 import io.github.djclarke.eclipselink.mcp.definition.ServerDefinition;
 import io.github.djclarke.eclipselink.mcp.monitoring.Telemetry;
-import io.opentelemetry.sdk.metrics.export.MetricReader;
 
 /**
  * Builds and owns the EclipseLink persistence unit for one server definition: dynamic (VIRTUAL) entities from
@@ -107,10 +106,12 @@ public final class ModelRuntime implements AutoCloseable {
     }
 
     /**
-     * @param metrics reads the metrics instead of what {@code monitoring} asks for (tests, embedding); or null
+     * @param metrics an OpenTelemetry {@code MetricReader} that reads the metrics instead of what {@code monitoring}
+     *                asks for (tests, embedding); or null. Typed {@code Object} so that a server packaged with
+     *                {@code monitoring.metrics: none}, without OpenTelemetry, never needs the type
      */
     public static ModelRuntime start(ServerDefinition definition, Path driversOverride, String transport,
-                                     MetricReader metrics) {
+                                     Object metrics) {
         JdbcDrivers drivers = JdbcDrivers.load(JdbcDrivers.directoryFor(definition, driversOverride));
         try {
             return startWith(definition, drivers, definition.descriptor().connection().pool().resolve(transport),
@@ -138,12 +139,12 @@ public final class ModelRuntime implements AutoCloseable {
     }
 
     private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers, Descriptor.Pool pool,
-                                          MetricReader metrics) {
+                                          Object metrics) {
         return startWith(definition, drivers, pool, metrics, false);
     }
 
     private static ModelRuntime startWith(ServerDefinition definition, JdbcDrivers drivers, Descriptor.Pool pool,
-                                          MetricReader metrics, boolean offline) {
+                                          Object metrics, boolean offline) {
         Descriptor d = definition.descriptor();
         URLClassLoader resourceLoader = new URLClassLoader(
                 new URL[] {toUrl(definition.directory())}, ModelRuntime.class.getClassLoader());
