@@ -287,6 +287,16 @@ themselves, on any host, and the skill uses it: a local checkout or one it clone
 Why: it keeps plain `git` the only dependency and works the same in local and cloud sessions; creating repositories
 with `gh` or `glab` stays on the roadmap as D6, on request.
 
+### U. Two ways to use EclipseLink MCP
+
+*Decided 2026-12-16 (Doug).* Two ways are supported: clone the repository (as today), or install the skills only and
+run them to generate the MCP server into a target git repository, with no clone. The second path is the released
+runtime JAR (roadmap P8), the skills as a Claude Code plugin (P9), and generating into the target repository (D1, D2,
+[decision D](#d-the-user-creates-the-target-repository)); all are scheduled *Next*.
+
+Why: most users want a server for their own database in their own repository, not a copy of this project's source;
+contributors and people trying the samples still clone.
+
 ## Project
 
 ### Q18. Repo relationship
