@@ -278,6 +278,15 @@ and asks about it only when the choice is not clear.
 Why: most keys are identity columns or natural keys, so most users should not have to answer questions about rare
 cases; a wrong choice is checked against the database by `edit key` and again at startup, before any create.
 
+### D. The user creates the target repository
+
+*Decided 2026-12-16 (Doug).* When the design-time skill generates a definition into a git repository (roadmap D1,
+[server-definition 3.6](server-definition.md#36-generating-into-a-git-repository)), the user creates that repository
+themselves, on any host, and the skill uses it: a local checkout or one it clones. The skill never creates a repository.
+
+Why: it keeps plain `git` the only dependency and works the same in local and cloud sessions; creating repositories
+with `gh` or `glab` stays on the roadmap as D6, on request.
+
 ## Project
 
 ### Q18. Repo relationship
