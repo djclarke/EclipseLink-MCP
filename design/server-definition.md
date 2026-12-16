@@ -587,6 +587,9 @@ themselves. The design-time skill will instead generate the definition into a gi
 - **Target.** An existing repository (a local checkout, or one the skill clones with the user's credentials) or a new
   one, and a path in it, such as `mcp/sales-db/` beside the application that owns the database. The definition is the
   folder at that path; nothing outside it is written, apart from the CI template (D4) when the user accepts it.
+  A new repository on the host is created only when the skill runs on the user's machine, with their own `gh` or
+  `glab` sign-in and after asking (`gh repo create`, `glab repo create`); in a cloud or web session the user creates an
+  empty repository and the skill pushes to it.
 - **Branch and commits.** The skill works on a new branch, never the default branch, and refuses a dirty working tree.
   Each step the user accepts and `--validate` passes is one commit with a message naming the change (`init: 6
   entities from sales`, `edit: rename Custmr to Customer`, `writes: add ship_order`). The history is the review and
