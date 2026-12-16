@@ -68,19 +68,30 @@ The server exports OpenTelemetry metrics ([connections and monitoring](../../../
 The `monitoring` profile adds Prometheus, which scrapes them, and Grafana, with a ready-made EclipseLink MCP
 dashboard. Ports 3000 and 9090 must also be free.
 
+On a Mac with Colima instead of Docker Desktop, check two things first: `--build` needs BuildKit
+(`brew install docker-buildx`), and the checkout must be in a folder Colima can read, such as your home folder.
+By default macOS doesn't let Colima read `~/Documents`, so the build and the dashboard files fail there.
+
+Start the stack:
+
 ```sh
 docker compose --profile monitoring up -d --build
-open http://localhost:3000       # the dashboard, no sign-in needed (admin / admin to edit it)
-./load.sh                        # about three minutes of traffic while you watch
-docker compose --profile monitoring down
+docker compose --profile monitoring ps     # mcp, prometheus and grafana should be running
 ```
 
-Then open the dashboard in your browser at <http://localhost:3000> (on a Mac, `open` does it for you). Anyone can view
-it without signing in; sign in as admin / admin to edit it. Prometheus itself is at <http://localhost:9090>.
+Then open the dashboard in your browser at <http://localhost:3000> (on a Mac, `open http://localhost:3000`).
+Anyone can view it without signing in; sign in as admin / admin to edit it. Prometheus itself is at
+<http://localhost:9090>. With the dashboard open, play about three minutes of traffic:
 
-On a Mac with Colima instead of Docker Desktop, `--build` needs BuildKit (`brew install docker-buildx`), and
-the checkout must be in a folder Colima can mount, such as your home folder: by default it can't read
-`~/Documents`.
+```sh
+./load.sh
+```
+
+When you're done, stop everything (this removes the containers, Grafana included):
+
+```sh
+docker compose --profile monitoring down
+```
 
 ```mermaid
 flowchart LR
