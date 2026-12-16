@@ -1126,7 +1126,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 <li><strong>Packaging extras:</strong> a runtime linked with a JDK's <code>jlink</code> (<code>--jdk</code>), a subset of writes (<code>--writes Order:update</code>)
   and published releases of the runtime JAR. The <code>package</code> command itself is built (<a href="packaging/">packaging</a>).</li>
 <li><strong>MOXy JSON bindings:</strong> JSON follows the mappings' default shape, and <code>model.bindings</code> is rejected.</li>
-<li><strong>Oracle-specific features</strong> such as VPD multitenancy, Flashback as-of reads and change notification. EclipseLink
+<li><strong>Oracle-specific features</strong> such as VPD multitenancy, Flashback as-of reads, change notification and RAC failover. EclipseLink
   supports them and EclipseLink MCP can, but they are not built yet. See the
   <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#oracle-specific-features-spec-server-definition-29">roadmap</a>, and <a href="https://github.com/djclarke/EclipseLink-MCP/issues">open an issue</a> to ask for one.</li>
 <li><strong>Per-caller security</strong> (row filters, field visibility): any caller can read what the server's database account can read.</li>
