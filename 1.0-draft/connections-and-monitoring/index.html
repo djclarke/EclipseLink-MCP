@@ -948,6 +948,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Metrics with OpenTelemetry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sizing-the-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sizing the pool
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1072,6 +1089,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Metrics with OpenTelemetry">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#sizing-the-pool" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sizing the pool
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1224,8 +1258,20 @@ overloaded server isn't hammered with retries. Without this, a burst of calls wo
 <td>Tool call time, by tool (<code>gen_ai.tool.name</code>), kind (<code>read</code>, <code>create</code>, <code>update</code>, <code>delete</code>) and error code (<code>error.type</code>). Call counts and error rates come from it</td>
 </tr>
 <tr>
-<td><code>db.client.connection.count</code>, <code>db.client.connection.max</code></td>
-<td>Connections in use, and the pool's maximum</td>
+<td><code>db.client.connection.count</code></td>
+<td>Connections by <code>db.client.connection.state</code>: <code>used</code> (held by tool calls) and <code>idle</code> (open, unused)</td>
+</tr>
+<tr>
+<td><code>db.client.connection.max</code>, <code>db.client.connection.idle.min</code></td>
+<td>The pool's <code>max</code> and <code>min</code></td>
+</tr>
+<tr>
+<td><code>eclipselink.mcp.connection.peak_used</code></td>
+<td>The most connections in use at once since the previous export, so a burst between two scrapes still shows</td>
+</tr>
+<tr>
+<td><code>eclipselink.connection.opens</code>, <code>eclipselink.connection.closes</code></td>
+<td>Connections opened and closed since startup, counted by EclipseLink</td>
 </tr>
 <tr>
 <td><code>db.client.connection.pending_requests</code></td>
@@ -1255,6 +1301,50 @@ overloaded server isn't hammered with retries. Without this, a burst of calls wo
 <p>No metric or log line carries argument values, row values or SQL. Names follow OpenTelemetry's semantic
 conventions for MCP servers and database connection pools. Those conventions are still in development upstream,
 so names may change with them.</p>
+<h3 id="sizing-the-pool">Sizing the pool<a class="headerlink" href="#sizing-the-pool" title="Permanent link">&para;</a></h3>
+<p><code>max</code> limits both the connections the server opens and the calls at the database at once. Read these over a
+period that includes your busiest time, such as a day or a week:</p>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it means</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wait_time</code> rising, <code>pending_requests</code> above 0, or any <code>timeouts</code> (<code>BUSY</code>)</td>
+<td>Calls queue for a connection</td>
+<td>Raise <code>max</code>, if the database has room for instances × <code>max</code> connections. If it hasn't, first look for slow queries (<code>eclipselink.query.slow</code>) that hold connections</td>
+</tr>
+<tr>
+<td>Peak in use (<code>max_over_time</code> of <code>peak_used</code>) reaches <code>max</code>, but no waits</td>
+<td>Full at the peak, and just keeping up</td>
+<td>Leave it, or raise <code>max</code> a little for headroom</td>
+</tr>
+<tr>
+<td>Peak in use stays well under <code>max</code>, for example under half</td>
+<td>The pool may open more connections than it ever needs</td>
+<td>Lower <code>max</code>. It frees database sessions, and lets more instances share the database</td>
+</tr>
+<tr>
+<td><code>opens</code> keeps rising while the server is busy</td>
+<td>More calls run at once than <code>min</code>. EclipseLink keeps at most <code>min</code> connections open between calls, so it opens each extra connection for a call and closes it afterwards</td>
+<td>Raise <code>min</code> toward the usual number in use, so busy periods reuse connections instead of connecting each time</td>
+</tr>
+<tr>
+<td><code>idle</code> equals <code>min</code> in quiet periods</td>
+<td>That is what <code>min</code> costs</td>
+<td>Each open connection costs the database a session and some memory. 1 or 2 is usual for a quiet server</td>
+</tr>
+</tbody>
+</table>
+<p>Because of this, <code>idle</code> never goes above <code>min</code>. The server has no idle timeout and no maximum connection lifetime: the <code>min</code>
+connections stay open until the server stops, or until the database drops them (EclipseLink then replaces them).
+Those settings need an external pool (roadmap <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/design/roadmap.md#connection-pool-and-monitoring-spec-server-definition-551-56">M4</a>).</p>
+<p>The AdventureWorks HTTP sample's <a href="https://github.com/djclarke/EclipseLink-MCP/blob/main/samples/adventureworks/http/README.md#watch-it-run-metrics">metrics demo</a> runs
+Prometheus and Grafana with a dashboard that has a pool sizing row, and a script that drives a pool into <code>BUSY</code>.</p>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>An external connection pool or JNDI <code>DataSource</code> (<code>connection.dataSource</code>).</li>
