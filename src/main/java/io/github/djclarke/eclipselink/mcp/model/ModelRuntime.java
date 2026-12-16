@@ -43,6 +43,7 @@ import org.eclipse.persistence.internal.jpa.metadata.MetadataDynamicClassWriter;
 import org.eclipse.persistence.jpa.JpaHelper;
 import org.eclipse.persistence.jpa.PersistenceProvider;
 import org.eclipse.persistence.sessions.SessionCustomizer;
+import org.eclipse.persistence.sessions.server.ConnectionPool;
 import org.eclipse.persistence.sessions.server.Server;
 
 import io.github.djclarke.eclipselink.mcp.audit.RowHistory;
@@ -239,6 +240,7 @@ public final class ModelRuntime implements AutoCloseable {
                     + "tenant's tables, and the server and edit need them");
         }
         ConnectionGate gate = new ConnectionGate(pool);
+        gate.idleConnections(() -> idleConnections(session));
         Telemetry telemetry;
         try {
             telemetry = offline ? Telemetry.NONE : metrics != null
@@ -254,6 +256,25 @@ public final class ModelRuntime implements AutoCloseable {
         }
         return new ModelRuntime(definition, drivers, resourceLoader, emf, Collections.unmodifiableMap(entities),
                 gate, telemetry, offline);
+    }
+
+    /**
+     * Open connections that no call holds. The server configures one shared read and write pool (see the pool
+     * properties above), so the default and read pools are the same pool, counted once.
+     */
+    private static int idleConnections(Server session) {
+        java.util.Set<ConnectionPool> pools = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        if (session.getDefaultConnectionPool() != null) {
+            pools.add(session.getDefaultConnectionPool());
+        }
+        if (session.getReadConnectionPool() != null) {
+            pools.add(session.getReadConnectionPool());
+        }
+        int idle = 0;
+        for (ConnectionPool p : pools) {
+            idle += p.getConnectionsAvailable().size();
+        }
+        return idle;
     }
 
     public ServerDefinition definition() {

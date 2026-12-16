@@ -86,8 +86,23 @@ public class Telemetry implements AutoCloseable {
         this.timeouts = meter.counterBuilder("db.client.connection.timeouts").setUnit("{timeout}")
                 .setDescription("Tool calls refused with BUSY: no database connection came free in time").build();
         Attributes used = pool.toBuilder().put(STATE, "used").build();
+        Attributes idle = pool.toBuilder().put(STATE, "idle").build();
         meter.upDownCounterBuilder("db.client.connection.count").setUnit("{connection}")
-                .setDescription("Database connections held by tool calls").buildWithCallback(m -> m.record(gate.inUse(), used));
+                .setDescription("Database connections held by tool calls (used) and open but unused (idle)")
+                .buildWithCallback(m -> {
+                    m.record(gate.inUse(), used);
+                    int idleNow = gate.idle();
+                    if (idleNow >= 0) {
+                        m.record(idleNow, idle);
+                    }
+                });
+        meter.upDownCounterBuilder("db.client.connection.idle.min").setUnit("{connection}")
+                .setDescription("Connections the pool keeps open even when unused (pool.min)")
+                .buildWithCallback(m -> m.record(gate.settings().min(), pool));
+        // Not in the semantic conventions: the gauge above is sampled per export, so it misses short bursts.
+        meter.upDownCounterBuilder("eclipselink.mcp.connection.peak_used").setUnit("{connection}")
+                .setDescription("Most database connections held by tool calls at once since the previous export")
+                .buildWithCallback(m -> m.record(gate.takePeak(), pool));
         meter.upDownCounterBuilder("db.client.connection.max").setUnit("{connection}")
                 .setDescription("Most database connections the pool opens (pool.max)")
                 .buildWithCallback(m -> m.record(gate.settings().max(), pool));

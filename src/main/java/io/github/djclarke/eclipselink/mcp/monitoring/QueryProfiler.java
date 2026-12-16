@@ -45,6 +45,8 @@ public class QueryProfiler extends SessionProfilerAdapter {
 
     private final DoubleHistogram duration;
     private final LongCounter slow;
+    private final LongCounter opens;
+    private final LongCounter closes;
     private final long slowNanos;
     private volatile Supplier<String> requestId = () -> null;
 
@@ -54,7 +56,22 @@ public class QueryProfiler extends SessionProfilerAdapter {
                 .setExplicitBucketBoundariesAdvice(Telemetry.SECONDS).build();
         this.slow = meter.counterBuilder("eclipselink.query.slow").setUnit("{query}")
                 .setDescription("Queries slower than monitoring.slowQueryMillis").build();
+        // EclipseLink's pool keeps at most pool.min connections open between calls: it closes any connection above
+        // min when the call releases it, so a steady rate of opens means min is below the usual load.
+        this.opens = meter.counterBuilder("eclipselink.connection.opens").setUnit("{connection}")
+                .setDescription("Database connections opened since startup").build();
+        this.closes = meter.counterBuilder("eclipselink.connection.closes").setUnit("{connection}")
+                .setDescription("Database connections closed since startup").build();
         this.slowNanos = slowMillis * 1_000_000L;
+    }
+
+    @Override
+    public void occurred(String operation, AbstractSession session) {
+        if (SessionProfiler.Connects.equals(operation)) {
+            opens.add(1);
+        } else if (SessionProfiler.Disconnects.equals(operation)) {
+            closes.add(1);
+        }
     }
 
     /** Where to find the request id of the call in progress on this thread, for slow query lines. */

@@ -86,7 +86,16 @@ class MetricsTest {
 
             assertEquals(1, sum(metrics, "db.client.connection.timeouts"));
             assertEquals(1, sum(metrics, "db.client.connection.max"));
-            assertEquals(0, sum(metrics, "db.client.connection.count"));
+            // Pool sizing: nothing is held now, the pool's one connection is open and idle, and the peak since
+            // startup was the one connection the test held.
+            assertEquals(0, state(metrics, "db.client.connection.count", "used"));
+            assertEquals(1, state(metrics, "db.client.connection.count", "idle"));
+            assertEquals(1, sum(metrics, "db.client.connection.idle.min"));
+            assertEquals(1, sum(metrics, "eclipselink.mcp.connection.peak_used"));
+            // pool.min 1 and max 1: the one connection stays open, so nothing was opened or closed after startup.
+            assertEquals(0, sumOrZero(metrics, "eclipselink.connection.opens"));
+            // The peak starts again from what is held now, so a quiet period reads 0.
+            assertEquals(0, sum(reader.collectAllMetrics(), "eclipselink.mcp.connection.peak_used"));
             assertEquals(3, histogram(metrics, "db.client.connection.wait_time").get(0).getCount());
 
             List<HistogramPointData> queries = histogram(metrics, "eclipselink.query.duration");
@@ -95,6 +104,33 @@ class MetricsTest {
                     queries.toString());
             // slowQueryMillis 0: every query counts as slow.
             assertTrue(sum(metrics, "eclipselink.query.slow") >= 3);
+        }
+    }
+
+    @Test
+    void connectionsAboveMinAreOpenedAndClosedPerUse() {
+        // EclipseLink keeps at most pool.min connections open between calls, so a second connection in use at once
+        // is opened for it and closed when it is released: the opens counter shows min is below the load.
+        InMemoryMetricReader reader = InMemoryMetricReader.create();
+        try (ModelRuntime m = ModelRuntime.start(sample(new Descriptor.Pool(1, 3, 5),
+                new Descriptor.Monitoring(null, null, null, null)), null, "http", reader)) {
+            jakarta.persistence.EntityManager a = m.createEntityManager();
+            jakarta.persistence.EntityManager b = m.createEntityManager();
+            try {
+                for (jakarta.persistence.EntityManager em : List.of(a, b)) {
+                    em.getTransaction().begin();
+                    em.unwrap(java.sql.Connection.class); // holds a connection until the transaction ends
+                }
+            } finally {
+                for (jakarta.persistence.EntityManager em : List.of(a, b)) {
+                    em.getTransaction().rollback();
+                    em.close();
+                }
+            }
+            Collection<MetricData> metrics = reader.collectAllMetrics();
+            assertTrue(sum(metrics, "eclipselink.connection.opens") >= 1);
+            assertTrue(sum(metrics, "eclipselink.connection.closes") >= 1);
+            assertTrue(state(metrics, "db.client.connection.count", "idle") <= 1);
         }
     }
 
@@ -196,6 +232,19 @@ class MetricsTest {
         MetricData d = metrics.stream().filter(x -> x.getName().equals(name)).findFirst()
                 .orElseThrow(() -> new AssertionError(name));
         return d.getLongSumData().getPoints().stream().mapToLong(LongPointData::getValue).sum();
+    }
+
+    private static long sumOrZero(Collection<MetricData> metrics, String name) {
+        return metrics.stream().filter(x -> x.getName().equals(name)).findFirst()
+                .map(d -> d.getLongSumData().getPoints().stream().mapToLong(LongPointData::getValue).sum()).orElse(0L);
+    }
+
+    private static long state(Collection<MetricData> metrics, String name, String state) {
+        MetricData d = metrics.stream().filter(x -> x.getName().equals(name)).findFirst()
+                .orElseThrow(() -> new AssertionError(name));
+        return d.getLongSumData().getPoints().stream()
+                .filter(p -> state.equals(p.getAttributes().get(AttributeKey.stringKey("db.client.connection.state"))))
+                .mapToLong(LongPointData::getValue).findFirst().orElseThrow(() -> new AssertionError(name + " " + state));
     }
 
     /** The sales sample with other pool and monitoring settings (null keeps the sample's). */
