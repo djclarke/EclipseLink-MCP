@@ -20,7 +20,7 @@ The loop is:
 
 ![You talk to your coding agent (here Claude Code); the skill drives the Persidom MCP runtime against your database; the result is a server definition that the same runtime serves to agents](media/skill-flow.png)
 
-[Watch the conversation](https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be) (video, 3:48): what you say, what the skill asks and runs, and an agent using the result.
+[Watch the conversation](https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b) (video, 3:49): what you say, what the skill asks and runs, and an agent using the result.
 
 The skill [`skills/configure-server-from-schema`](../skills/configure-server-from-schema/SKILL.md) walks you
 through the whole loop in conversation. It asks what the server is for, picks tables, runs `init`, proposes
@@ -42,7 +42,7 @@ commands can follow it. Where each agent looks for skills:
 | [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (GitHub Copilot) | The local agent reads `.claude/skills/` and `.agents/skills/` too; other Copilot sessions read `.github/skills/` | Copy the folder to `~/.copilot/skills/` |
 | [Eclipse Theia IDE](https://theia-ide.org) (Agent Skills are alpha in Theia AI) | Add `skills/` to Theia's skill directories in its AI settings | Copy the folder to `~/.theia/skills/` |
 
-Claude Code is the one we use and test with, and the [walkthrough video](https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be)
+Claude Code is the one we use and test with, and the [walkthrough video](https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b)
 shows it. The other agents read the same file, but the skill has not been run end to end in them yet
 ([roadmap N3](../design/roadmap.md#agent-neutral)). Agents differ in how much they ask before running a command,
 so expect to approve each `init`, `edit` and `call` the first time. Without an agent, run the commands below

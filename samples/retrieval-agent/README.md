@@ -1,6 +1,6 @@
 # Retrieval agent with a local model
 
-https://github.com/user-attachments/assets/085f7938-a07e-435b-a72e-e565ca48720e
+https://github.com/user-attachments/assets/124ea822-2bc5-4653-b917-e7138858e47e
 
 _Walkthrough, 7:51: the value proposition, how the retrieval loop works, and the four example questions with their
 results._
