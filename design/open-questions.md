@@ -124,3 +124,12 @@ repositories. The private Chinook definition repository uses the `pom.xml` form 
 since there is no release yet (Doug, 2026-12-16). Since [decision J](decisions.md#j-the-new-user-journey) has users
 test and package from their own build (D10), the build file is the natural place to fetch the runtime; the open point
 is whether the descriptor also carries the version, so a runtime started without the build can check it.
+
+### S22. Listing generated servers in the MCP Registry
+
+*Proposed (2026-12-17):* `package` writes the registry's `server.json` for a generated server (roadmap P13); the user
+publishes it. Open points: the namespace a generated server uses by default (proposed: `io.github.<owner>/<name>` from
+the definition repository's GitHub owner, with a domain namespace as an option); whether `package` should also
+publish (proposed: no, it only writes the file and the CI template (D4) may run `mcp-publisher`, so nothing is listed
+without the user's step); and whether the Chinook sample should be listed as a demo entry (proposed: no until a real
+user asks, since the public registry is for servers people install).
