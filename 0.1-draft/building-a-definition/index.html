@@ -1247,7 +1247,7 @@ skill that drives them with you. The precise rules are in <a href="https://githu
 <p><code>samples/sales-db-generated</code> and <code>samples/sales-db</code> show both ends of this loop for the sample database.</p>
 <h2 id="use-the-skill">Use the skill<a class="headerlink" href="#use-the-skill" title="Permanent link">&para;</a></h2>
 <p><img alt="You talk to your coding agent (here Claude Code); the skill drives the Persidom MCP runtime against your database; the result is a server definition that the same runtime serves to agents" src="../media/skill-flow.png" /></p>
-<p><a href="https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be">Watch the conversation</a> (video, 3:48): what you say, what the skill asks and runs, and an agent using the result.</p>
+<p><a href="https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b">Watch the conversation</a> (video, 3:49): what you say, what the skill asks and runs, and an agent using the result.</p>
 <p>The skill <a href="https://github.com/djclarke/Persidom-MCP/blob/main/skills/configure-server-from-schema/SKILL.md"><code>skills/configure-server-from-schema</code></a> walks you
 through the whole loop in conversation. It asks what the server is for, picks tables, runs <code>init</code>, proposes
 simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
@@ -1289,7 +1289,7 @@ commands can follow it. Where each agent looks for skills:</p>
 </tr>
 </tbody>
 </table>
-<p>Claude Code is the one we use and test with, and the <a href="https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be">walkthrough video</a>
+<p>Claude Code is the one we use and test with, and the <a href="https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b">walkthrough video</a>
 shows it. The other agents read the same file, but the skill has not been run end to end in them yet
 (<a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/roadmap.md#agent-neutral">roadmap N3</a>). Agents differ in how much they ask before running a command,
 so expect to approve each <code>init</code>, <code>edit</code> and <code>call</code> the first time. Without an agent, run the commands below
