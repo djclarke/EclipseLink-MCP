@@ -12,8 +12,8 @@ A release is a **GitHub Release** on this repository, tagged `v<version>`, with 
 
 | File | What it is |
 |---|---|
-| `eclipselink-mcp-server-<version>.jar` | The runtime: the shaded JAR from `mvn verify`, with all its dependencies. Its manifest carries `Implementation-Version: <version>`. |
-| `eclipselink-mcp-skills-<version>.zip` | The contents of `skills/`, one folder per skill, in [Agent Skills](https://agentskills.io) format ([decision N](design/decisions.md#n-agent-neutral-by-default)), to unzip into an agent's skills folder. |
+| `persidom-mcp-server-<version>.jar` | The runtime: the shaded JAR from `mvn verify`, with all its dependencies. Its manifest carries `Implementation-Version: <version>`. |
+| `persidom-mcp-skills-<version>.zip` | The contents of `skills/`, one folder per skill, in [Agent Skills](https://agentskills.io) format ([decision N](design/decisions.md#n-agent-neutral-by-default)), to unzip into an agent's skills folder. |
 | `LICENSE.md`, `NOTICE.md` | The licenses and the notices for what the runtime bundles. `NOTICE.md` covers only what ships; sample notices stay in `samples/NOTICE.md`. |
 | `SHA256SUMS` | SHA-256 of every file above, in `sha256sum` format. |
 
@@ -75,7 +75,7 @@ Download the draft's files with your own `gh` sign-in and check them:
 mkdir -p /tmp/emcp && cd /tmp/emcp
 gh release download v0.1.0-alpha.1 --repo djclarke/Persidom-MCP --clobber
 sha256sum -c SHA256SUMS                       # macOS: shasum -a 256 -c SHA256SUMS
-java -jar eclipselink-mcp-server-0.1.0-alpha.1.jar --help
+java -jar persidom-mcp-server-0.1.0-alpha.1.jar --help
 ```
 
 To try it the way users will, use it from a definition repository. The private `chinook-mcp-sample` repository
@@ -106,8 +106,8 @@ The runtime is not in any Maven repository. A definition repository that runs it
 the downloaded JAR into the local Maven repository once, and then pins the version as usual:
 
 ```sh
-mvn install:install-file -Dfile=eclipselink-mcp-server-0.1.0-alpha.1.jar \
-    -DgroupId=io.github.djclarke -DartifactId=eclipselink-mcp-server -Dversion=0.1.0-alpha.1 -Dpackaging=jar
+mvn install:install-file -Dfile=persidom-mcp-server-0.1.0-alpha.1.jar \
+    -DgroupId=io.github.djclarke -DartifactId=persidom-mcp-server -Dversion=0.1.0-alpha.1 -Dpackaging=jar
 ```
 
 ## Not done yet

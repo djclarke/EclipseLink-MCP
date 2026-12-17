@@ -32,7 +32,7 @@ definition.
 **1. Ask for history.** Run `edit history` for each entity:
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition defs/store history Track audit.track_hist
+java -jar persidom-mcp-server.jar edit --definition defs/store history Track audit.track_hist
 ```
 
 Without a table name, the default is `<TABLE>_HIST` beside the entity's table. While the table is missing, the edit

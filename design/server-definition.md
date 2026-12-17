@@ -18,7 +18,7 @@ The definition contains no code and no secrets. The runtime contains no deployme
 
 ```
 sales-db/                          # one server definition
-├── eclipselink-mcp.yaml           # deployment descriptor (required)
+├── persidom.yaml           # deployment descriptor (required)
 ├── model/
 │   ├── eclipselink-orm.xml        # dynamic entities and JPA mappings (required)
 │   └── eclipselink-oxm.xml        # MOXy JSON bindings: overrides only (optional)
@@ -39,10 +39,10 @@ sales-db/                          # one server definition
 
 *Proposed:* one report, query or prompt per file, so reviews and diffs stay small.
 
-### 2.1 Deployment descriptor: `eclipselink-mcp.yaml`
+### 2.1 Deployment descriptor: `persidom.yaml`
 
 ```yaml
-apiVersion: eclipselink-mcp/v1
+apiVersion: persidom/v1
 runtime: 1.0.0                      # proposed (3.6.2): the runtime release this definition was tested with
 server:
   name: sales-db                    # MCP serverInfo.name; also the default tool prefix scope
@@ -418,7 +418,7 @@ Not built: a two-way `many-to-many` (the inverse side, `mapped-by`), writes that
 
 | Form | What it is | Needs Java on the machine | Use |
 |---|---|---|---|
-| **Definition directory + runtime JAR** | `java -jar eclipselink-mcp-server.jar --definition ./sales-db` | Yes | Design time, development, CI. |
+| **Definition directory + runtime JAR** | `java -jar persidom-mcp-server.jar --definition ./sales-db` | Yes | Design time, development, CI. |
 | **Bundled JAR** | One executable JAR with runtime, definition and JDBC drivers (`package --as jar`, 3.5) | Yes | A single file for a client config or a server that already has Java. |
 | **Desktop bundle (`.mcpb`)** | An [MCP Bundle](https://github.com/modelcontextprotocol/mcpb) with runtime, definition, drivers and a Java runtime for one platform (`package --as mcpb`, 3.5) | No | Installing in Claude Desktop and other MCPB clients with a double click. |
 | **Container image** | Runtime and definition on an `eclipse-temurin` base image (`package --as image`, 3.5) | No | HTTP hosting (later milestone, 5.2). |
@@ -428,7 +428,7 @@ All forms read the same definition format, so a definition moves between them un
 ### 3.2 Command line
 
 ```
-eclipselink-mcp-server.jar
+persidom-mcp-server.jar
   --definition <dir|zip>     server definition (required unless bundled)
   --validate                 load and validate, print a summary, exit
   --transport stdio|http     override descriptor transport
@@ -461,7 +461,7 @@ Claude Desktop / Claude Code (`mcpServers`), stdio. Other clients take the same 
   "mcpServers": {
     "sales-db": {
       "command": "java",
-      "args": ["-jar", "/opt/eclipselink-mcp/eclipselink-mcp-server.jar",
+      "args": ["-jar", "/opt/persidom/persidom-mcp-server.jar",
                "--definition", "/Users/me/defs/sales-db"],
       "env": { "SALES_DB_USER": "reader", "SALES_DB_PASSWORD": "..." }
     }
@@ -493,7 +493,7 @@ The generated `README.md` in each definition includes these snippets with the ri
 #### 3.5.2 Command
 
 ```
-eclipselink-mcp-server.jar package
+persidom-mcp-server.jar package
   --definition <dir>             definition to package (checked offline first)
   --as jar|mcpb|image            package form (3.1); repeatable
   --target <os>-<arch>[,...]     platforms for mcpb and image: macos-aarch64, macos-x64,
@@ -511,7 +511,7 @@ eclipselink-mcp-server.jar package
 Example: a data owner packages `order-desk` for colleagues on Apple silicon Macs and Windows.
 
 ```sh
-java -jar eclipselink-mcp-server.jar package --definition samples/order-desk \
+java -jar persidom-mcp-server.jar package --definition samples/order-desk \
   --as mcpb --target macos-aarch64,windows-x64
 # target/packages/order-desk-0.1.0-macos-aarch64.mcpb
 # target/packages/order-desk-0.1.0-windows-x64.mcpb
@@ -525,7 +525,7 @@ A desktop bundle and a container image carry their own Java runtime, so the pers
 
 | For each target | Runtime used |
 |---|---|
-| Neither `--jdk` nor `--runtime` given (**default**) | The **Eclipse Temurin JRE 21** for that target, downloaded from the Adoptium API, checked against its published SHA-256 checksum, cached locally (`~/.eclipselink-mcp/runtimes`, or `ECLIPSELINK_MCP_RUNTIMES`) and bundled **unchanged**. When the API cannot be reached, the newest cached runtime for the target is used, with a warning. `ECLIPSELINK_MCP_ADOPTIUM_API` points at another copy of the API (a mirror, or a test stand-in). |
+| Neither `--jdk` nor `--runtime` given (**default**) | The **Eclipse Temurin JRE 21** for that target, downloaded from the Adoptium API, checked against its published SHA-256 checksum, cached locally (`~/.persidom/runtimes`, or `PERSIDOM_RUNTIMES`) and bundled **unchanged**. When the API cannot be reached, the newest cached runtime for the target is used, with a warning. `PERSIDOM_ADOPTIUM_API` points at another copy of the API (a mirror, or a test stand-in). |
 | `--jdk <target>=<dir>` | Any JDK 21 or later from any vendor. `package` runs that JDK's `jlink` to build a runtime with only the modules the server needs. `jlink` can link for another platform from that platform's JDK, so one machine can build every target. |
 | `--runtime <target>=<dir>` | An existing Java runtime image (for example one a team has already vetted), copied as is. `package` checks that it is Java 21 or later, matches the target and has the modules the server needs. |
 
@@ -567,7 +567,7 @@ order-desk-0.1.0-macos-aarch64.mcpb     # a zip
 │                        #   user_config (3.5.4, 3.5.5), and mcp_config launching the bundled runtime
 ├── runtime/             # Java runtime for the target (3.5.3); absent in --as jar
 ├── server/
-│   └── eclipselink-mcp-server.jar   # without the OpenTelemetry libraries when metrics is none (5.5.1)
+│   └── persidom-mcp-server.jar   # without the OpenTelemetry libraries when metrics is none (5.5.1)
 ├── definition/          # the validated definition, unchanged (hidden files left out); its drivers/
 ├── drivers/             # only for drivers given with --drivers or kept outside the definition
 ├── package.json         # package metadata: form, definition name, version and fingerprint, server JAR
@@ -578,8 +578,8 @@ order-desk-0.1.0-macos-aarch64.mcpb     # a zip
 
 - The bundle's tool list is the definition's read tools, plus its write tools marked as needing *Allow changes*, so the client can show them before install.
 - The bundle's version is the definition's `server.version`. A new definition version means a new package.
-- The container image uses the same `server/` and `definition/` layout under `/opt/eclipselink-mcp`, on an `eclipse-temurin` base image for the target, with `transport` set to `http` (5.4). *As built:* `package` writes a build context (`<out>/<name>-<version>-image/` with a `Dockerfile`) and runs `docker build --platform` per Linux target when Docker is on the `PATH`, tagging `<name>:<version>` (one target) or `<name>:<version>-<target>`. The definition must have `transport.http.auth`, since without OAuth the server binds to loopback only, which nothing outside the container reaches. The image runs as a system user `mcp`.
-- *As built:* the bundled JAR is the server JAR with the package under `eclipselink-mcp-package/`. Started without `--definition`, it unpacks that folder once into `~/.eclipselink-mcp/packages/<name>-<version>-<hash>` (the temporary folder when the home folder is not writable) and runs from there, since JDBC drivers load from files. The hash covers `package.json`, so a rebuilt package never reuses an old folder.
+- The container image uses the same `server/` and `definition/` layout under `/opt/persidom`, on an `eclipse-temurin` base image for the target, with `transport` set to `http` (5.4). *As built:* `package` writes a build context (`<out>/<name>-<version>-image/` with a `Dockerfile`) and runs `docker build --platform` per Linux target when Docker is on the `PATH`, tagging `<name>:<version>` (one target) or `<name>:<version>-<target>`. The definition must have `transport.http.auth`, since without OAuth the server binds to loopback only, which nothing outside the container reaches. The image runs as a system user `mcp`.
+- *As built:* the bundled JAR is the server JAR with the package under `persidom-package/`. Started without `--definition`, it unpacks that folder once into `~/.persidom/packages/<name>-<version>-<hash>` (the temporary folder when the home folder is not writable) and runs from there, since JDBC drivers load from files. The hash covers `package.json`, so a rebuilt package never reuses an old folder.
 - *As built:* a bundle is written as MCPB's own tools write one: files only (no folder entries), each with its Unix mode, so `runtime/bin/java` stays executable. `mcp_config.command` is `${__dirname}/runtime/bin/java` on every platform (Windows runs `java.exe`), and `compatibility.platforms` names the target's platform.
 
 ### 3.6 Generating into a git repository
@@ -657,11 +657,11 @@ Definition-Fingerprint: sha256:4f1c...e9
 
 *Proposed (2026-12-16), not built; roadmap D7 and D8, open points in
 [S21](open-questions.md#s21-runtime-version-pin).* A definition and the runtime are versioned separately, and today
-a definition says only its format (`apiVersion: eclipselink-mcp/v1`), so it runs on whatever runtime JAR starts it.
+a definition says only its format (`apiVersion: persidom/v1`), so it runs on whatever runtime JAR starts it.
 That is enough inside a clone; a definition in its own repository needs to say which release it was tested with.
 
 ```yaml
-apiVersion: eclipselink-mcp/v1     # the definition format; changes only with a new runtime major version
+apiVersion: persidom/v1     # the definition format; changes only with a new runtime major version
 runtime: 1.2.0                      # the runtime release this definition was built and tested with
 server:
   version: 0.3.0                    # this definition's own version
@@ -684,7 +684,7 @@ server:
   changes `runtime`, runs `migrate` when the format changes, runs `--validate` and `--test`, and commits with step
   `runtime`, so the upgrade is reviewed like any other change. Tools such as Renovate can open the same change on each
   release (a custom regex manager on `runtime:` with the GitHub Releases data source); that is the user's choice.
-- **`migrate`** (*proposed with the first format change*): `java -jar eclipselink-mcp-server.jar migrate --definition
+- **`migrate`** (*proposed with the first format change*): `java -jar persidom-mcp-server.jar migrate --definition
   <dir>` rewrites the descriptor and model from the previous `apiVersion` to the runtime's, and prints each change.
   There is no `v2` yet.
 
@@ -740,7 +740,7 @@ steps:
 - **Transactions.** Each test runs in one database transaction that is rolled back at the end, like `call`'s dry run
   (7.5), so a write test leaves no rows, history or change records and can be run again. `--commit` does not apply.
   A later step in the test sees the earlier steps' writes, so a test can create the order it then reads (T6).
-- **Running.** `java -jar eclipselink-mcp-server.jar --definition <dir> --test [<test>...] [--test-report <dir>]` runs
+- **Running.** `java -jar persidom-mcp-server.jar --definition <dir> --test [<test>...] [--test-report <dir>]` runs
   the tests against the descriptor's database, prints pass, fail or skipped per test with the first failed assertion
   and the JSON it saw, writes JUnit XML to `--test-report` for CI, and exits non-zero when a test fails. Test calls are
   audited like any call (5.5), with `"test": true` in the record.
@@ -928,14 +928,14 @@ Output:
 
 | URI | Content |
 |---|---|
-| `eclipselink://model` | Overview: entities, relationships, reports (Markdown) |
-| `eclipselink://entity/{name}` | Entity description and JSON Schema (JSON) |
-| `eclipselink://report/{name}` | Report description, parameters and columns (JSON) |
-| `eclipselink://query/{name}` | Named query description, parameters and graph (JSON) |
+| `persidom://model` | Overview: entities, relationships, reports (Markdown) |
+| `persidom://entity/{name}` | Entity description and JSON Schema (JSON) |
+| `persidom://report/{name}` | Report description, parameters and columns (JSON) |
+| `persidom://query/{name}` | Named query description, parameters and graph (JSON) |
 
 Exposed as static resources plus resource templates for `{name}`. Resources describe structure only; data is reached through tools.
 
-*Proposed:* no row-level resources (`eclipselink://entity/{name}/{id}`) in the POC, to keep one path to data.
+*Proposed:* no row-level resources (`persidom://entity/{name}/{id}`) in the POC, to keep one path to data.
 
 ### 4.5 Prompts
 
@@ -1050,7 +1050,7 @@ What a host needs to run one deployment.
 | Need | Detail |
 |---|---|
 | JVM | Java 21 or later (JRE is enough), unless the package carries its own (3.5.3). *Proposed:* no other runtime dependencies. |
-| Runtime | `eclipselink-mcp-server.jar` (or a bundled JAR, desktop bundle or container image, 3.1). |
+| Runtime | `persidom-mcp-server.jar` (or a bundled JAR, desktop bundle or container image, 3.1). |
 | Definition | The definition directory or zip, read-only to the process. |
 | JDBC driver | H2 is bundled; any other driver JAR goes in the definition's `drivers/` folder or a directory given by `--drivers` (3.3). |
 | Database access | Network route from the host to the database; the shared account (requirements 5.0) with read grants on the mapped tables only. |
@@ -1194,8 +1194,8 @@ transport:
 An HTTP deployment serves every caller through one pool, so operators need to see latency, errors and pool pressure per tool. Metrics go through **OpenTelemetry** ([S15](decisions.md#s15-performance-monitoring)) and are off by default:
 
 - **Why OpenTelemetry.** Eclipse MicroProfile 7.0 replaced MicroProfile Metrics with MicroProfile Telemetry 2.0, which is OpenTelemetry's API. MicroProfile itself needs a CDI runtime this server does not have (plain Jetty, no container), so the server uses the OpenTelemetry Java API and SDK directly. Names follow OpenTelemetry's semantic conventions for MCP servers and for database client connection pools (both still in development upstream, so names may move with them).
-- **Tool calls.** Histogram `mcp.server.operation.duration` (seconds), with `mcp.method.name` (`tools/call`), `gen_ai.operation.name` (`execute_tool`), `gen_ai.tool.name`, `eclipselink.mcp.tool.kind` (`read`, `create`, `update`, `delete`) and, for a failed call, `error.type` (the error code, such as `BUSY` or `CONFLICT`). Call counts and error rates come from the histogram. The duration includes any wait for a connection.
-- **Connection pool** (from the pool admission, 5.6), with `db.client.connection.pool.name` (the server name): `db.client.connection.count` (`db.client.connection.state` = `used` for connections held by calls, `idle` for open ones no call holds, read from EclipseLink's pool), `db.client.connection.max`, `db.client.connection.idle.min` (`pool.min`), `db.client.connection.pending_requests` (calls waiting), histogram `db.client.connection.wait_time`, and counter `db.client.connection.timeouts` (calls refused with `BUSY`). For sizing the pool (*built 2026-12-16*, roadmap M7): `eclipselink.mcp.connection.peak_used`, the most connections held at once since the previous export (it starts again at each export, so a burst between scrapes shows), and counters `eclipselink.connection.opens` and `eclipselink.connection.closes` from EclipseLink's profiler. EclipseLink keeps at most `pool.min` connections open between calls and closes any other on release, so steady opens under load mean `min` is below the usual number in use.
+- **Tool calls.** Histogram `mcp.server.operation.duration` (seconds), with `mcp.method.name` (`tools/call`), `gen_ai.operation.name` (`execute_tool`), `gen_ai.tool.name`, `persidom.tool.kind` (`read`, `create`, `update`, `delete`) and, for a failed call, `error.type` (the error code, such as `BUSY` or `CONFLICT`). Call counts and error rates come from the histogram. The duration includes any wait for a connection.
+- **Connection pool** (from the pool admission, 5.6), with `db.client.connection.pool.name` (the server name): `db.client.connection.count` (`db.client.connection.state` = `used` for connections held by calls, `idle` for open ones no call holds, read from EclipseLink's pool), `db.client.connection.max`, `db.client.connection.idle.min` (`pool.min`), `db.client.connection.pending_requests` (calls waiting), histogram `db.client.connection.wait_time`, and counter `db.client.connection.timeouts` (calls refused with `BUSY`). For sizing the pool (*built 2026-12-16*, roadmap M7): `persidom.connection.peak_used`, the most connections held at once since the previous export (it starts again at each export, so a burst between scrapes shows), and counters `eclipselink.connection.opens` and `eclipselink.connection.closes` from EclipseLink's profiler. EclipseLink keeps at most `pool.min` connections open between calls and closes any other on release, so steady opens under load mean `min` is below the usual number in use.
 - **Database time.** An EclipseLink `SessionProfiler` (`QueryProfiler`) times every query the session runs: histogram `eclipselink.query.duration` with `eclipselink.entity` and `eclipselink.query.kind` (`read`, `report`, `write`). The numbers are EclipseLink's own, so a query answered from the cache counts as such; a query that loads related rows includes the time of the queries it runs. A query slower than `slowQueryMillis` also counts in `eclipselink.query.slow` and logs one line on stderr: `{"event":"slow_query","entity":...,"kind":...,"ms":...,"requestId":...}`, where `requestId` matches the call's audit record.
 - **Never data.** No metric or log line carries argument values, row values or SQL; attributes are tool, entity and kind names and error codes only.
 - **Prometheus** (`metrics: prometheus`): a scrape endpoint at `http://<prometheusHost>:<prometheusPort>/metrics`, on its own port, never the MCP port, so it is not exposed with `/mcp`. It binds to `127.0.0.1` unless `prometheusHost` says otherwise (`0.0.0.0` in a container, with the port kept off the public load balancer). Works for stdio too.
@@ -1253,7 +1253,7 @@ The design-time skill (requirements 4.8) does not write mappings freehand. It ca
 ### 7.1 Command
 
 ```
-java -jar eclipselink-mcp-server.jar init --url <jdbc-url> --user <name> --password-env <VAR> \
+java -jar persidom-mcp-server.jar init --url <jdbc-url> --user <name> --password-env <VAR> \
      --out <dir> [--name <server>] [--selection selection.yaml] [selection flags] [--drivers <dir|jar>] [--force]
 ```
 
@@ -1313,7 +1313,7 @@ Column, key and foreign key metadata is never read for tables outside the select
 
 ```
 <out>/
-├── eclipselink-mcp.yaml     # url and user as ${env:<NAME>_DB_URL:-...} defaults; password ${env:<VAR>}
+├── persidom.yaml     # url and user as ${env:<NAME>_DB_URL:-...} defaults; password ${env:<VAR>}
 ├── model/eclipselink-orm.xml
 ├── selection.yaml           # the selection used, so the definition can be regenerated (FR-32)
 └── README.md                # tables, relationships, environment variables, warnings
@@ -1345,7 +1345,7 @@ The round-trip test generates a definition from the sample database with `includ
 After `init`, the design-time skill simplifies the model with the user. A typical session renames entities, adds the collections agents need and settles their ownership (2.11), trims columns and adds descriptions. It then defines named queries (2.5) and named reports (2.4). Model changes go through `edit`, so mappings are never edited as text:
 
 ```
-java -jar eclipselink-mcp-server.jar edit --definition <dir> [--drivers <dir>] <operation>
+java -jar persidom-mcp-server.jar edit --definition <dir> [--drivers <dir>] <operation>
 ```
 
 | Operation | Effect |
@@ -1378,7 +1378,7 @@ Edits keep comments and layout outside the elements they change. The XML seriali
 To show the user what agents will see after each step (FR-28), `call` runs one tool of a definition and prints its JSON result, with no MCP client:
 
 ```
-java -jar eclipselink-mcp-server.jar call --definition <dir> query_order_details '{"region":"EAST","pageSize":2}'
+java -jar persidom-mcp-server.jar call --definition <dir> query_order_details '{"region":"EAST","pageSize":2}'
 ```
 
 For a write tool, `call` is a **dry run** by default: it runs the operation in a transaction, flushes it so the database checks constraints and versions, prints the result with `"dryRun": true`, and rolls back. `--commit` applies it, and needs `tools.writes` to allow the operation's action on its entity. A dry run works before that, so the skill can preview an operation before the user enables writes on its entity. The design-time skill only ever uses the dry run.
