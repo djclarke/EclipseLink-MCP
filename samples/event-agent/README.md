@@ -19,7 +19,7 @@ official Eclipse Foundation or EclipseLink project.
 | [demo.sh](demo.sh) | The demo in one command: builds what is missing, rebuilds the database, plays the story |
 | [simulate.sh](simulate.sh) | Changes the world from outside the MCP server: moves the clock, cancels or ships an order |
 | [agent.properties](agent.properties) | The watches, the model endpoint, the server. Configuration only, no code |
-| [agent/](agent) | The host application: the watcher ([Watcher.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/events/Watcher.java)) and a logged agent loop ([AgentLoop.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/events/AgentLoop.java)) |
+| [agent/](agent) | The host application: the watcher ([Watcher.java](agent/src/main/java/io/github/djclarke/persidom/sample/events/Watcher.java)) and a logged agent loop ([AgentLoop.java](agent/src/main/java/io/github/djclarke/persidom/sample/events/AgentLoop.java)) |
 | [db/](db) | The PostgreSQL database: [orders-postgresql.sql](db/orders-postgresql.sql) (schema, made-up data, accounts) and [setup-postgresql.sh](db/setup-postgresql.sh) |
 | [definition/](definition) | The Persidom MCP server definition: read-only, with the two watched queries (`overdue_orders`, `cancelled_orders`), `order_details`, `customers` and the `late_orders` report |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the driver, the agent's libraries) |
@@ -91,7 +91,7 @@ The open orders are 1023, 1026, 1029, 1064, 1078, 1100, 1103, 1105, 1106, 1108 a
 
 ### The rules for an event
 
-[Watcher.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/events/Watcher.java) applies four:
+[Watcher.java](agent/src/main/java/io/github/djclarke/persidom/sample/events/Watcher.java) applies four:
 
 1. **An event is a key that enters the result**: it matches now and did not at the last poll.
 2. **A key that leaves the result is forgotten**, so if the condition becomes true again later, that is a new event.
@@ -176,8 +176,8 @@ mvn -q dependency:copy -Dartifact=org.postgresql:postgresql:42.7.4 -DoutputDirec
 
 # The server on its own: check the definition, or call the watched query directly
 export ORDERS_DB_PASSWORD=orders
-java -jar ../../target/eclipselink-mcp-server-*.jar --definition definition --drivers target/drivers --validate
-java -jar ../../target/eclipselink-mcp-server-*.jar call --definition definition --drivers target/drivers \
+java -jar ../../target/persidom-mcp-server-*.jar --definition definition --drivers target/drivers --validate
+java -jar ../../target/persidom-mcp-server-*.jar call --definition definition --drivers target/drivers \
   query_overdue_orders '{"asOf":"2026-10-17"}'
 
 # The watcher
