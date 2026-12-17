@@ -14,18 +14,6 @@ https://github.com/user-attachments/assets/70a67c3f-9898-452a-af47-dd35cc7d12e5
 
 Persidom MCP is a factory for [MCP](https://modelcontextprotocol.io) servers built on [EclipseLink](https://eclipse.dev/eclipselink/), letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
 
-### Why "Persidom"?
-
-The name comes from **persistent domain**: the Jakarta Persistence specification defines an entity as "a lightweight
-persistent domain object". Agents work with your domain model's entities, as EclipseLink maps them, rather than with
-raw tables, and that mapping layer is where the model's business rules are enforced, not left to the prompt:
-
-- **Caching** that follows each [entity kind](docs/entity-kinds.md): shared reference data is cached, while data that others change is always read fresh.
-- **Multitenancy**, so each caller sees only its own tenant's rows ([multitenancy](docs/multitenancy.md)).
-- **Optimistic locking** on every write, with conflicts handed back to the agent to resolve ([writes and locking](docs/writes-and-locking.md)).
-- **Ownership**, so a dependent child such as an order line is deleted with its parent ([relationships](docs/building-a-definition.md#ownership-what-a-delete-takes-with-it)).
-- **Change history** and as-of reads for audit evidence ([history](docs/history-and-as-of.md)).
-
 It is agent-neutral: the server speaks standard MCP over stdio or streamable HTTP, so any MCP client can use it (Claude Desktop and Claude Code, VS Code, the Eclipse Theia IDE, MCP Inspector, or an agent you write with an MCP library such as LangChain4j). The design-time skill is in the open [Agent Skills](https://agentskills.io) format, and the commands it runs work by hand too. Claude is the worked example in these docs. See [Connecting agents and clients](docs/connecting-clients.md).
 
 Each deployment is a configuration: a database connection and account, a model (generated from the schema as dynamic entities, with no code), named reports and tool settings. The runtime turns that into an MCP server that exposes the model as JSON through MOXy, with typed, relationship-aware tools such as list, describe, find and query.
@@ -34,11 +22,20 @@ It is delivered as a **generated, codeless standalone server**: point the runtim
 
 A role-based security model (row filters, field visibility and tools per caller) is planned for after the POC.
 
-## Why EclipseLink
+## Why Persidom, on EclipseLink
+
+The name comes from **persistent domain**: the Jakarta Persistence specification defines an entity as "a lightweight
+persistent domain object". Agents work with your domain model's entities, as EclipseLink maps them, rather than with
+raw tables or free-form SQL. That mapping layer is what makes the server useful and safe:
 
 - **One model, two bindings.** JPA maps the database; MOXy maps the same entities to JSON and JSON Schema for MCP tool inputs and outputs.
-- **Safety by construction.** Agents use mapped entities and a constrained query surface instead of free-form SQL. Access is enforced by the persistence layer (`@AdditionalCriteria`, multitenancy, fetch groups), not by prompts.
 - **Better grounding.** Relationships, keys and constraints give a model far more context than a list of tables.
+- **Business rules enforced by the persistence layer, not by prompts.** Agents get a constrained query surface over mapped entities, and EclipseLink enforces the model's rules:
+  - **Caching** that follows each [entity kind](docs/entity-kinds.md): shared reference data is cached, while data that others change is always read fresh.
+  - **Multitenancy**, so each caller sees only its own tenant's rows ([multitenancy](docs/multitenancy.md)).
+  - **Optimistic locking** on every write, with conflicts handed back to the agent to resolve ([writes and locking](docs/writes-and-locking.md)).
+  - **Ownership**, so a dependent child such as an order line is deleted with its parent ([relationships](docs/building-a-definition.md#ownership-what-a-delete-takes-with-it)).
+  - **Change history** and as-of reads for audit evidence ([history](docs/history-and-as-of.md)).
 
 ## Status
 
