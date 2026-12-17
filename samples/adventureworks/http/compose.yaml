@@ -25,7 +25,7 @@ services:
     # The same database image as ../compose.yaml. Not published on the host, so it does not clash with a
     # database already on port 5432; the server reaches it on the Compose network.
     build: ../db
-    image: eclipselink-mcp/adventureworks-db:0.1.0
+    image: persidom-mcp/adventureworks-db:0.1.0
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "localhost", "-d", "adventureworks"]
       interval: 2s
@@ -52,12 +52,12 @@ services:
       retries: 60
 
   mcp:
-    # The EclipseLink MCP server: one deployment for every caller. Any valid token reads; the write tools need
+    # The Persidom MCP server: one deployment for every caller. Any valid token reads; the write tools need
     # adventureworks:write in the token's realm roles.
     build:
       context: ../../..
       dockerfile: samples/adventureworks/http/Dockerfile
-    image: eclipselink-mcp/adventureworks-mcp:0.1.0-SNAPSHOT
+    image: persidom-mcp/adventureworks-mcp:0.1.0-SNAPSHOT
     environment:
       AW_DB_URL: jdbc:postgresql://db:5432/adventureworks
       AW_DB_PASSWORD: adventureworks
@@ -96,7 +96,7 @@ services:
       - mcp
 
   grafana:
-    # The EclipseLink MCP dashboard, provisioned from monitoring/grafana. http://localhost:3000 opens it
+    # The Persidom MCP dashboard, provisioned from monitoring/grafana. http://localhost:3000 opens it
     # without signing in (read-only); sign in as admin / admin to edit.
     profiles: [monitoring]
     image: grafana/grafana:13.3.3
@@ -105,7 +105,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: admin
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/eclipselink-mcp.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/persidom-mcp.json
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
     volumes:

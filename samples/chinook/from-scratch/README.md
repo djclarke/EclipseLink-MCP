@@ -1,6 +1,6 @@
 # Chinook from scratch: generate a server with the skill
 
-This walkthrough generates an [EclipseLink MCP](../../../README.md) server for a database it has never seen: stock
+This walkthrough generates an [Persidom MCP](../../../README.md) server for a database it has never seen: stock
 [Chinook](https://github.com/lerocha/chinook-database), exactly as upstream ships it, in PostgreSQL. Claude Code
 and the [configure-server-from-schema](../../../skills/configure-server-from-schema/SKILL.md) skill do the work
 with you, from an empty folder to Claude answering questions about the store. It is written as a demo script: what
@@ -13,10 +13,10 @@ its wording will differ, and that has not been rehearsed yet. The finished serve
 
 The [music store](../README.md) in the folder above is the finished, hand-tuned result on a Chinook that a DBA has
 prepared for writes. This walkthrough starts earlier, from the unmodified database, which is where a real data
-owner starts. EclipseLink MCP is an incubator project, independent and not an official Eclipse Foundation or
+owner starts. Persidom MCP is an incubator project, independent and not an official Eclipse Foundation or
 EclipseLink project, so commands and formats can still change.
 
-![You talk to your coding agent (here Claude Code); the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](../../../docs/media/skill-flow.png)
+![You talk to your coding agent (here Claude Code); the skill drives the Persidom MCP runtime against your database; the result is a server definition that the same runtime serves to agents](../../../docs/media/skill-flow.png)
 
 The same conversation, at a high level (3:48):
 
@@ -84,7 +84,7 @@ skill asks of it anyway.
 
 ### Act 1. Connect
 
-**Say:** "Use the configure-server-from-schema skill to build an EclipseLink MCP server for the Chinook music store
+**Say:** "Use the configure-server-from-schema skill to build a Persidom MCP server for the Chinook music store
 in PostgreSQL. It's at `jdbc:postgresql://localhost:5432/chinook`, the account is `mcp_reader`, the password is in
 `CHINOOK_DB_PASSWORD`, and the driver is in `target/chinook/drivers`. Put the definition in
 `target/chinook/from-scratch/support-desk`."

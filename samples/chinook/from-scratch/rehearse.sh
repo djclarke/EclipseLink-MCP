@@ -28,7 +28,7 @@ URL=${CHINOOK_DB_URL:-jdbc:postgresql://localhost:5432/chinook}
 export CHINOOK_DB_PASSWORD=${CHINOOK_DB_PASSWORD:-reader}
 
 step() { printf '\n== %s\n' "$*"; }
-run() { printf '$ eclipselink-mcp %s\n' "$*"; java -jar "$JAR" "$@"; }
+run() { printf '$ persidom %s\n' "$*"; java -jar "$JAR" "$@"; }
 edit() { run edit --definition "$OUT" "$@"; }
 call() { run call --definition "$OUT" "$@"; }
 

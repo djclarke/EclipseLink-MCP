@@ -1,6 +1,6 @@
 # AdventureWorks sample (PostgreSQL)
 
-One [EclipseLink MCP](../../README.md) server over [AdventureWorks](https://github.com/microsoft/sql-server-samples), Microsoft's
+One [Persidom MCP](../../README.md) server over [AdventureWorks](https://github.com/microsoft/sql-server-samples), Microsoft's
 well-known sample database for a fictitious bicycle and parts wholesaler, running on PostgreSQL: 68 tables
 in five schemas, about 20,000 customers, 500 products and 31,000 sales orders with 121,000 lines. It shows
 the server on a schema the size and shape of a real business system rather than one built for a demo.
@@ -45,7 +45,7 @@ flowchart LR
 
     keycloak["Keycloak<br/>OAuth authorization server:<br/>users, roles, scopes"]
 
-    subgraph server["EclipseLink MCP server, one deployment"]
+    subgraph server["Persidom MCP server, one deployment"]
         http["Streamable HTTP on Jetty<br/>stateless"]
         jwt["JWT validation, Nimbus:<br/>issuer, audience, scope"]
         tools["Tools for this caller<br/>reads for everyone,<br/>writes only with the scope<br/>(stdio: --writes)"]
@@ -118,8 +118,8 @@ The image downloads the data and loads it while it builds, about a minute the fi
 Without the Compose plugin, the same with plain Docker:
 
 ```sh
-docker build -t eclipselink-mcp/adventureworks-db:0.1.0 samples/adventureworks/db
-docker run -d --name adventureworks -p 5432:5432 eclipselink-mcp/adventureworks-db:0.1.0
+docker build -t persidom-mcp/adventureworks-db:0.1.0 samples/adventureworks/db
+docker run -d --name adventureworks -p 5432:5432 persidom-mcp/adventureworks-db:0.1.0
 ```
 
 ### 3b. The database, on your own PostgreSQL
@@ -224,8 +224,8 @@ the definition:
   "mcpServers": {
     "adventureworks": {
       "command": "/opt/homebrew/opt/openjdk@21/bin/java",
-      "args": ["-jar", "/path/to/EclipseLink-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
-               "--definition", "/path/to/EclipseLink-MCP/samples/adventureworks/definition"],
+      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
+               "--definition", "/path/to/Persidom-MCP/samples/adventureworks/definition"],
       "env": { "AW_DB_PASSWORD": "adventureworks" }
     }
   }
@@ -253,7 +253,7 @@ After a demo that committed changes, or after the database tests (see [Tests](#t
 ```sh
 (cd samples/adventureworks && docker compose up -d --force-recreate)    # 3a: every new container starts clean
 docker rm -f adventureworks && docker run -d --name adventureworks -p 5432:5432 \
-    eclipselink-mcp/adventureworks-db:0.1.0                              # 3a without Compose
+    persidom-mcp/adventureworks-db:0.1.0                              # 3a without Compose
 dropdb adventureworks && PGHOST=localhost samples/adventureworks/db/install.sh   # 3b
 ```
 

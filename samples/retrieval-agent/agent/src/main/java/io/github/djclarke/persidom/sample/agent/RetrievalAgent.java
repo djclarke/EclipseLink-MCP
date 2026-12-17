@@ -47,7 +47,7 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * A command-line agent that answers questions over a database through EclipseLink MCP, with a local model.
+ * A command-line agent that answers questions over a database through Persidom MCP, with a local model.
  *
  * <p>The agent loop is written out instead of hidden in a framework, so each step can be printed:
  * <ol>
@@ -262,7 +262,7 @@ public final class RetrievalAgent {
     }
 
     void banner() {
-        out.println(paint(BOLD, "EclipseLink MCP retrieval agent"));
+        out.println(paint(BOLD, "Persidom MCP retrieval agent"));
         out.println("  model:  " + config.get("llm.provider", "ollama") + " " + config.get("llm.model", "qwen3:8b")
                 + " at " + config.get("llm.baseUrl", "http://localhost:11434"));
         out.println("  today:  " + today(config));
@@ -316,7 +316,7 @@ public final class RetrievalAgent {
         return key == null || key.isBlank() ? "not-needed" : key;
     }
 
-    /** Starts the EclipseLink MCP server as a child process and connects to it over stdio. */
+    /** Starts the Persidom MCP server as a child process and connects to it over stdio. */
     static McpClient connect(Config c) {
         List<String> command = new ArrayList<>(List.of(c.get("mcp.java", "java"), "-jar", c.require("mcp.serverJar"),
                 "--definition", c.require("mcp.definition")));
@@ -334,8 +334,8 @@ public final class RetrievalAgent {
                 .logEvents(c.bool("mcp.logEvents", false))
                 .build();
         return new DefaultMcpClient.Builder()
-                .key("eclipselink-mcp")
-                .clientName("eclipselink-mcp-retrieval-agent")
+                .key("persidom-mcp")
+                .clientName("persidom-mcp-retrieval-agent")
                 .clientVersion("0.1.0")
                 .transport(transport)
                 .initializationTimeout(Duration.ofSeconds(60))

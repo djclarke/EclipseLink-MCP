@@ -1,8 +1,8 @@
 {
-  "title": "EclipseLink MCP",
-  "uid": "eclipselink-mcp",
+  "title": "Persidom MCP",
+  "uid": "persidom-mcp",
   "tags": [
-    "eclipselink-mcp"
+    "persidom-mcp"
   ],
   "timezone": "browser",
   "schemaVersion": 39,
@@ -13,7 +13,7 @@
     "to": "now"
   },
   "editable": true,
-  "description": "Tool calls, connection pool and EclipseLink query time for an EclipseLink MCP server, from its OpenTelemetry metrics (docs/connections-and-monitoring.md). No metric carries SQL, arguments or row values.",
+  "description": "Tool calls, connection pool and EclipseLink query time for a Persidom MCP server, from its OpenTelemetry metrics (docs/connections-and-monitoring.md). No metric carries SQL, arguments or row values.",
   "panels": [
     {
       "id": 100,
