@@ -132,10 +132,10 @@ only. Data is always reached through tools.
 
 | URI | Content |
 |---|---|
-| `eclipselink://model` | An overview of entities, relationships, queries and reports (Markdown) |
-| `eclipselink://entity/{name}` | One entity's description and JSON Schema |
-| `eclipselink://report/{name}` | One report's description, parameters and columns |
-| `eclipselink://query/{name}` | One named query's description, parameters and graph |
+| `persidom://model` | An overview of entities, relationships, queries and reports (Markdown) |
+| `persidom://entity/{name}` | One entity's description and JSON Schema |
+| `persidom://report/{name}` | One report's description, parameters and columns |
+| `persidom://query/{name}` | One named query's description, parameters and graph |
 
 ## What agents are told
 

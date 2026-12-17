@@ -11,7 +11,7 @@ are in [server definition 3.5](../design/server-definition.md#35-building-packag
 | `--as image` | A container image on `eclipse-temurin:21-jre`, serving streamable HTTP with OAuth | Not needed | Hosting one server for many people ([Remote HTTP with OAuth](remote-http-oauth.md)) |
 
 ```sh
-java -jar target/eclipselink-mcp-server-*.jar package --definition my-server \
+java -jar target/persidom-mcp-server-*.jar package --definition my-server \
   --as mcpb --target macos-aarch64,windows-x64
 ```
 
@@ -63,7 +63,7 @@ checked when the server starts. To check against the real database as well, add
 ## Options
 
 ```
-java -jar eclipselink-mcp-server.jar package --definition <dir> --as jar|mcpb|image
+java -jar persidom-mcp-server.jar package --definition <dir> --as jar|mcpb|image
   --target <os>-<arch>[,...]   mcpb and image: macos-aarch64, macos-x64, windows-x64, linux-x64, linux-aarch64
   --runtime <target>=<dir>     mcpb: bundle this Java runtime for that target, as is
   --drivers <dir|jar>          JDBC drivers to include (default: as for running, the definition's drivers/)
@@ -81,12 +81,12 @@ are usually on other machines. One machine builds every target.
 ## Bundled JAR
 
 ```sh
-java -jar eclipselink-mcp-server.jar package --definition my-server --as jar
+java -jar persidom-mcp-server.jar package --definition my-server --as jar
 java -jar target/packages/my-server-1.0.0.jar            # runs it: no --definition needed
 ```
 
 The JAR runs like the runtime JAR, with every runtime option (`--writes none`, `--transport http`, `--validate`).
-On its first start it unpacks its definition and drivers into `~/.eclipselink-mcp/packages/` (or the temporary
+On its first start it unpacks its definition and drivers into `~/.persidom/packages/` (or the temporary
 folder when the home folder is not writable), and later starts reuse that folder. A rebuilt package unpacks into a
 new folder. The connection settings come from the environment, as for the runtime JAR, for example in a client
 config:
@@ -108,7 +108,7 @@ The bundled JAR carries no Java runtime.
 ## Desktop bundle (`.mcpb`)
 
 ```sh
-java -jar eclipselink-mcp-server.jar package --definition my-server --as mcpb --target macos-aarch64,windows-x64
+java -jar persidom-mcp-server.jar package --definition my-server --as mcpb --target macos-aarch64,windows-x64
 ```
 
 One `.mcpb` per target, each with:
@@ -116,7 +116,7 @@ One `.mcpb` per target, each with:
 - **The server, the definition and its drivers**, unchanged.
 - **A Java runtime for the target.** By default the **Eclipse Temurin JRE 21**, found through the Adoptium API,
   checked against its published SHA-256 checksum and bundled unchanged (not trimmed). Downloads are cached in
-  `~/.eclipselink-mcp/runtimes` (or `ECLIPSELINK_MCP_RUNTIMES`), so the next package downloads nothing. When the
+  `~/.persidom/runtimes` (or `PERSIDOM_RUNTIMES`), so the next package downloads nothing. When the
   Adoptium API cannot be reached, the newest cached runtime for that target is used, with a warning.
 - **Install-time settings.** Each `${env:NAME}` in the descriptor becomes a field in the install form: *Database
   URL*, *Database user* and *Database password* for the connection, *Tenant* for `tenancy.tenant`, and the variable
@@ -161,12 +161,12 @@ in their **Extensions** list instead of being sent a file. See Anthropic's
 ## Container image
 
 ```sh
-java -jar eclipselink-mcp-server.jar package --definition my-server --as image --target linux-x64
+java -jar persidom-mcp-server.jar package --definition my-server --as image --target linux-x64
 docker run -p 8080:8080 -e DB_URL=... -e DB_PASSWORD=... my-server:1.0.0
 ```
 
 The image runs the server over streamable HTTP with OAuth on Eclipse Jetty
-([Remote HTTP with OAuth](remote-http-oauth.md)), as the `mcp` system user, from `/opt/eclipselink-mcp` on the
+([Remote HTTP with OAuth](remote-http-oauth.md)), as the `mcp` system user, from `/opt/persidom` on the
 `eclipse-temurin:21-jre` base image. The definition must have `transport.http.auth`: without OAuth the server only
 listens on loopback, which nothing outside the container can reach.
 
@@ -183,7 +183,7 @@ Every form holds the same pieces:
 
 | Path | What |
 |---|---|
-| `server/eclipselink-mcp-server.jar` | The Persidom MCP server |
+| `server/persidom-mcp-server.jar` | The Persidom MCP server |
 | `definition/` | The definition, unchanged (hidden files left out), with its `drivers/` |
 | `drivers/` | JDBC drivers given with `--drivers` or kept outside the definition |
 | `runtime/` | The Java runtime for the target (desktop bundle only) |
@@ -191,7 +191,7 @@ Every form holds the same pieces:
 | `package.json` | What was packaged: the definition's name, version and fingerprint, the server JAR's SHA-256, the drivers, whether the monitoring libraries are included, the Java runtime's vendor, version, archive and SHA-256, the writes, and the build time |
 | `NOTICE.md` | Notices for what the package holds |
 
-In the bundled JAR they sit under `eclipselink-mcp-package/`; in an image under `/opt/eclipselink-mcp`.
+In the bundled JAR they sit under `persidom-package/`; in an image under `/opt/persidom`.
 
 The server JAR holds the OpenTelemetry and Prometheus libraries only when the definition can send metrics: when
 `monitoring.metrics` is `prometheus`, `otlp` or an `${env:...}` reference. With `metrics: none`, the default that

@@ -118,7 +118,7 @@ entity shared again, run `edit multitenant Order none`.
 ## Where the tenant comes from
 
 A definition with any tenant entity must say where each call's tenant comes from, in the descriptor
-(`eclipselink-mcp.yaml`):
+(`persidom.yaml`):
 
 ```yaml
 tenancy:
@@ -171,7 +171,7 @@ multitenant with a tenant column, with the product catalogue shared:
     -- set each row's tenant, then make the columns NOT NULL
     ```
 
-2. Add `tenancy` to `eclipselink-mcp.yaml`:
+2. Add `tenancy` to `persidom.yaml`:
 
     ```yaml
     tenancy:
@@ -182,7 +182,7 @@ multitenant with a tenant column, with the product catalogue shared:
 
     ```
     export TENANT_ID=acme
-    java -jar eclipselink-mcp-server.jar edit --definition samples/order-desk \
+    java -jar persidom-mcp-server.jar edit --definition samples/order-desk \
         multitenant Customer,Order,OrderLine single-table TENANT_ID
     ```
 

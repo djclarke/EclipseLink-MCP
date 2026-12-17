@@ -462,7 +462,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(eclipselink_mcp_connection_peak_used)",
+          "expr": "sum(persidom_connection_peak_used)",
           "legendFormat": "peak between scrapes"
         },
         {
@@ -611,7 +611,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(max_over_time(eclipselink_mcp_connection_peak_used[$__range]))",
+          "expr": "max(max_over_time(persidom_connection_peak_used[$__range]))",
           "legendFormat": ""
         }
       ],
@@ -776,7 +776,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max_over_time((sum(eclipselink_mcp_connection_peak_used) / sum(db_client_connection_max))[$__range:5s])",
+          "expr": "max_over_time((sum(persidom_connection_peak_used) / sum(db_client_connection_max))[$__range:5s])",
           "legendFormat": ""
         }
       ],

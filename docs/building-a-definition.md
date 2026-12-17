@@ -64,7 +64,7 @@ The commands below are what the skill runs, so you can also use them by hand.
 
 ```sh
 export DB_PW=...        # the password, in your own shell
-java -jar eclipselink-mcp-server.jar init \
+java -jar persidom-mcp-server.jar init \
   --url "jdbc:postgresql://localhost:5432/sales" --user mcp_reader --password-env DB_PW \
   --drivers ~/jdbc/postgresql \
   --table orders --follow-fks 1 --fk-direction both \
@@ -101,7 +101,7 @@ generated definition keeps a copy, so you can regenerate it later.
 
 ```
 defs/sales/
-├── eclipselink-mcp.yaml     # connection as ${env:...} references, default tools and limits
+├── persidom.yaml     # connection as ${env:...} references, default tools and limits
 ├── model/eclipselink-orm.xml
 ├── selection.yaml           # the selection used
 └── README.md                # tables, relationships, environment variables and warnings
@@ -141,7 +141,7 @@ To see whether another collection is worth adding, `relationships` counts the ch
 database:
 
 ```sh
-java -jar eclipselink-mcp-server.jar relationships --definition defs/sales
+java -jar persidom-mcp-server.jar relationships --definition defs/sales
 ```
 
 ```text
@@ -174,8 +174,8 @@ never touches its customer or the products on its lines. A collection added with
 say so, because a customer's orders shouldn't disappear with the customer:
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales owned Order lines        # deleted with the order
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales owned Order lines none   # they outlive it
+java -jar persidom-mcp-server.jar edit --definition defs/sales owned Order lines        # deleted with the order
+java -jar persidom-mcp-server.jar edit --definition defs/sales owned Order lines none   # they outlive it
 ```
 
 `describe_entity` marks an owned collection `"owned": true`, and a delete tool's description says what it deletes
@@ -197,8 +197,8 @@ ProductTag links Product and Tag (PRODUCT_TAG, foreign keys only): a many-to-man
 ```
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition defs/shop many-to-many ProductTag product        # Product.tags
-java -jar eclipselink-mcp-server.jar edit --definition defs/shop many-to-many ProductTag tag products   # or Tag.products
+java -jar persidom-mcp-server.jar edit --definition defs/shop many-to-many ProductTag product        # Product.tags
+java -jar persidom-mcp-server.jar edit --definition defs/shop many-to-many ProductTag tag products   # or Tag.products
 ```
 
 The link entity, and any collection of it, is removed. Reads and filters go through the table (`tags.label`).
@@ -212,8 +212,8 @@ Some children have a place in their parent: the tracks of a playlist, the steps 
 has an integer column for it, 0 for the first row, `ordered` names it:
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition defs/music ordered Playlist tracks position
-java -jar eclipselink-mcp-server.jar edit --definition defs/music ordered Playlist tracks none   # no order
+java -jar persidom-mcp-server.jar edit --definition defs/music ordered Playlist tracks position
+java -jar persidom-mcp-server.jar edit --definition defs/music ordered Playlist tracks none   # no order
 ```
 
 Reads then return the collection in that order, with each row's position. A write that adds a row can take a
@@ -230,7 +230,7 @@ when that rules a collection out, and `edit` refuses it.
 ## Refine it: `edit`
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales rename-entity Orders Order
+java -jar persidom-mcp-server.jar edit --definition defs/sales rename-entity Orders Order
 ```
 
 Every edit is **validated and atomic**. The change is written, then the whole definition is started against the
@@ -289,11 +289,11 @@ that already exists fails with `ALREADY_EXISTS`. Most definitions need no change
 entity agents will create, and change it with `edit key` when the database works another way:
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Batch                      # show it
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Batch sequence BATCH_SEQ   # allocation = its increment
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Note table ID_GEN allocation 10
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Token uuid
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales key Price caller
+java -jar persidom-mcp-server.jar edit --definition defs/sales key Batch                      # show it
+java -jar persidom-mcp-server.jar edit --definition defs/sales key Batch sequence BATCH_SEQ   # allocation = its increment
+java -jar persidom-mcp-server.jar edit --definition defs/sales key Note table ID_GEN allocation 10
+java -jar persidom-mcp-server.jar edit --definition defs/sales key Token uuid
+java -jar persidom-mcp-server.jar edit --definition defs/sales key Price caller
 ```
 
 | Strategy | EclipseLink mapping | Checked against the database |
@@ -319,8 +319,8 @@ before any call can insert a duplicate key. A caller-supplied key on a column th
 `call` runs one tool of a definition and prints the JSON result, with no MCP client:
 
 ```sh
-java -jar eclipselink-mcp-server.jar call --definition defs/sales find_entity '{"entity":"Order","id":1001}'
-java -jar eclipselink-mcp-server.jar call --definition defs/sales query_order_details '{"region":"EAST","pageSize":2}'
+java -jar persidom-mcp-server.jar call --definition defs/sales find_entity '{"entity":"Order","id":1001}'
+java -jar persidom-mcp-server.jar call --definition defs/sales query_order_details '{"region":"EAST","pageSize":2}'
 ```
 
 For a write tool, `call` is a **dry run**. It runs the operation in a transaction, flushes it so the database checks
@@ -330,7 +330,7 @@ operation.
 
 ## The descriptor
 
-`eclipselink-mcp.yaml` is the one file you edit by hand besides queries, reports and writes. `init` writes a
+`persidom.yaml` is the one file you edit by hand besides queries, reports and writes. `init` writes a
 working one. The settings you are most likely to change:
 
 ```yaml
@@ -356,4 +356,4 @@ limits:
 - `init` writes `monitoring: { metrics: none }`, so a new definition has no monitoring until you turn metrics on.
   See [running with no monitoring](connections-and-monitoring.md#running-with-no-monitoring).
 - `tools`, `transport`, `logging`, `audit` and `monitoring` are covered on the pages for those features. The full
-  descriptor is in [spec 2.1](../design/server-definition.md#21-deployment-descriptor-eclipselink-mcpyaml).
+  descriptor is in [spec 2.1](../design/server-definition.md#21-deployment-descriptor-persidomyaml).

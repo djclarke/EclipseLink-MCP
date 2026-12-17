@@ -26,7 +26,7 @@ If a connection fails with `No suitable driver`, the runtime has no driver for t
 `--drivers`, or, when you did, to check the URL prefix against the driver.
 
 ```sh
-java -jar eclipselink-mcp-server.jar --definition defs/sales --drivers ~/jdbc/postgresql
+java -jar persidom-mcp-server.jar --definition defs/sales --drivers ~/jdbc/postgresql
 ```
 
 ## Credentials
@@ -121,7 +121,7 @@ monitoring:
 | `mcp.server.operation.duration` | Tool call time, by tool (`gen_ai.tool.name`), kind (`read`, `create`, `update`, `delete`) and error code (`error.type`). Call counts and error rates come from it |
 | `db.client.connection.count` | Connections by `db.client.connection.state`: `used` (held by tool calls) and `idle` (open, unused) |
 | `db.client.connection.max`, `db.client.connection.idle.min` | The pool's `max` and `min` |
-| `eclipselink.mcp.connection.peak_used` | The most connections in use at once since the previous export, so a burst between two scrapes still shows |
+| `persidom.connection.peak_used` | The most connections in use at once since the previous export, so a burst between two scrapes still shows |
 | `eclipselink.connection.opens`, `eclipselink.connection.closes` | Connections opened and closed since startup, counted by EclipseLink |
 | `db.client.connection.pending_requests` | Calls waiting for a connection |
 | `db.client.connection.wait_time` | How long calls waited |

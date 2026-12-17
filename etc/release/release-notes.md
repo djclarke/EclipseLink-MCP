@@ -1,14 +1,14 @@
-> **Pre-release of an incubator project.** EclipseLink MCP is independent, not an official Eclipse Foundation or
+> **Pre-release of an incubator project.** Persidom MCP is independent, not an official Eclipse Foundation or
 > EclipseLink project. Commands and formats can still change between releases, and there is no support.
 
-EclipseLink MCP @VERSION, built from @COMMIT.
+Persidom MCP @VERSION, built from @COMMIT.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `eclipselink-mcp-server-@VERSION.jar` | The runtime: one JAR with all its dependencies. Needs Java 21 or later. |
-| `eclipselink-mcp-skills-@VERSION.zip` | The design-time skills in [Agent Skills](https://agentskills.io) format, one folder per skill. Unzip into your agent's skills folder, for example `.agents/skills/` or `.claude/skills/`. |
+| `persidom-mcp-server-@VERSION.jar` | The runtime: one JAR with all its dependencies. Needs Java 21 or later. |
+| `persidom-mcp-skills-@VERSION.zip` | The design-time skills in [Agent Skills](https://agentskills.io) format, one folder per skill. Unzip into your agent's skills folder, for example `.agents/skills/` or `.claude/skills/`. |
 | `LICENSE.md`, `NOTICE.md` | The licenses (EPL-2.0 OR BSD-3-Clause) and the notices for what the runtime bundles. |
 | `SHA256SUMS` | SHA-256 of every file above. |
 

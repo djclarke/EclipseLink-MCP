@@ -55,9 +55,9 @@ Values that may be shown:
 Report and query parameters and paging cursors are always masked. Mark attributes with `edit audit`:
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales audit Order.status values
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales audit Customer.email confidential
-java -jar eclipselink-mcp-server.jar edit --definition defs/sales audit Order.status none
+java -jar persidom-mcp-server.jar edit --definition defs/sales audit Order.status values
+java -jar persidom-mcp-server.jar edit --definition defs/sales audit Customer.email confidential
+java -jar persidom-mcp-server.jar edit --definition defs/sales audit Order.status none
 ```
 
 | Mark | Audit lines | Change records |

@@ -29,7 +29,7 @@ Metrics:
   db_client_connection_wait_time_seconds_sum
   eclipselink_connection_closes_total
   eclipselink_connection_opens_total
-  eclipselink_mcp_connection_peak_used
+  persidom_connection_peak_used
   eclipselink_query_duration_seconds_bucket
   eclipselink_query_duration_seconds_count
   eclipselink_query_duration_seconds_sum
@@ -38,7 +38,7 @@ Metrics:
   mcp_server_operation_duration_seconds_sum
 Labels:
   __name__, db_client_connection_pool_name, db_client_connection_state, eclipselink_entity, 
-  eclipselink_mcp_tool_kind, eclipselink_query_kind, error_type, gen_ai_operation_name, 
+  persidom_tool_kind, eclipselink_query_kind, error_type, gen_ai_operation_name, 
   gen_ai_tool_name, instance, job, le, mcp_method_name, sample, service_name, telemetry_sdk_language, 
   telemetry_sdk_name, telemetry_sdk_version
 Entities seen: Address, Customer, Product, ProductListPriceHistory, SalesOrderDetail, SalesOrderHeader, SalesPerson, SalesTerritory, ShipMethod, Store

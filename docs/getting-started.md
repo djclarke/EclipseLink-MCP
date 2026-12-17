@@ -28,8 +28,8 @@ cd Persidom-MCP
 mvn package
 ```
 
-This builds the runtime, `target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar`, and runs the tests. The other pages
-call it `eclipselink-mcp-server.jar`. Use the full path to the JAR you built.
+This builds the runtime, `target/persidom-mcp-server-0.1.0-SNAPSHOT.jar`, and runs the tests. The other pages
+call it `persidom-mcp-server.jar`. Use the full path to the JAR you built.
 
 The tests also create the sample database, an H2 file at `target/test-db/sales` with customers, products, orders
 and order lines. It has a read-only account, `MCP_READER`, and an account for the write sample, `MCP_ORDER_DESK`. To
@@ -49,14 +49,14 @@ runtime JAR, the design-time skills as a zip, the licenses and notices, and a `S
 need Java 21 or later, but no clone and no Maven:
 
 ```sh
-curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.1/eclipselink-mcp-server-0.1.0-alpha.1.jar
+curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.1/persidom-mcp-server-0.1.0-alpha.1.jar
 curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.1/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS        # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
-java -jar eclipselink-mcp-server-0.1.0-alpha.1.jar --help
+java -jar persidom-mcp-server-0.1.0-alpha.1.jar --help
 ```
 
-The JAR is the same runtime the other pages call `eclipselink-mcp-server.jar`. The skills zip
-(`eclipselink-mcp-skills-<version>.zip`) holds one folder per skill, in Agent Skills format, to unzip into your
+The JAR is the same runtime the other pages call `persidom-mcp-server.jar`. The skills zip
+(`persidom-mcp-skills-<version>.zip`) holds one folder per skill, in Agent Skills format, to unzip into your
 agent's skills folder (for example `.agents/skills/` or `.claude/skills/`); in this pre-release the skill still
 assumes a clone in places (roadmap P9). The runtime is not in any Maven repository: to run it from a Maven build,
 install the downloaded JAR into your local repository with `mvn install:install-file`
@@ -76,14 +76,14 @@ can review in git, with no code and no passwords.
 
 ```
 sales-db/
-├── eclipselink-mcp.yaml        # descriptor: connection, tools, limits, transport
+├── persidom.yaml        # descriptor: connection, tools, limits, transport
 ├── model/eclipselink-orm.xml   # the tables, as EclipseLink dynamic entities
 ├── queries/*.yaml              # named queries (optional)
 ├── reports/*.yaml              # named reports (optional)
 └── writes/*.yaml               # named write operations (optional, off unless enabled)
 ```
 
-The definition and the runtime are versioned separately. The descriptor's `apiVersion: eclipselink-mcp/v1` names the
+The definition and the runtime are versioned separately. The descriptor's `apiVersion: persidom/v1` names the
 definition's format, and the runtime refuses a format it does not know. A definition does not yet name the runtime
 release it was tested with, so it runs on whichever runtime JAR starts it: run it with the build you tested, or
 [package](packaging.md) it, which bundles that runtime and records its checksum. Pinning the runtime release in the
@@ -102,7 +102,7 @@ summary, and exits. It exits non-zero on any error, so you can run it in CI.
 export SALES_DB_URL="jdbc:h2:file:$PWD/target/test-db/sales;AUTO_SERVER=TRUE"
 export SALES_DB_USER=MCP_READER SALES_DB_PASSWORD=reader
 
-java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db --validate
+java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db --validate
 ```
 
 The summary lists each entity with its [kind](entity-kinds.md), the tools that will be served, the pool settings,
@@ -113,7 +113,7 @@ resolve, or a write tool on an entity with no optimistic lock.
 ## Run it
 
 ```sh
-java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db
+java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db
 ```
 
 By default the server speaks MCP over stdio, so an MCP client starts it as a child process. Logs and audit lines
@@ -141,7 +141,7 @@ configuration:
   "mcpServers": {
     "sales-db": {
       "command": "java",
-      "args": ["-jar", "/path/to/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/sales-db"],
       "env": {
         "SALES_DB_URL": "jdbc:h2:file:/path/to/Persidom-MCP/target/test-db/sales;AUTO_SERVER=TRUE",

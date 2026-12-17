@@ -34,10 +34,10 @@ A real judgment call is a product catalogue. If prices change only when a new ca
 The [design-time skill](../skills/configure-server-from-schema/SKILL.md) asks the question above for each entity and runs the command for you. By hand, use `edit set-kind`:
 
 ```sh
-java -jar eclipselink-mcp-server.jar edit --definition <dir> set-kind Country reference
-java -jar eclipselink-mcp-server.jar edit --definition <dir> set-kind SpecialOffer reference --ttl 1h
-java -jar eclipselink-mcp-server.jar edit --definition <dir> set-kind Product external
-java -jar eclipselink-mcp-server.jar edit --definition <dir> set-kind Order writable
+java -jar persidom-mcp-server.jar edit --definition <dir> set-kind Country reference
+java -jar persidom-mcp-server.jar edit --definition <dir> set-kind SpecialOffer reference --ttl 1h
+java -jar persidom-mcp-server.jar edit --definition <dir> set-kind Product external
+java -jar persidom-mcp-server.jar edit --definition <dir> set-kind Order writable
 ```
 
 - `--ttl` takes a number and a unit: `30s`, `30m`, `1h`, `1d`. It applies to `reference` only.
@@ -59,7 +59,7 @@ To see what is set, run the server with `--validate`. It lists every entity with
 Servers are read-only by default, and a write needs two separate choices:
 
 1. **The entity is `writable`** in the model (`edit set-kind Order writable`). This says the table is one this server may change.
-2. **The entity's actions are listed in `tools.writes`** in `eclipselink-mcp.yaml` (`Order: [create, update]`). This switches the write tools on for this deployment.
+2. **The entity's actions are listed in `tools.writes`** in `persidom.yaml` (`Order: [create, update]`). This switches the write tools on for this deployment.
 
 A `writable` entity that is not in `tools.writes` is simply read-only and uncached. That lets the same model serve a deployment with writes switched off.
 

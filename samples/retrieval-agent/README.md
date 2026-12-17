@@ -23,7 +23,7 @@ official Eclipse Foundation or EclipseLink project.
 | [demo.sh](demo.sh) | The whole demo in one command: builds what is missing, prepares the model, asks the questions |
 | [prompts.txt](prompts.txt) | The example questions |
 | [agent.properties](agent.properties) | Agent settings: the model endpoint, the server, the loop. Configuration only, no code |
-| [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
+| [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/persidom/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
 | [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and its accounts, for H2 |
 | [definition/](definition) | The Persidom MCP server definition: descriptor, mappings, two named reports, a named query (`query_customers`) and two write operations (`create_customer`, `update_customer`) |
 | [theia/](theia) | The same chat in the Eclipse Theia IDE: `setup.sh` and the templates it fills |
@@ -82,7 +82,7 @@ sequenceDiagram
 ```
 
 The host is one Java class of under 400 lines, and the loop is written out rather than hidden in a framework, so each
-step can be printed ([`ask`](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)):
+step can be printed ([`ask`](agent/src/main/java/io/github/djclarke/persidom/sample/agent/RetrievalAgent.java)):
 
 1. At start, the agent starts the Persidom MCP server as a child process (stdio), reads its instructions and
    lists its tools.
@@ -105,7 +105,7 @@ both more accurate and safer than text-to-SQL:
 - **Business meaning is written down once.** What "late" means, which price counts for revenue, and that a
   quarter is a calendar quarter are in the definition: in attribute descriptions
   ([eclipselink-orm.xml](definition/model/eclipselink-orm.xml)), in the server's instructions
-  ([eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml)), and in named reports that apply the rule
+  ([persidom.yaml](definition/persidom.yaml)), and in named reports that apply the rule
   ([late-orders.yaml](definition/reports/late-orders.yaml)). Every agent that uses the server gets the same answer.
 - **Bounded and audited.** Filters are structured and there is no way to send SQL. The server pages and caps
   every result and logs an audit record for every call.
@@ -216,7 +216,7 @@ Persidom MCP server, so nothing leaves the machine here either.
    | File | What it holds |
    |---|---|
    | `.theia/settings.json` | AI features on, `@Orders` as the default chat agent, Ollama with `qwen3:8b` and a 16K context, the MCP server `orders` (this sample's definition, started over stdio with absolute paths), its seven read tools allowed without asking, and its two write tools set to ask first |
-   | `.agents/agents/orders/agent.md` | The `@Orders` chat agent: the same rules as the Java agent's system prompt, the server's instructions from [eclipselink-mcp.yaml](definition/eclipselink-mcp.yaml), today's date (2026-10-15) and all of the server's tools (`{{prompt:mcp_orders_tools}}`) |
+   | `.agents/agents/orders/agent.md` | The `@Orders` chat agent: the same rules as the Java agent's system prompt, the server's instructions from [persidom.yaml](definition/persidom.yaml), today's date (2026-10-15) and all of the server's tools (`{{prompt:mcp_orders_tools}}`) |
 
    They come from [theia/settings.template.json](theia/settings.template.json) and
    [theia/agent.template.md](theia/agent.template.md); edit those and run `setup.sh` again.
@@ -319,7 +319,7 @@ Nothing in the code changes. For vLLM, start it with tool calling on, for exampl
 
 ```sh
 cd samples/retrieval-agent
-JAR=$(ls ../../target/eclipselink-mcp-server-*.jar | grep -v original-)
+JAR=$(ls ../../target/persidom-mcp-server-*.jar | grep -v original-)
 
 # The database
 java -cp $JAR org.h2.tools.RunScript -url "jdbc:h2:file:$PWD/target/db/orders" -user sa -script db/orders-h2.sql
@@ -347,7 +347,7 @@ Anthropic's hosted models, so it is not the offline setup. In Claude Desktop's `
   "mcpServers": {
     "orders": {
       "command": "java",
-      "args": ["-jar", "/path/to/Persidom-MCP/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/retrieval-agent/definition",
                "--writes", "none"],
       "env": {

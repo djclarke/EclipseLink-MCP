@@ -22,7 +22,7 @@ set -euo pipefail
 
 DRIVERS=${1:?usage: shape.sh <dir with the PostgreSQL JDBC driver>}
 HERE=samples/adventureworks
-JAR=$(ls target/eclipselink-mcp-server-*.jar | grep -v original | head -1)
+JAR=$(ls target/persidom-mcp-server-*.jar | grep -v original | head -1)
 export AW_DB_URL=${AW_DB_URL:-jdbc:postgresql://localhost:5432/adventureworks}
 export AW_READER_PASSWORD=${AW_READER_PASSWORD:-reader}
 WORK=$(mktemp -d)
@@ -32,7 +32,7 @@ OUT=$WORK/adventureworks
 java -jar "$JAR" init --url "$AW_DB_URL" --user mcp_reader --password-env AW_READER_PASSWORD \
     --drivers "$DRIVERS" --selection "$HERE/selection.yaml" --name adventureworks --out "$OUT"
 # init names the URL variable after the server; the edits below validate through AW_DB_URL.
-sed -i.bak 's/ADVENTUREWORKS_DB_URL/AW_DB_URL/; s/ADVENTUREWORKS_DB_USER/AW_DB_USER/' "$OUT/eclipselink-mcp.yaml"
+sed -i.bak 's/ADVENTUREWORKS_DB_URL/AW_DB_URL/; s/ADVENTUREWORKS_DB_USER/AW_DB_USER/' "$OUT/persidom.yaml"
 
 edit() { java -jar "$JAR" edit --definition "$OUT" --drivers "$DRIVERS" "$@"; }
 

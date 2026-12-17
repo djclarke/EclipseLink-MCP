@@ -56,7 +56,7 @@ transport:
 Run it with the usual command. `--validate` shows the URL, the bind address and the OAuth settings:
 
 ```sh
-java -jar eclipselink-mcp-server.jar --definition defs/sales --transport http
+java -jar persidom-mcp-server.jar --definition defs/sales --transport http
 ```
 
 ## Who can read and who can write
