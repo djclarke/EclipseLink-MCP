@@ -109,6 +109,18 @@ or run `mike deploy --push <version>` from a checkout of it with `DOCS_REF=<tag>
 **One-time setup.** After the first workflow run on `main` creates the `gh-pages` branch, a repository admin sets
 **Settings → Pages → Build and deployment** to *Deploy from a branch*, branch `gh-pages`, folder `/ (root)`.
 
+## Roadmap items and issues
+
+[`design/roadmap.md`](design/roadmap.md) is the single plan. GitHub issues track only the work that is scheduled.
+
+- When a roadmap item moves to *Next*, open an issue for it (a short summary, the roadmap ID and a link to its spec
+  section), link the issue in the item's row and in the roadmap's *Up next* list, and put it in the release
+  milestone it is planned for. *Later* and *On request* items get no issue until they are scheduled.
+- A pull request that implements roadmap work references the issue: `Closes #n` when it finishes the item, or
+  `Part of #n` when work is left. The same pull request updates the item's row (status, and what is left).
+- When an item is done, close its issue and mark the row done. When an issue is closed for another reason, say why
+  in the issue and update the row.
+
 ## Releases
 
 Committers build, rehearse and publish releases as described in [RELEASING.md](RELEASING.md): a manual workflow

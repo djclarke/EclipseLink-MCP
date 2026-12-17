@@ -1,6 +1,6 @@
 # Roadmap: tracked future work
 
-Items agreed for later milestones, so they are not lost. Each one links to the spec section that describes it. When an item is scheduled (milestone *Next*), open a GitHub issue for it and link the issue here. *Later* and *On request* items stay here until they are scheduled.
+Items agreed for later milestones, so they are not lost. Each one links to the spec section that describes it. When an item is scheduled (milestone *Next*), open a GitHub issue for it, link the issue in its row, and put the issue in a release milestone ([0.1.0](https://github.com/djclarke/Persidom-MCP/milestone/1), [0.2.0](https://github.com/djclarke/Persidom-MCP/milestone/2)). *Later* and *On request* items stay here, with no issue, until they are scheduled. Pull requests that implement an item reference its issue (see [CONTRIBUTING.md](../CONTRIBUTING.md#roadmap-items-and-issues)).
 
 **Status** (second column):
 
@@ -11,14 +11,22 @@ Items agreed for later milestones, so they are not lost. Each one links to the s
 | 🔜 | Next: scheduled, with a GitHub issue. |
 | ⏳ | Not started: planned for a later milestone, waiting on another item, or on request. |
 
-**Up next:** [C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)),
-[P8](#packaging-spec-server-definition-35) ([#74](https://github.com/djclarke/Persidom-MCP/issues/74)),
-[P9](#packaging-spec-server-definition-35) ([#77](https://github.com/djclarke/Persidom-MCP/issues/77)),
-[D1 and D2](#definition-repositories-spec-server-definition-36) ([#94](https://github.com/djclarke/Persidom-MCP/issues/94)),
-[T1 and T2](#definition-tests-spec-server-definition-37) ([#98](https://github.com/djclarke/Persidom-MCP/issues/98)),
-[L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)),
-[M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
-and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68)).
+**Up next**, by release milestone:
+
+- [0.1.0](https://github.com/djclarke/Persidom-MCP/milestone/1), the install-the-skills-only path ([below](#two-ways-to-use-persidom-mcp)):
+  [P8](#packaging-spec-server-definition-35) ([#74](https://github.com/djclarke/Persidom-MCP/issues/74)),
+  [P9](#packaging-spec-server-definition-35) ([#77](https://github.com/djclarke/Persidom-MCP/issues/77)),
+  [D1 and D2](#definition-repositories-spec-server-definition-36) ([#94](https://github.com/djclarke/Persidom-MCP/issues/94)),
+  [D6](#definition-repositories-spec-server-definition-36) ([#102](https://github.com/djclarke/Persidom-MCP/issues/102)),
+  [D9](#definition-repositories-spec-server-definition-36) ([#103](https://github.com/djclarke/Persidom-MCP/issues/103)) and
+  [D10](#definition-repositories-spec-server-definition-36) ([#104](https://github.com/djclarke/Persidom-MCP/issues/104)).
+- [0.2.0](https://github.com/djclarke/Persidom-MCP/milestone/2):
+  [T1 and T2](#definition-tests-spec-server-definition-37) ([#98](https://github.com/djclarke/Persidom-MCP/issues/98)),
+  [C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)),
+  [L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)),
+  [M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
+  and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68))
+  and [S8](#samples-see-samplesreadmemd) ([#119](https://github.com/djclarke/Persidom-MCP/issues/119)).
 
 ## Two ways to use Persidom MCP
 
@@ -88,7 +96,7 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | P5 | ✅ | ~~`package --as image` on an `eclipse-temurin` base image~~ | HTTP milestone | **Done** (2026-12-12): build context plus `docker build` per Linux target, HTTP with OAuth on Eclipse Jetty (5.4). |
 | P6 | ⏳ | Subset form of `--writes` (`Order:update`) | Later | Checked against the definition at startup. |
 | P7 | ⏳ | Trim the default runtime with `jlink` | Later | Roughly halves bundle size. |
-| P8 | ✅ | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying Persidom MCP needs no clone or Maven build ([#74](https://github.com/djclarke/Persidom-MCP/issues/74)) | Next | Proposed (2026-12-12). **Release workflow built** (2026-12-16, [decision B](decisions.md#b-releases-start-as-github-drafts), [RELEASING.md](../RELEASING.md)): a manual run builds the JAR, the skills zip and `SHA256SUMS` into a draft release. **Done** (2026-12-16): `0.1.0-alpha.1` published as a pre-release, rehearsed from `chinook-mcp-sample` first. First step of the install-the-skills-only path ([above](#two-ways-to-use-persidom-mcp)). |
+| P8 | 🚧 | Publish the runtime JAR as a GitHub Release (tagged builds, checksum), so trying Persidom MCP needs no clone or Maven build ([#74](https://github.com/djclarke/Persidom-MCP/issues/74)) | Next | Proposed (2026-12-12). **Release workflow built** (2026-12-16, [decision B](decisions.md#b-releases-start-as-github-drafts), [RELEASING.md](../RELEASING.md)): a manual run builds the JAR, the skills zip and `SHA256SUMS` into a draft release. `0.1.0-alpha.1` was published as a pre-release on 2026-12-16, rehearsed from `chinook-mcp-sample` first, then withdrawn on 2026-12-17 for the Persidom rename and cut again as a draft. Still to do: publish a release under the new names. First step of the install-the-skills-only path ([above](#two-ways-to-use-persidom-mcp)). |
 | P9 | 🔜 | Ship the design-time skills without a clone, through two channels that carry the same `SKILL.md` files: a plain skills download (a zip of `skills/` attached to each GitHub Release, for any agent that supports Agent Skills, with the folder to copy it to for each agent) and an installable Claude Code plugin. Both fetch the released runtime JAR ([#77](https://github.com/djclarke/Persidom-MCP/issues/77)) | Next, after P8 | Proposed (2026-12-12); reframed 2026-12-16 ([decision N](decisions.md#n-agent-neutral-by-default)): the Claude Code plugin is one channel, not the only one. With D1 and D2, completes the install-the-skills-only path: the skill generates into the user's target repository. Today agents find the skill through the clone's `.claude/skills/` and `.agents/skills/`. **The skills zip is built** with the P8 release workflow (2026-12-16); the skill itself still assumes a clone in places, and the plugin is not built. Further channels, such as a Theia or VS Code extension that contributes the skill, on request. |
 | P10 | ⏳ | JVM launch defaults per package form: the image adds `-XX:MaxRAMPercentage=75` (the container runs only the server) and `-XX:+ExitOnOutOfMemoryError` (the orchestrator restarts it); the desktop bundle caps the heap (for example `-Xmx256m`) and uses the Serial GC for a small footprint; `package --jvm-options` changes them, and `package.json` records them | Later | Proposed (2026-12-16). Today every form runs `java -jar` on JVM defaults: 25% of the container's or machine's memory, G1 or Serial as the JVM picks. Size the caps from M5's measurements. Heap dumps stay off by default, because they hold row data. |
 | P11 | ⏳ | User guide page "Running the JVM": heap sizing (roughly `pool.max` × `limits.maxRows` × row size, plus the shared cache of reference entities), GC choice (G1 for HTTP, Serial for desktop, ZGC only for large heaps), setting options with `JDK_JAVA_OPTIONS`, threads, and why heap dumps need care | Later, with P10 | Proposed (2026-12-16). `JDK_JAVA_OPTIONS` already works with every form but isn't documented. Threads: Jetty's platform thread pool stays, since `connection.pool.max` already bounds calls at the database. |
@@ -200,7 +208,7 @@ Phases in order; sizes are rough working days.
 | S5 | ⏳ | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
 | S6 | ✅ | ~~AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write`~~ | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
 | S7 | 🚧 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/Persidom-MCP/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Still to do ([#68](https://github.com/djclarke/Persidom-MCP/issues/68)): record traces from real runs in the README, check the Theia setup in real Theia, refresh the walkthrough for writes; optionally the same over streamable HTTP, for both the LangChain4j agent and Theia (whose remote MCP settings take a URL and a token or OAuth), as listed in the [connectivity guide](../docs/connecting-clients.md). |
-| S8 | 🚧 | Event-driven agent sample: a watcher polls named queries through MCP without a model and starts an agent when a row starts matching (an order becomes overdue, a customer cancels one); PostgreSQL, LangChain4j, Ollama with Qwen3 8B | Next | **Built** (2026-12-17): [samples/event-agent](../samples/event-agent/README.md), on the retrieval agent's data moved to PostgreSQL. Read-only; briefs go to files. Still to do: record a run with the real model in the README. Proposed next, not decided: declared watches served as events of the MCP [Events extension](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md) (poll first, client-held cursor), with the PostgreSQL `NOTIFY` triggers of cache coordination only waking a watch early. |
+| S8 | 🚧 | Event-driven agent sample: a watcher polls named queries through MCP without a model and starts an agent when a row starts matching (an order becomes overdue, a customer cancels one); PostgreSQL, LangChain4j, Ollama with Qwen3 8B | Next | **Built** (2026-12-17): [samples/event-agent](../samples/event-agent/README.md), on the retrieval agent's data moved to PostgreSQL. Read-only; briefs go to files. Still to do ([#119](https://github.com/djclarke/Persidom-MCP/issues/119)): record a run with the real model in the README. Proposed next, not decided: declared watches served as events of the MCP [Events extension](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md) (poll first, client-held cursor), with the PostgreSQL `NOTIFY` triggers of cache coordination only waking a watch early. |
 
 ## Connection pool and monitoring (spec: [server-definition 5.5.1, 5.6](server-definition.md#56-scaling-and-availability))
 
