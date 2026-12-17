@@ -140,7 +140,7 @@ every command from the repository root, in one terminal (bash or zsh). Once it i
 **1. Build the server and fetch the PostgreSQL driver**, which the runtime does not bundle:
 
 ```sh
-mvn -q package -DskipTests                                 # builds target/eclipselink-mcp-server-*.jar
+mvn -q package -DskipTests                                 # builds target/persidom-mcp-server-*.jar
 mvn -q dependency:copy -Dartifact=org.postgresql:postgresql:42.7.4 -DoutputDirectory=target/chinook/drivers
 ```
 
@@ -199,7 +199,7 @@ the five `version` columns and the seven identity keys by itself.
 
 ```sh
 export CHINOOK_DB_PASSWORD=reader
-java -jar target/eclipselink-mcp-server-*.jar init \
+java -jar target/persidom-mcp-server-*.jar init \
   --url jdbc:postgresql://localhost:5432/chinook --user mcp_reader --password-env CHINOOK_DB_PASSWORD \
   --drivers target/chinook/drivers --name chinook --include '*' --out samples/chinook/chinook-generated
 ```
@@ -226,7 +226,7 @@ DRIVERS=target/chinook/drivers sh samples/chinook/shape-music-store.sh    # writ
 
 ```sh
 export CHINOOK_DB_PASSWORD=store        # mcp_store: the account allowed only the sample's changes
-JAR=$(ls target/eclipselink-mcp-server-*.jar | grep -v original)
+JAR=$(ls target/persidom-mcp-server-*.jar | grep -v original)
 java -jar "$JAR" --definition samples/chinook/music-store --drivers target/chinook/drivers --validate
 java -jar "$JAR" call --definition samples/chinook/music-store --drivers target/chinook/drivers \
   report_top_artists '{"pageSize":5}'
@@ -250,7 +250,7 @@ drivers:
   "mcpServers": {
     "chinook": {
       "command": "/opt/homebrew/opt/openjdk@21/bin/java",
-      "args": ["-jar", "/path/to/EclipseLink-MCP/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/EclipseLink-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
                "--definition", "/path/to/EclipseLink-MCP/samples/chinook/music-store",
                "--drivers", "/path/to/EclipseLink-MCP/target/chinook/drivers"],
       "env": { "CHINOOK_DB_PASSWORD": "store" }

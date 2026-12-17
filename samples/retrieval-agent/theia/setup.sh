@@ -31,7 +31,7 @@ for a in "$@"; do
 done
 today="$(sed -n 's/^agent\.today=//p' "$sample/agent.properties")"
 [ -n "$today" ] || today="$(date +%F)"
-server_jar="$(ls "$repo"/target/eclipselink-mcp-server-*.jar | grep -v original- | head -n 1)"
+server_jar="$(ls "$repo"/target/persidom-mcp-server-*.jar | grep -v original- | head -n 1)"
 java_bin="$(command -v java)"
 ollama_host="${OLLAMA_HOST:-http://localhost:11434}"
 case "$ollama_host" in http*) ;; *) ollama_host="http://$ollama_host" ;; esac
@@ -42,7 +42,7 @@ instructions="$(awk '
   /^  instructions: \|/ { on = 1; next }
   on && NF && !/^    / { exit }
   on { sub(/^    /, ""); print }
-' "$sample/definition/eclipselink-mcp.yaml")"
+' "$sample/definition/persidom.yaml")"
 
 fill() {
   local text

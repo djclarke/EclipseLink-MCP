@@ -23,7 +23,7 @@ set -eu
 HERE=$(dirname "$0")
 OUT=target/chinook/from-scratch/support-desk
 DRIVERS=target/chinook/drivers
-JAR=$(ls target/eclipselink-mcp-server-*.jar 2>/dev/null | grep -v original | head -1 || true)
+JAR=$(ls target/persidom-mcp-server-*.jar 2>/dev/null | grep -v original | head -1 || true)
 URL=${CHINOOK_DB_URL:-jdbc:postgresql://localhost:5432/chinook}
 export CHINOOK_DB_PASSWORD=${CHINOOK_DB_PASSWORD:-reader}
 
@@ -35,7 +35,7 @@ call() { run call --definition "$OUT" "$@"; }
 if [ -z "$JAR" ]; then
   step "Build the runtime"
   mvn -q package -DskipTests
-  JAR=$(ls target/eclipselink-mcp-server-*.jar | grep -v original | head -1)
+  JAR=$(ls target/persidom-mcp-server-*.jar | grep -v original | head -1)
 fi
 if ! ls "$DRIVERS"/*.jar >/dev/null 2>&1; then
   step "Fetch the PostgreSQL JDBC driver"
@@ -80,7 +80,7 @@ if [ "${1:-}" = "--with-writes" ]; then
   edit set-kind Customer writable
   mkdir -p "$OUT/writes"
   cp "$HERE"/files/writes/*.yaml "$OUT/writes/"
-  printf 'tools:\n  writes:\n    Customer: [update]\n' >> "$OUT/eclipselink-mcp.yaml"
+  printf 'tools:\n  writes:\n    Customer: [update]\n' >> "$OUT/persidom.yaml"
   run --definition "$OUT" --validate
   call find_entity '{"entity":"Customer","id":2}'
   # As mcp_reader the write is refused by the database; as mcp_support it goes through (as a dry run).

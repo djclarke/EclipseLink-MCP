@@ -24,15 +24,15 @@ COPY src src
 RUN --mount=type=cache,target=/root/.m2 \
     mvn -B -q package -DskipTests \
  && mvn -B -q dependency:copy -Dartifact=org.postgresql:postgresql:42.7.8 -DoutputDirectory=/out/drivers \
- && cp "$(ls target/eclipselink-mcp-server-*.jar | grep -v original)" /out/eclipselink-mcp-server.jar
+ && cp "$(ls target/persidom-mcp-server-*.jar | grep -v original)" /out/persidom-mcp-server.jar
 
 FROM eclipse-temurin:21-jre
 RUN useradd --system --no-create-home mcp
-COPY --from=build /out/eclipselink-mcp-server.jar /opt/eclipselink-mcp/server/
+COPY --from=build /out/persidom-mcp-server.jar /opt/eclipselink-mcp/server/
 COPY --from=build /out/drivers /opt/eclipselink-mcp/drivers
 COPY samples/adventureworks/definition /opt/eclipselink-mcp/definition
 USER mcp
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/opt/eclipselink-mcp/server/eclipselink-mcp-server.jar", \
+ENTRYPOINT ["java", "-jar", "/opt/eclipselink-mcp/server/persidom-mcp-server.jar", \
             "--definition", "/opt/eclipselink-mcp/definition", "--drivers", "/opt/eclipselink-mcp/drivers", \
             "--transport", "http"]

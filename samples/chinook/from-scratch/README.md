@@ -114,7 +114,7 @@ only their metadata.
 The skill runs:
 
 ```sh
-java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar init \
+java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar init \
   --url jdbc:postgresql://localhost:5432/chinook --user mcp_reader --password-env CHINOOK_DB_PASSWORD \
   --drivers target/chinook/drivers --name chinook --table invoice_line --follow-fks 3 \
   --out target/chinook/from-scratch/support-desk
@@ -131,7 +131,7 @@ Wrote .../target/chinook/from-scratch/support-desk
 Then it summarizes the generated `README.md` and runs one call so you see what an agent gets:
 
 ```sh
-java -jar target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar call --definition target/chinook/from-scratch/support-desk \
+java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar call --definition target/chinook/from-scratch/support-desk \
   query_entities '{"entity":"Invoice","pageSize":1}'
 ```
 
@@ -226,7 +226,7 @@ The skill runs `--validate` and lists the server: nine entities, read-only, seve
 Code, from the clone, in a second terminal:
 
 ```sh
-JAR=$(ls target/eclipselink-mcp-server-*.jar | grep -v original)
+JAR=$(ls target/persidom-mcp-server-*.jar | grep -v original)
 claude mcp add chinook-support -e CHINOOK_DB_PASSWORD=reader -- java -jar "$PWD/$JAR" \
   --definition "$PWD/target/chinook/from-scratch/support-desk"
 ```

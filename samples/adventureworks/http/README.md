@@ -181,7 +181,7 @@ client registration in the realm; that is roadmap H5.
 
 ## How it is configured
 
-The server's settings are in the definition, [`../definition/eclipselink-mcp.yaml`](../definition/eclipselink-mcp.yaml)
+The server's settings are in the definition, [`../definition/persidom.yaml`](../definition/persidom.yaml)
 under `transport.http`, filled from environment variables that [`compose.yaml`](compose.yaml) sets:
 
 | Variable | Demo value | Meaning |

@@ -21,11 +21,11 @@ set -eu
 
 HERE=$(dirname "$0")
 OUT=${1:-target/chinook/music-store}
-JAR=${JAR:-$(ls target/eclipselink-mcp-server-*.jar | grep -v original | head -1)}
+JAR=${JAR:-$(ls target/persidom-mcp-server-*.jar | grep -v original | head -1)}
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
-cp -R "$HERE/chinook-generated/model" "$HERE/chinook-generated/eclipselink-mcp.yaml" "$OUT/"
+cp -R "$HERE/chinook-generated/model" "$HERE/chinook-generated/persidom.yaml" "$OUT/"
 
 edit() {
   java -jar "$JAR" edit --definition "$OUT" ${DRIVERS:+--drivers "$DRIVERS"} "$@"

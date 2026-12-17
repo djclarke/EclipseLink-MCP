@@ -395,3 +395,26 @@ their CVEs; one setting in the reviewed definition keeps the server and its pack
 *Decided for now, 2026-12-10.* A standalone, independent project, labelled as an incubator (experimental, no releases
 or support), not an official Eclipse Foundation or EclipseLink project. Whether it later moves under EclipseLink or the
 Eclipse Foundation is still open ([Q18](open-questions.md#q18-long-term-home)).
+
+### P. Name: Persidom MCP
+
+*Decided 2026-12-17 (Doug).* The project is **Persidom MCP**, with the sub-header "Dynamic, codeless MCP for any
+relational database, built on EclipseLink™". The repository is `djclarke/Persidom-MCP`. In code and build:
+
+| What | Name |
+|---|---|
+| Maven coordinates | `io.github.djclarke:persidom-mcp-server` |
+| Java package | `io.github.djclarke.persidom` |
+| Runtime JAR, release assets | `persidom-mcp-server-<version>.jar`, `persidom-mcp-skills-<version>.zip` |
+| Descriptor file, `apiVersion` | `persidom.yaml`, `persidom/v1` |
+| Command name in docs | `persidom` (`persidom init`, `persidom edit`, ...) |
+| Resource URIs | `persidom://model`, `persidom://entity/<name>`, ... |
+| Cache folder, environment variables | `~/.persidom`, `PERSIDOM_RUNTIMES`, `PERSIDOM_ADOPTIUM_API` |
+| Own metrics, loggers | `persidom.connection.peak_used`, `persidom.tool.kind`; `persidom.audit`, `persidom.slow` |
+
+Names that measure or describe EclipseLink itself keep it (`eclipselink.query.duration`, `eclipselink.entity`), and so
+do the `mcp.*` ORM properties. The old names have no deprecated aliases: only a draft release (`0.1.0-alpha.1`) used
+them.
+
+Why: Eclipse trademark policy (section 4.6) does not allow an Eclipse project name in a third-party product name, so
+"EclipseLink MCP" could not stay; "built on EclipseLink™" in a sub-header, with a trademark notice, is the allowed form.
