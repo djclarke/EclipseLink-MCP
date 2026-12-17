@@ -1,1 +1,0 @@
-This page has moved to [How Persidom MCP helps with compliance](How-Persidom-MCP-Helps-with-Compliance), which covers SOC 2 alongside ISO 27001, HIPAA, PCI DSS, SOX, NIST 800-53, GDPR and the EU AI Act. SOC 2 is its worked example.
