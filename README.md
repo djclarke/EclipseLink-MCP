@@ -12,7 +12,7 @@
 
 https://github.com/user-attachments/assets/70a67c3f-9898-452a-af47-dd35cc7d12e5
 
-Persidom MCP is a factory for [MCP](https://modelcontextprotocol.io) servers built on [EclipseLink](https://eclipse.dev/eclipselink/), letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
+Persidom MCP is both a factory and a runtime for [MCP](https://modelcontextprotocol.io) servers, built on [EclipseLink](https://eclipse.dev/eclipselink/). The factory generates a server definition from an existing relational database, and the runtime serves that definition as an MCP server, so AI agents work with the database through its mapped domain entities rather than raw SQL.
 
 It is agent-neutral: the server speaks standard MCP over stdio or streamable HTTP, so any MCP client can use it (Claude Desktop and Claude Code, VS Code, the Eclipse Theia IDE, MCP Inspector, or an agent you write with an MCP library such as LangChain4j). The design-time skill is in the open [Agent Skills](https://agentskills.io) format, and the commands it runs work by hand too. Claude is the worked example in these docs. See [Connecting agents and clients](docs/connecting-clients.md).
 
