@@ -1,8 +1,8 @@
-# EclipseLink MCP design and planning
+# Persidom MCP design and planning
 
-This folder holds the specs and planning material for [EclipseLink MCP](../README.md), an incubator project,
+This folder holds the specs and planning material for [Persidom MCP](../README.md), an incubator project,
 independent and not an official Eclipse Foundation or EclipseLink project. It is written for the people building
-EclipseLink MCP. If you want to build, run or use a server, read the [user guide](../docs/README.md) instead.
+Persidom MCP. If you want to build, run or use a server, read the [user guide](../docs/README.md) instead.
 
 | File | What it holds |
 |---|---|

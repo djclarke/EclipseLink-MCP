@@ -1,16 +1,18 @@
-# EclipseLink MCP
+# Persidom MCP
+
+**Dynamic, codeless MCP for any relational database, built on EclipseLink™**
 
 ![Status: incubator](https://img.shields.io/badge/status-incubator-orange)
-[![Documentation](https://img.shields.io/badge/docs-1.0--draft-blue)](https://djclarke.github.io/EclipseLink-MCP/)
+[![Documentation](https://img.shields.io/badge/docs-1.0--draft-blue)](https://djclarke.github.io/Persidom-MCP/)
 
-> **Incubator project.** EclipseLink MCP is an experimental, incubating effort, not a released or supported
+> **Incubator project.** Persidom MCP is an experimental, incubating effort, not a released or supported
 > product. The server definition format, tool names, JSON shapes and command line may change without notice,
 > and it is not ready for production use. It is an independent project, not an official Eclipse Foundation or
 > EclipseLink project. See [Status](#status).
 
 https://github.com/user-attachments/assets/78d865b0-7db7-40e8-a0ca-c197dab0916b
 
-A factory for [MCP](https://modelcontextprotocol.io) servers built on EclipseLink, letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
+Persidom MCP is a factory for [MCP](https://modelcontextprotocol.io) servers built on [EclipseLink](https://eclipse.dev/eclipselink/), letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
 
 It is agent-neutral: the server speaks standard MCP over stdio or streamable HTTP, so any MCP client can use it (Claude Desktop and Claude Code, VS Code, the Eclipse Theia IDE, MCP Inspector, or an agent you write with an MCP library such as LangChain4j). The design-time skill is in the open [Agent Skills](https://agentskills.io) format, and the commands it runs work by hand too. Claude is the worked example in these docs. See [Connecting agents and clients](docs/connecting-clients.md).
 
@@ -33,7 +35,7 @@ compatibility guarantees yet. Feedback and experiments are welcome.
 
 Current state, a POC: a working MCP server over stdio, read-only by default, with opt-in named write operations that use optimistic locking. See:
 
-- the **[user guide](docs/README.md)** for how to build, run and use a server: getting started, building a definition, reading data, named queries and reports, [entity kinds](docs/entity-kinds.md), writes and optimistic locking, row history and as-of reads, audit, remote HTTP with OAuth, and connections and monitoring. It is also published, per version, at <https://djclarke.github.io/EclipseLink-MCP/>
+- the **[user guide](docs/README.md)** for how to build, run and use a server: getting started, building a definition, reading data, named queries and reports, [entity kinds](docs/entity-kinds.md), writes and optimistic locking, row history and as-of reads, audit, remote HTTP with OAuth, and connections and monitoring. It is also published, per version, at <https://djclarke.github.io/Persidom-MCP/>
 - the **[design folder](design/README.md)** for the specs and planning behind it:
   - [design/requirements.md](design/requirements.md) for goals, scope and functional/security requirements
   - [design/server-definition.md](design/server-definition.md) for the server definition: packaging, hosting and the full MCP surface (tools, resources, prompts)
@@ -76,9 +78,9 @@ An MCP client starts the server with `java` and these arguments. In Claude Deskt
     "sales-db": {
       "command": "java",
       "args": ["-jar", "/path/to/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
-               "--definition", "/path/to/EclipseLink-MCP/samples/sales-db"],
+               "--definition", "/path/to/Persidom-MCP/samples/sales-db"],
       "env": {
-        "SALES_DB_URL": "jdbc:h2:file:/path/to/EclipseLink-MCP/target/test-db/sales;AUTO_SERVER=TRUE",
+        "SALES_DB_URL": "jdbc:h2:file:/path/to/Persidom-MCP/target/test-db/sales;AUTO_SERVER=TRUE",
         "SALES_DB_USER": "MCP_READER",
         "SALES_DB_PASSWORD": "reader"
       }
@@ -147,6 +149,14 @@ Compared with [the spec](design/server-definition.md): JSON is produced from the
 ## Stack
 
 Java 21, Maven, EclipseLink 5.0.2 (dynamic persistence), the official [MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) 2.2.0 core (no Spring), Eclipse Jetty 12.1 for streamable HTTP, Nimbus JOSE+JWT for OAuth access tokens, OpenTelemetry for metrics, Jackson 3 for YAML, H2 for the sample and tests.
+
+## Trademarks
+
+EclipseLink™, Eclipse™ and Jakarta™ are trademarks of the Eclipse Foundation, Inc. Persidom MCP is an independent
+project built on EclipseLink. It is not an official Eclipse Foundation or EclipseLink project, and it is not endorsed by
+or affiliated with the Eclipse Foundation. Java is a trademark of Oracle and/or its affiliates. See [NOTICE.md](NOTICE.md).
+
+Persidom MCP was called EclipseLink MCP until December 2026.
 
 ## License
 

@@ -13,15 +13,15 @@
 # Documentation site, published to GitHub Pages by .github/workflows/docs.yml. The Markdown in docs/ is the
 # source and reads the same on GitHub. docs/ holds the user guide only; specs and planning live in design/, which
 # the site links to on GitHub. See CONTRIBUTING.md, "Documentation".
-site_name: EclipseLink MCP
+site_name: Persidom MCP
 site_description: >-
-  An incubator factory for MCP servers built on EclipseLink. Independent, not an official Eclipse Foundation or
-  EclipseLink project.
-site_url: https://djclarke.github.io/EclipseLink-MCP/
-repo_url: https://github.com/djclarke/EclipseLink-MCP
-repo_name: djclarke/EclipseLink-MCP
+  Dynamic, codeless MCP for any relational database, built on EclipseLink™. An incubator project, independent and not
+  an official Eclipse Foundation or EclipseLink project.
+site_url: https://djclarke.github.io/Persidom-MCP/
+repo_url: https://github.com/djclarke/Persidom-MCP
+repo_name: djclarke/Persidom-MCP
 edit_uri: edit/main/docs/
-copyright: Copyright (c) 2026 Doug Clarke. EPL-2.0 OR BSD-3-Clause.
+copyright: Copyright (c) 2026 Doug Clarke. EPL-2.0 OR BSD-3-Clause. EclipseLink™ is a trademark of the Eclipse Foundation, Inc.
 
 docs_dir: docs
 site_dir: target/site

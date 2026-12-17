@@ -114,4 +114,4 @@ operations that served it, so an auditor can check out that version of the defin
 ## Compliance
 
 For how these records map to SOC 2 and other standards, see the compliance overview on the
-[project wiki](https://github.com/djclarke/EclipseLink-MCP/wiki).
+[project wiki](https://github.com/djclarke/Persidom-MCP/wiki).

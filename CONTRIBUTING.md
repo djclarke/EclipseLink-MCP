@@ -1,4 +1,4 @@
-# Contributing to EclipseLink MCP
+# Contributing to Persidom MCP
 
 ## File headers
 
@@ -79,7 +79,7 @@ and a Dockerfile that builds that material into an image copies the notice into 
 
 ### The published site
 
-The docs are published to GitHub Pages at <https://djclarke.github.io/EclipseLink-MCP/> by
+The docs are published to GitHub Pages at <https://djclarke.github.io/Persidom-MCP/> by
 [`.github/workflows/docs.yml`](.github/workflows/docs.yml), with MkDocs Material and `mike`. Each version is its own
 folder on the `gh-pages` branch, with a version picker on every page.
 
