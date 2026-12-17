@@ -1,6 +1,6 @@
 # Chinook music store
 
-A complete, read-write [EclipseLink MCP](../../README.md) server over [Chinook](https://github.com/lerocha/chinook-database), the
+A complete, read-write [Persidom MCP](../../README.md) server over [Chinook](https://github.com/lerocha/chinook-database), the
 well-known sample database of a digital music store: artists, albums and tracks; customers, invoices and the
 employees who support them; playlists. It runs on PostgreSQL.
 
@@ -182,7 +182,7 @@ Run it again whenever you want the shipped data back. The AdventureWorks sample 
 With `--stock` instead, it stops after step 2 and adds only two accounts: Chinook exactly as upstream ships it, for
 the [from-scratch walkthrough](from-scratch/README.md).
 
-Chinook itself is never committed to this repository. Only the EclipseLink MCP JAR is needed at run time, plus
+Chinook itself is never committed to this repository. Only the Persidom MCP JAR is needed at run time, plus
 the PostgreSQL JDBC driver, which the runtime does not bundle; `--drivers` points at it.
 
 ## How it was made
@@ -250,9 +250,9 @@ drivers:
   "mcpServers": {
     "chinook": {
       "command": "/opt/homebrew/opt/openjdk@21/bin/java",
-      "args": ["-jar", "/path/to/EclipseLink-MCP/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
-               "--definition", "/path/to/EclipseLink-MCP/samples/chinook/music-store",
-               "--drivers", "/path/to/EclipseLink-MCP/target/chinook/drivers"],
+      "args": ["-jar", "/path/to/Persidom-MCP/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
+               "--definition", "/path/to/Persidom-MCP/samples/chinook/music-store",
+               "--drivers", "/path/to/Persidom-MCP/target/chinook/drivers"],
       "env": { "CHINOOK_DB_PASSWORD": "store" }
     }
   }

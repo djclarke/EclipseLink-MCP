@@ -49,7 +49,7 @@ ALTER TABLE sales.salesorderdetail
 -- 2. Optimistic lock versions. Sales orders already have one (revisionnumber); a customer's email
 -- address, the one contact detail the write operations change, gets its own.
 ALTER TABLE person.emailaddress ADD COLUMN version integer NOT NULL DEFAULT 1;
-COMMENT ON COLUMN person.emailaddress.version IS 'Optimistic lock version, added for the EclipseLink MCP sample.';
+COMMENT ON COLUMN person.emailaddress.version IS 'Optimistic lock version, added for the Persidom MCP sample.';
 
 -- 3. Open orders. Every historical order is shipped (status 5), so there is nothing to place lines on or ship.
 -- Two in-process orders (status 1) per sales territory, each for a store customer that has ordered before,
@@ -92,7 +92,7 @@ INSERT INTO sales.salesorderheader (salesorderid, revisionnumber, orderdate, due
         shipmethodid, subtotal, taxamt, freight, totaldue, comment)
 SELECT s.salesorderid, 1, current_date - (s.seq % 5)::int, current_date - (s.seq % 5)::int + 12, NULL, 1,
        false, s.customerid, s.salespersonid, s.territoryid, s.billtoaddressid, s.shiptoaddressid,
-       s.shipmethodid, t.subtotal, 0, 0, t.subtotal, 'Open order seeded for the EclipseLink MCP sample'
+       s.shipmethodid, t.subtotal, 0, 0, t.subtotal, 'Open order seeded for the Persidom MCP sample'
 FROM seed_order s
 JOIN (SELECT seq, sum(orderqty * listprice) AS subtotal FROM seed_line GROUP BY seq) t ON t.seq = s.seq;
 
