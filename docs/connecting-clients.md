@@ -149,6 +149,11 @@ model in Ollama. It starts the Persidom MCP server as a child process over stdio
 `agent.properties`. Everything, model included, runs on one machine. It is a template for an agent that runs
 beside its own server.
 
+**The event agent sample.** [samples/event-agent](../samples/event-agent/README.md) uses the same stack for an
+agent that nobody asks: a watcher calls named queries on a schedule, without the model, and starts the agent when a
+row starts matching, such as an order becoming overdue. It shows where each part runs: the server runs the queries
+and stays stateless, the watcher remembers what it has seen, and the agent runs only when something happened.
+
 **Any MCP client library.** An agent in any language can start the server over stdio, or call a hosted server over
 streamable HTTP with a bearer token, using its language's MCP SDK. The server's generated instructions, sent when
 the client connects, tell the model which entities, queries, reports and writes exist.
