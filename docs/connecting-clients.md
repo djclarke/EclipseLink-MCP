@@ -1,6 +1,6 @@
 # Connecting agents and clients
 
-An EclipseLink MCP server speaks the Model Context Protocol, so any MCP client can use it: an IDE such as the
+A Persidom MCP server speaks the Model Context Protocol, so any MCP client can use it: an IDE such as the
 Eclipse Theia IDE or VS Code, Claude Desktop, Claude Code, Claude on the web, MCP Inspector, or an agent you write
 yourself. Nothing in the server is specific to one client or model. This page explains the ways a client can reach a
 server, which [package](packaging.md) fits each way, and what works today. Claude gets the most detail because it is
@@ -49,7 +49,7 @@ The [retrieval agent sample](../samples/retrieval-agent/README.md) runs in the A
 without asking and the write tools set to ask first. Theia does not pass the server's instructions to the model, so
 `setup.sh` copies them into the chat agent's prompt. See the sample's README.
 
-Theia can also call remote MCP servers by URL, with a token or OAuth. That has not been tried with EclipseLink MCP
+Theia can also call remote MCP servers by URL, with a token or OAuth. That has not been tried with Persidom MCP
 (roadmap S7). Theia AI also reads Agent Skills (alpha in Theia), so the design-time skill can run there
 ([Building a server definition](building-a-definition.md#use-the-skill)).
 
@@ -59,7 +59,7 @@ VS Code's chat (GitHub Copilot) uses MCP servers too. Run **MCP: Add Server** fr
 *Command (stdio)* with the same `java -jar ...` command and environment as a client config, or *HTTP* with the
 server's URL and an `Authorization: Bearer <token>` header. VS Code can prompt for a password or token and keep it
 in its secret storage instead of the config file. VS Code's [MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
-has the file formats. This has not been tried with EclipseLink MCP yet ([roadmap N3](../design/roadmap.md#agent-neutral)).
+has the file formats. This has not been tried with Persidom MCP yet ([roadmap N3](../design/roadmap.md#agent-neutral)).
 
 ## Claude Desktop
 
@@ -144,7 +144,7 @@ pages for common identity providers, is roadmap H5 and has not been tried yet. A
 
 **The retrieval agent sample.** [samples/retrieval-agent](../samples/retrieval-agent/README.md) is a small Java
 application built with [LangChain4j](https://docs.langchain4j.dev) that runs a logged agent loop against a local
-model in Ollama. It starts the EclipseLink MCP server as a child process over stdio
+model in Ollama. It starts the Persidom MCP server as a child process over stdio
 (`StdioMcpTransport`), with the server JAR, the definition and any extra options such as `--writes none` taken from
 `agent.properties`. Everything, model included, runs on one machine. It is a template for an agent that runs
 beside its own server.
@@ -196,4 +196,4 @@ rights through the identity provider, not through separate servers.
 - **VS Code, and the skill in agents other than Claude Code** (roadmap N3): the documented steps follow each tool's
   own docs, but have not been tried end to end.
 
-EclipseLink MCP is an incubator project: independent, not an official Eclipse Foundation or EclipseLink project.
+Persidom MCP is an incubator project: independent, not an official Eclipse Foundation or EclipseLink project.

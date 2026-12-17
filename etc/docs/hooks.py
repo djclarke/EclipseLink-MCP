@@ -21,7 +21,7 @@ import os
 import posixpath
 import re
 
-REPO = "https://github.com/djclarke/EclipseLink-MCP"
+REPO = "https://github.com/djclarke/Persidom-MCP"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LINK = re.compile(r"(\]\()([^)\s#]+)(#[^)\s]*)?(\))")
 

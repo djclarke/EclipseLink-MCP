@@ -157,7 +157,7 @@ access ([requirements 5.0](requirements.md)). Per-caller identity or policy is d
 
 *Decided 2026-12-12.* The first releases use only features that work on every supported database, and samples use
 free databases such as PostgreSQL. Oracle-specific features that EclipseLink supports (VPD multitenancy, Flashback,
-change notification, PL/SQL types, proxy authentication, RAC failover) are not excluded: EclipseLink MCP can support them, they are
+change notification, PL/SQL types, proxy authentication, RAC failover) are not excluded: Persidom MCP can support them, they are
 listed on the [roadmap](roadmap.md#oracle-specific-features-spec-server-definition-29) as "on request", and the user
 guide says where each would fit and asks users to request what they need. A mapping that uses one is refused with a
 message, never half-supported.
@@ -290,7 +290,7 @@ with `gh` or `glab` stays on the roadmap as D6, on request.
 *Amended 2026-12-16 by [decision J](#j-the-new-user-journey):* the user creates the repository, or the skill creates
 it with `gh` (or `glab`) when that CLI is installed and signed in, after asking. D6 moves to *Next*.
 
-### U. Two ways to use EclipseLink MCP
+### U. Two ways to use Persidom MCP
 
 *Decided 2026-12-16 (Doug).* Two ways are supported: clone the repository (as today), or install the skills only and
 run them to generate the MCP server into a target git repository, with no clone. The second path is the released
@@ -305,7 +305,7 @@ any agent and as a Claude Code plugin (P9).
 
 ### N. Agent-neutral by default
 
-*Decided 2026-12-16 (Doug).* EclipseLink MCP is agent-neutral by default, with Claude as the worked example:
+*Decided 2026-12-16 (Doug).* Persidom MCP is agent-neutral by default, with Claude as the worked example:
 
 - The docs lead with "any MCP client". Claude Desktop and Claude Code instructions stay, next to Eclipse Theia,
   VS Code and agents built with an MCP library such as LangChain4j, where those are accurate; untried routes say so.
@@ -322,7 +322,7 @@ default to Eclipse technologies, Eclipse Theia comes first among the other agent
 
 *Decided 2026-12-16 (Doug).* A user who wants a new MCP server for their database, without cloning this project:
 
-1. **Install the skills** from the EclipseLink MCP release artifacts (P9, with the runtime JAR from P8).
+1. **Install the skills** from the Persidom MCP release artifacts (P9, with the runtime JAR from P8).
 2. **Set up what runs locally**: Java 21 or later, git, Maven, the database's JDBC driver and access to the database. The
    skill checks each one and says how to get what is missing (D9).
 3. **Choose the repository**: the user creates it, or the skill creates it with `gh` (or `glab`) when that CLI is
@@ -332,7 +332,7 @@ default to Eclipse technologies, Eclipse Theia comes first among the other agent
 5. **Test and package the server from within their own code base**: the repository's own build runs the definition's
    checks and tests and packages it, with the pinned runtime (D10, T4, D7).
 
-Why: it is the install-the-skills-only path of [decision U](#u-two-ways-to-use-eclipselink-mcp), made concrete from
+Why: it is the install-the-skills-only path of [decision U](#u-two-ways-to-use-persidom-mcp), made concrete from
 the user's side; every step happens in the user's repository and tools, and nothing needs this project's source.
 
 ### R. Decisions are recorded in the commits

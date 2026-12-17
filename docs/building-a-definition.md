@@ -18,7 +18,7 @@ The loop is:
 
 ## Use the skill
 
-![You talk to your coding agent (here Claude Code); the skill drives the EclipseLink MCP runtime against your database; the result is a server definition that the same runtime serves to agents](media/skill-flow.png)
+![You talk to your coding agent (here Claude Code); the skill drives the Persidom MCP runtime against your database; the result is a server definition that the same runtime serves to agents](media/skill-flow.png)
 
 [Watch the conversation](https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be) (video, 3:48): what you say, what the skill asks and runs, and an agent using the result.
 
@@ -28,7 +28,7 @@ simplifications one at a time, asks who changes each table, writes queries and r
 ask for. It shows you the agent's JSON after each change.
 
 Work from a clone of this repository ([Getting started](getting-started.md)), and ask your agent to "configure an
-EclipseLink MCP server for my database". The skill runs the runtime JAR from the clone's `target/` folder.
+Persidom MCP server for my database". The skill runs the runtime JAR from the clone's `target/` folder.
 
 The skill is a plain `SKILL.md` in the open [Agent Skills](https://agentskills.io) format: a name, a description and
 instructions. It uses no features of one particular agent. Everything it does is a shell command (`init`, `edit`,
