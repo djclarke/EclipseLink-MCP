@@ -10,7 +10,7 @@
 > and it is not ready for production use. It is an independent project, not an official Eclipse Foundation or
 > EclipseLink project. See [Status](#status).
 
-https://github.com/user-attachments/assets/78d865b0-7db7-40e8-a0ca-c197dab0916b
+https://github.com/user-attachments/assets/70a67c3f-9898-452a-af47-dd35cc7d12e5
 
 Persidom MCP is a factory for [MCP](https://modelcontextprotocol.io) servers built on [EclipseLink](https://eclipse.dev/eclipselink/), letting AI agents work with an existing relational database through a mapped object model rather than raw SQL.
 
@@ -126,9 +126,9 @@ java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar edit --definition /tmp/s
 java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar call --definition /tmp/sales-gen find_entity '{"entity":"Order","id":1001}'
 ```
 
-The design-time skill [`skills/configure-server-from-schema`](skills/configure-server-from-schema/SKILL.md) drives the whole loop with you: table selection, `init`, simplification, then named queries and reports. It is a plain [Agent Skills](https://agentskills.io) `SKILL.md` that only runs the commands above, so any coding agent that supports Agent Skills and can run shell commands can use it. A clone of this repository links it from `.claude/skills/` (Claude Code) and `.agents/skills/` (OpenAI Codex, and VS Code's local agent); other agents take the folder from their own skills location ([Building a server definition](docs/building-a-definition.md#use-the-skill)). The [Chinook walkthrough](samples/chinook/from-scratch/README.md) runs it from stock Chinook in PostgreSQL to a working server. This video (3:48) shows the conversation in Claude Code:
+The design-time skill [`skills/configure-server-from-schema`](skills/configure-server-from-schema/SKILL.md) drives the whole loop with you: table selection, `init`, simplification, then named queries and reports. It is a plain [Agent Skills](https://agentskills.io) `SKILL.md` that only runs the commands above, so any coding agent that supports Agent Skills and can run shell commands can use it. A clone of this repository links it from `.claude/skills/` (Claude Code) and `.agents/skills/` (OpenAI Codex, and VS Code's local agent); other agents take the folder from their own skills location ([Building a server definition](docs/building-a-definition.md#use-the-skill)). The [Chinook walkthrough](samples/chinook/from-scratch/README.md) runs it from stock Chinook in PostgreSQL to a working server. This video (3:49) shows the conversation in Claude Code:
 
-https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be
+https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b
 
 [samples/](samples/README.md) has both ends of that loop for the sample database: the raw `init` output in `sales-db-generated` (kept current by a golden test) and the shaped `sales-db`.
 

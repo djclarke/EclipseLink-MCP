@@ -18,9 +18,9 @@ EclipseLink project, so commands and formats can still change.
 
 ![You talk to your coding agent (here Claude Code); the skill drives the Persidom MCP runtime against your database; the result is a server definition that the same runtime serves to agents](../../../docs/media/skill-flow.png)
 
-The same conversation, at a high level (3:48):
+The same conversation, at a high level (3:49):
 
-https://github.com/user-attachments/assets/feedae24-d96c-4c1f-83f7-ea7422ece4be
+https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b
 
 | File | What it is |
 |---|---|
