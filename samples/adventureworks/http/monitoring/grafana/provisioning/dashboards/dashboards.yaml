@@ -14,8 +14,8 @@
 # Loads the dashboards in /var/lib/grafana/dashboards (monitoring/grafana/dashboards in this sample).
 apiVersion: 1
 providers:
-  - name: eclipselink-mcp
-    folder: EclipseLink MCP
+  - name: persidom-mcp
+    folder: Persidom MCP
     type: file
     allowUiUpdates: true
     options:

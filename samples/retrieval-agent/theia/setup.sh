@@ -13,7 +13,7 @@
 
 # Sets this sample up as an Eclipse Theia IDE workspace: builds and prepares everything (demo.sh --prepare),
 # then writes, for this checkout,
-#   .theia/settings.json              Theia AI on, the Ollama model, and the EclipseLink MCP server "orders"
+#   .theia/settings.json              Theia AI on, the Ollama model, and the Persidom MCP server "orders"
 #   .agents/agents/orders/agent.md    the @Orders chat agent
 # Then open this folder (samples/retrieval-agent) in the Theia IDE. Both files are generated: edit the
 # templates in this folder, not the copies.

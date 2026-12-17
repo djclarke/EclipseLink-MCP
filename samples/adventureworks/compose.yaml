@@ -16,6 +16,6 @@
 services:
   db:
     build: db
-    image: eclipselink-mcp/adventureworks-db:0.1.0
+    image: persidom-mcp/adventureworks-db:0.1.0
     ports:
       - "5432:5432"

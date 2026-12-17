@@ -7,15 +7,15 @@ results._
 
 An agent that answers questions about an order database in plain language, with everything running on your
 own machine: a local model in [Ollama](https://ollama.com), a small Java host application that runs the agent
-loop, and [EclipseLink MCP](../../README.md) in front of the database. No question, row or answer leaves the machine.
+loop, and [Persidom MCP](../../README.md) in front of the database. No question, row or answer leaves the machine.
 
 It shows the retrieval loop that tool-calling agents use, step by step: the model works out what data it
 needs, calls MCP tools, EclipseLink runs the queries against the database, and the results go back into the
 model's context to produce the answer. It is the demo asked for in
-[issue #29](https://github.com/djclarke/eclipselink-mcp/issues/29).
+[issue #29](https://github.com/djclarke/Persidom-MCP/issues/29).
 
 This sample stands on its own: everything it uses is in this folder, plus the server JAR built from this
-repository. EclipseLink MCP is an [incubator project](../../README.md#status): independent, and not an
+repository. Persidom MCP is an [incubator project](../../README.md#status): independent, and not an
 official Eclipse Foundation or EclipseLink project.
 
 | Folder or file | What it is |
@@ -25,7 +25,7 @@ official Eclipse Foundation or EclipseLink project.
 | [agent.properties](agent.properties) | Agent settings: the model endpoint, the server, the loop. Configuration only, no code |
 | [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
 | [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and its accounts, for H2 |
-| [definition/](definition) | The EclipseLink MCP server definition: descriptor, mappings, two named reports, a named query (`query_customers`) and two write operations (`create_customer`, `update_customer`) |
+| [definition/](definition) | The Persidom MCP server definition: descriptor, mappings, two named reports, a named query (`query_customers`) and two write operations (`create_customer`, `update_customer`) |
 | [theia/](theia) | The same chat in the Eclipse Theia IDE: `setup.sh` and the templates it fills |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the agent's libraries) |
 
@@ -63,7 +63,7 @@ sequenceDiagram
     actor User
     participant Agent as Agent host (Java, LangChain4j)
     participant LLM as Local model (Ollama, qwen3:8b)
-    participant MCP as EclipseLink MCP server
+    participant MCP as Persidom MCP server
     participant DB as Database (H2)
     User->>Agent: question
     Agent->>MCP: initialize, tools/list (once, at start)
@@ -84,7 +84,7 @@ sequenceDiagram
 The host is one Java class of under 400 lines, and the loop is written out rather than hidden in a framework, so each
 step can be printed ([`ask`](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/agent/RetrievalAgent.java)):
 
-1. At start, the agent starts the EclipseLink MCP server as a child process (stdio), reads its instructions and
+1. At start, the agent starts the Persidom MCP server as a child process (stdio), reads its instructions and
    lists its tools.
 2. For each question, it sends the model the system prompt, the server's instructions, the question and the tool
    schemas.
@@ -201,7 +201,7 @@ agent's prompt.
 The agent host prints every step, which suits a demo of how the loop works. To show the same retrieval as an
 everyday chat, with follow-up questions, use the AI chat of the [Eclipse Theia IDE](https://theia-ide.org), a free,
 open source IDE from the Eclipse Foundation. It talks to the same local model in Ollama and starts the same
-EclipseLink MCP server, so nothing leaves the machine here either.
+Persidom MCP server, so nothing leaves the machine here either.
 
 1. Install the [Theia IDE](https://theia-ide.org/#theiaidedownload) (1.77 or later), and Ollama as in the quick start.
 2. Prepare the sample as a Theia workspace:
@@ -347,11 +347,11 @@ Anthropic's hosted models, so it is not the offline setup. In Claude Desktop's `
   "mcpServers": {
     "orders": {
       "command": "java",
-      "args": ["-jar", "/path/to/eclipselink-mcp/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
-               "--definition", "/path/to/eclipselink-mcp/samples/retrieval-agent/definition",
+      "args": ["-jar", "/path/to/Persidom-MCP/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
+               "--definition", "/path/to/Persidom-MCP/samples/retrieval-agent/definition",
                "--writes", "none"],
       "env": {
-        "ORDERS_DB_URL": "jdbc:h2:file:/path/to/eclipselink-mcp/samples/retrieval-agent/target/db/orders;AUTO_SERVER=TRUE",
+        "ORDERS_DB_URL": "jdbc:h2:file:/path/to/Persidom-MCP/samples/retrieval-agent/target/db/orders;AUTO_SERVER=TRUE",
         "ORDERS_DB_PASSWORD": "orders"
       }
     }
