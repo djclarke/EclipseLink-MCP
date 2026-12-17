@@ -1186,7 +1186,7 @@ are in <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>target/eclipselink-mcp-server-*.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>target/persidom-mcp-server-*.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--as<span class="w"> </span>mcpb<span class="w"> </span>--target<span class="w"> </span>macos-aarch64,windows-x64
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>Checking my-server (my-server 1.0.0) without its database
@@ -1231,7 +1231,7 @@ the mappings, entity kinds, locks, queries, reports and writes, against an empty
 checked when the server starts. To check against the real database as well, add
 <code>--validate-against &lt;jdbc-url&gt;</code>; the account and password come from the definition's environment variables.</p>
 <h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>java -jar eclipselink-mcp-server.jar package --definition &lt;dir&gt; --as jar|mcpb|image
+<div class="highlight"><pre><span></span><code>java -jar persidom-mcp-server.jar package --definition &lt;dir&gt; --as jar|mcpb|image
   --target &lt;os&gt;-&lt;arch&gt;[,...]   mcpb and image: macos-aarch64, macos-x64, windows-x64, linux-x64, linux-aarch64
   --runtime &lt;target&gt;=&lt;dir&gt;     mcpb: bundle this Java runtime for that target, as is
   --drivers &lt;dir|jar&gt;          JDBC drivers to include (default: as for running, the definition's drivers/)
@@ -1244,11 +1244,11 @@ checked when the server starts. To check against the real database as well, add
 <p><strong>You name the targets.</strong> <code>package</code> never guesses them from your machine, because the people installing a bundle
 are usually on other machines. One machine builds every target.</p>
 <h2 id="bundled-jar">Bundled JAR<a class="headerlink" href="#bundled-jar" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--as<span class="w"> </span>jar
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--as<span class="w"> </span>jar
 java<span class="w"> </span>-jar<span class="w"> </span>target/packages/my-server-1.0.0.jar<span class="w">            </span><span class="c1"># runs it: no --definition needed</span>
 </code></pre></div>
 <p>The JAR runs like the runtime JAR, with every runtime option (<code>--writes none</code>, <code>--transport http</code>, <code>--validate</code>).
-On its first start it unpacks its definition and drivers into <code>~/.eclipselink-mcp/packages/</code> (or the temporary
+On its first start it unpacks its definition and drivers into <code>~/.persidom/packages/</code> (or the temporary
 folder when the home folder is not writable), and later starts reuse that folder. A rebuilt package unpacks into a
 new folder. The connection settings come from the environment, as for the runtime JAR, for example in a client
 config:</p>
@@ -1264,14 +1264,14 @@ config:</p>
 </code></pre></div>
 <p>The bundled JAR carries no Java runtime.</p>
 <h2 id="desktop-bundle-mcpb">Desktop bundle (<code>.mcpb</code>)<a class="headerlink" href="#desktop-bundle-mcpb" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--as<span class="w"> </span>mcpb<span class="w"> </span>--target<span class="w"> </span>macos-aarch64,windows-x64
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--as<span class="w"> </span>mcpb<span class="w"> </span>--target<span class="w"> </span>macos-aarch64,windows-x64
 </code></pre></div>
 <p>One <code>.mcpb</code> per target, each with:</p>
 <ul>
 <li><strong>The server, the definition and its drivers</strong>, unchanged.</li>
 <li><strong>A Java runtime for the target.</strong> By default the <strong>Eclipse Temurin JRE 21</strong>, found through the Adoptium API,
   checked against its published SHA-256 checksum and bundled unchanged (not trimmed). Downloads are cached in
-  <code>~/.eclipselink-mcp/runtimes</code> (or <code>ECLIPSELINK_MCP_RUNTIMES</code>), so the next package downloads nothing. When the
+  <code>~/.persidom/runtimes</code> (or <code>PERSIDOM_RUNTIMES</code>), so the next package downloads nothing. When the
   Adoptium API cannot be reached, the newest cached runtime for that target is used, with a warning.</li>
 <li><strong>Install-time settings.</strong> Each <code>${env:NAME}</code> in the descriptor becomes a field in the install form: <em>Database
   URL</em>, <em>Database user</em> and <em>Database password</em> for the connection, <em>Tenant</em> for <code>tenancy.tenant</code>, and the variable
@@ -1308,11 +1308,11 @@ a new password, or to turn <em>Allow changes</em> on or off, click the extension
 in their <strong>Extensions</strong> list instead of being sent a file. See Anthropic's
 <a href="https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop">Getting started with local MCP servers on Claude Desktop</a>.</p>
 <h2 id="container-image">Container image<a class="headerlink" href="#container-image" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--as<span class="w"> </span>image<span class="w"> </span>--target<span class="w"> </span>linux-x64
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>package<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--as<span class="w"> </span>image<span class="w"> </span>--target<span class="w"> </span>linux-x64
 docker<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:8080<span class="w"> </span>-e<span class="w"> </span><span class="nv">DB_URL</span><span class="o">=</span>...<span class="w"> </span>-e<span class="w"> </span><span class="nv">DB_PASSWORD</span><span class="o">=</span>...<span class="w"> </span>my-server:1.0.0
 </code></pre></div>
 <p>The image runs the server over streamable HTTP with OAuth on Eclipse Jetty
-(<a href="../remote-http-oauth/">Remote HTTP with OAuth</a>), as the <code>mcp</code> system user, from <code>/opt/eclipselink-mcp</code> on the
+(<a href="../remote-http-oauth/">Remote HTTP with OAuth</a>), as the <code>mcp</code> system user, from <code>/opt/persidom</code> on the
 <code>eclipse-temurin:21-jre</code> base image. The definition must have <code>transport.http.auth</code>: without OAuth the server only
 listens on loopback, which nothing outside the container can reach.</p>
 <p><code>package</code> writes a build context folder (<code>target/packages/&lt;name&gt;-&lt;version&gt;-image/</code>, with its <code>Dockerfile</code>) and runs
@@ -1332,7 +1332,7 @@ environment variables and mounted secrets.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>server/eclipselink-mcp-server.jar</code></td>
+<td><code>server/persidom-mcp-server.jar</code></td>
 <td>The Persidom MCP server</td>
 </tr>
 <tr>
@@ -1361,7 +1361,7 @@ environment variables and mounted secrets.</p>
 </tr>
 </tbody>
 </table>
-<p>In the bundled JAR they sit under <code>eclipselink-mcp-package/</code>; in an image under <code>/opt/eclipselink-mcp</code>.</p>
+<p>In the bundled JAR they sit under <code>persidom-package/</code>; in an image under <code>/opt/persidom</code>.</p>
 <p>The server JAR holds the OpenTelemetry and Prometheus libraries only when the definition can send metrics: when
 <code>monitoring.metrics</code> is <code>prometheus</code>, <code>otlp</code> or an <code>${env:...}</code> reference. With <code>metrics: none</code>, the default that
 <code>init</code> writes, <code>package</code> leaves them out and says so (<code>metrics:  none, so the OpenTelemetry libraries are left

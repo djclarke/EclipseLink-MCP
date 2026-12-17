@@ -1168,10 +1168,10 @@
 <p>A real judgment call is a product catalogue. If prices change only when a new catalogue ships, <code>reference</code> is right. If a pricing system changes them during the day, the table is <code>external</code>.</p>
 <h2 id="setting-a-kind">Setting a kind<a class="headerlink" href="#setting-a-kind" title="Permanent link">&para;</a></h2>
 <p>The <a href="https://github.com/djclarke/Persidom-MCP/blob/main/skills/configure-server-from-schema/SKILL.md">design-time skill</a> asks the question above for each entity and runs the command for you. By hand, use <code>edit set-kind</code>:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>Country<span class="w"> </span>reference
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>SpecialOffer<span class="w"> </span>reference<span class="w"> </span>--ttl<span class="w"> </span>1h
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>Product<span class="w"> </span>external
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>Order<span class="w"> </span>writable
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>Country<span class="w"> </span>reference
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>SpecialOffer<span class="w"> </span>reference<span class="w"> </span>--ttl<span class="w"> </span>1h
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>Product<span class="w"> </span>external
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>Order<span class="w"> </span>writable
 </code></pre></div>
 <ul>
 <li><code>--ttl</code> takes a number and a unit: <code>30s</code>, <code>30m</code>, <code>1h</code>, <code>1d</code>. It applies to <code>reference</code> only.</li>
@@ -1188,7 +1188,7 @@ java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.j
 <p>Servers are read-only by default, and a write needs two separate choices:</p>
 <ol>
 <li><strong>The entity is <code>writable</code></strong> in the model (<code>edit set-kind Order writable</code>). This says the table is one this server may change.</li>
-<li><strong>The entity's actions are listed in <code>tools.writes</code></strong> in <code>eclipselink-mcp.yaml</code> (<code>Order: [create, update]</code>). This switches the write tools on for this deployment.</li>
+<li><strong>The entity's actions are listed in <code>tools.writes</code></strong> in <code>persidom.yaml</code> (<code>Order: [create, update]</code>). This switches the write tools on for this deployment.</li>
 </ol>
 <p>A <code>writable</code> entity that is not in <code>tools.writes</code> is simply read-only and uncached. That lets the same model serve a deployment with writes switched off.</p>
 <p>Every entity a write tool changes must be <code>writable</code>, not only the one the tool is named for:</p>

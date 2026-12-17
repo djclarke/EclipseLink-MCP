@@ -1258,7 +1258,7 @@ entity is its key generation: see <a href="../building-a-definition/#keys-on-cre
   position past the end is <code>INVALID_PARAMETER</code>, and nothing changes. Positions can't be <code>fixed</code> or copied.</li>
 </ul>
 <p>Preview an operation with <code>call</code>. For write tools it's a dry run that rolls back:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>samples/order-desk<span class="w"> </span>update_order<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>samples/order-desk<span class="w"> </span>update_order<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="s1">'{"id":1002,"version":1,"status":"CANCELLED"}'</span>
 </code></pre></div>
 <h2 id="choosing-a-lock">Choosing a lock<a class="headerlink" href="#choosing-a-lock" title="Permanent link">&para;</a></h2>

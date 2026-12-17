@@ -1181,7 +1181,7 @@ into the new definition's <code>drivers/</code> folder, so the commands after it
 </code></pre></div>
 <p>If a connection fails with <code>No suitable driver</code>, the runtime has no driver for that URL: the message says to pass
 <code>--drivers</code>, or, when you did, to check the URL prefix against the driver.</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>--drivers<span class="w"> </span>~/jdbc/postgresql
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>--drivers<span class="w"> </span>~/jdbc/postgresql
 </code></pre></div>
 <h2 id="credentials">Credentials<a class="headerlink" href="#credentials" title="Permanent link">&para;</a></h2>
 <p>A definition never holds a password. It holds a <strong>reference</strong> to one, resolved when the server starts:</p>
@@ -1289,7 +1289,7 @@ starts with no monitoring, and you turn metrics on through configuration when yo
 <td>The pool's <code>max</code> and <code>min</code></td>
 </tr>
 <tr>
-<td><code>eclipselink.mcp.connection.peak_used</code></td>
+<td><code>persidom.connection.peak_used</code></td>
 <td>The most connections in use at once since the previous export, so a burst between two scrapes still shows</td>
 </tr>
 <tr>

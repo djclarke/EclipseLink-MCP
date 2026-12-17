@@ -1152,9 +1152,9 @@ Generated SQL is never logged, because it would carry the same values.</p>
 <li>attributes you mark <code>values</code>.</li>
 </ul>
 <p>Report and query parameters and paging cursors are always masked. Mark attributes with <code>edit audit</code>:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>audit<span class="w"> </span>Order.status<span class="w"> </span>values
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>audit<span class="w"> </span>Customer.email<span class="w"> </span>confidential
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>audit<span class="w"> </span>Order.status<span class="w"> </span>none
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>audit<span class="w"> </span>Order.status<span class="w"> </span>values
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>audit<span class="w"> </span>Customer.email<span class="w"> </span>confidential
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>audit<span class="w"> </span>Order.status<span class="w"> </span>none
 </code></pre></div>
 <table>
 <thead>

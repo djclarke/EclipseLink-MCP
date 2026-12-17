@@ -1351,7 +1351,7 @@ checks it against the database before saving. For a tenant column:</p>
 entity shared again, run <code>edit multitenant Order none</code>.</p>
 <h2 id="where-the-tenant-comes-from">Where the tenant comes from<a class="headerlink" href="#where-the-tenant-comes-from" title="Permanent link">&para;</a></h2>
 <p>A definition with any tenant entity must say where each call's tenant comes from, in the descriptor
-(<code>eclipselink-mcp.yaml</code>):</p>
+(<code>persidom.yaml</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="nt">tenancy</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">tenant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${env:TENANT_ID}</span><span class="w">      </span><span class="c1"># one tenant for the whole process</span>
 </code></pre></div>
@@ -1431,7 +1431,7 @@ multitenant with a tenant column, with the product catalogue shared:</p>
 </code></pre></div>
 </li>
 <li>
-<p>Add <code>tenancy</code> to <code>eclipselink-mcp.yaml</code>:</p>
+<p>Add <code>tenancy</code> to <code>persidom.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">tenancy</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">tenant</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${env:TENANT_ID}</span>
 </code></pre></div>
@@ -1439,7 +1439,7 @@ multitenant with a tenant column, with the product catalogue shared:</p>
 <li>
 <p>Mark the tenant entities, in one edit, with <code>TENANT_ID</code> set for the check:</p>
 <div class="highlight"><pre><span></span><code>export TENANT_ID=acme
-java -jar eclipselink-mcp-server.jar edit --definition samples/order-desk \
+java -jar persidom-mcp-server.jar edit --definition samples/order-desk \
     multitenant Customer,Order,OrderLine single-table TENANT_ID
 </code></pre></div>
 <p><code>Product</code> stays shared, and is <code>external</code> (read-only), as a shared entity in a multitenant model must be.</p>

@@ -1188,7 +1188,7 @@ history needs the database's own mechanism, such as triggers or temporal tables.
 <p>The server's account has no rights to create tables, so turning history on is one step for the DBA and one for the
 definition.</p>
 <p><strong>1. Ask for history.</strong> Run <code>edit history</code> for each entity:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/store<span class="w"> </span><span class="nb">history</span><span class="w"> </span>Track<span class="w"> </span>audit.track_hist
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/store<span class="w"> </span><span class="nb">history</span><span class="w"> </span>Track<span class="w"> </span>audit.track_hist
 </code></pre></div>
 <p>Without a table name, the default is <code>&lt;TABLE&gt;_HIST</code> beside the entity's table. While the table is missing, the edit
 changes nothing and prints the statements the DBA must run: the <code>CREATE TABLE</code>, a first version of every existing

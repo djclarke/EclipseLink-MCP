@@ -1212,7 +1212,7 @@ passed is dropped from the filter. The filter grammar is the one in <a href="../
 <p>Every query and report is checked when the server starts and on <code>--validate</code>: each path, parameter type, aggregate
 and join must resolve, and every declared parameter must be used. Startup fails with a message naming the file. Try
 one before you commit it:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>report_sales_by_region<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>report_sales_by_region<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="s1">'{"fromDate":"2026-01-01","toDate":"2027-01-01"}'</span>
 </code></pre></div>
 <p><code>edit</code> keeps them working while the model changes. <code>rename-entity</code> updates their <code>root:</code>, and an edit that would

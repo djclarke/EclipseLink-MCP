@@ -1306,7 +1306,7 @@ Chinook in PostgreSQL, from an empty folder to an agent answering questions, as 
 <p>The commands below are what the skill runs, so you can also use them by hand.</p>
 <h2 id="generate-a-starter-definition-init">Generate a starter definition: <code>init</code><a class="headerlink" href="#generate-a-starter-definition-init" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">DB_PW</span><span class="o">=</span>...<span class="w">        </span><span class="c1"># the password, in your own shell</span>
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>init<span class="w"> </span><span class="se">\</span>
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>init<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--url<span class="w"> </span><span class="s2">"jdbc:postgresql://localhost:5432/sales"</span><span class="w"> </span>--user<span class="w"> </span>mcp_reader<span class="w"> </span>--password-env<span class="w"> </span>DB_PW<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--drivers<span class="w"> </span>~/jdbc/postgresql<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--table<span class="w"> </span>orders<span class="w"> </span>--follow-fks<span class="w"> </span><span class="m">1</span><span class="w"> </span>--fk-direction<span class="w"> </span>both<span class="w"> </span><span class="se">\</span>
@@ -1371,7 +1371,7 @@ which <code>init</code> otherwise skips with a warning, and a version column wit
 generated definition keeps a copy, so you can regenerate it later.</p>
 <h3 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>defs/sales/
-├── eclipselink-mcp.yaml     # connection as ${env:...} references, default tools and limits
+├── persidom.yaml     # connection as ${env:...} references, default tools and limits
 ├── model/eclipselink-orm.xml
 ├── selection.yaml           # the selection used
 └── README.md                # tables, relationships, environment variables and warnings
@@ -1406,7 +1406,7 @@ relationships. For the sample sales database, that gives <code>Order.orderLines<
 <code>Product.orderLines</code>. Agents can still reach a customer's orders with <code>query_entities</code> and a filter on <code>customer.id</code>.</p>
 <p>To see whether another collection is worth adding, <code>relationships</code> counts the children each parent has in the
 database:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>relationships<span class="w"> </span>--definition<span class="w"> </span>defs/sales
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>relationships<span class="w"> </span>--definition<span class="w"> </span>defs/sales
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>Orders.customer -&gt; Customer (many-to-one)
     collection: none
@@ -1459,8 +1459,8 @@ count only those, and use <code>--no-counts</code> to skip the database.</p>
 same transaction (EclipseLink's <code>private-owned</code>). A delete never follows a to-one relationship, so deleting an order
 never touches its customer or the products on its lines. A collection added with <code>add-inverse</code> isn't owned until you
 say so, because a customer's orders shouldn't disappear with the customer:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>owned<span class="w"> </span>Order<span class="w"> </span>lines<span class="w">        </span><span class="c1"># deleted with the order</span>
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>owned<span class="w"> </span>Order<span class="w"> </span>lines<span class="w"> </span>none<span class="w">   </span><span class="c1"># they outlive it</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>owned<span class="w"> </span>Order<span class="w"> </span>lines<span class="w">        </span><span class="c1"># deleted with the order</span>
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>owned<span class="w"> </span>Order<span class="w"> </span>lines<span class="w"> </span>none<span class="w">   </span><span class="c1"># they outlive it</span>
 </code></pre></div>
 <p><code>describe_entity</code> marks an owned collection <code>"owned": true</code>, and a delete tool's description says what it deletes
 with the row. The owned rows must be <code>writable</code> for a delete to run (see
@@ -1475,8 +1475,8 @@ links per parent, as long as it stays small, and on a tie the side the table's n
     Tag.products: per Tag max 3, average 2.0 -&gt; small
     recommended: edit many-to-many ProductTag product   (Product.tags). Confirm the direction agents navigate. ...
 </code></pre></div>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/shop<span class="w"> </span>many-to-many<span class="w"> </span>ProductTag<span class="w"> </span>product<span class="w">        </span><span class="c1"># Product.tags</span>
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/shop<span class="w"> </span>many-to-many<span class="w"> </span>ProductTag<span class="w"> </span>tag<span class="w"> </span>products<span class="w">   </span><span class="c1"># or Tag.products</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/shop<span class="w"> </span>many-to-many<span class="w"> </span>ProductTag<span class="w"> </span>product<span class="w">        </span><span class="c1"># Product.tags</span>
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/shop<span class="w"> </span>many-to-many<span class="w"> </span>ProductTag<span class="w"> </span>tag<span class="w"> </span>products<span class="w">   </span><span class="c1"># or Tag.products</span>
 </code></pre></div>
 <p>The link entity, and any collection of it, is removed. Reads and filters go through the table (<code>tags.label</code>).
 Keep the entity instead when agents add or remove links, since writes need it, or when the table holds anything
@@ -1485,8 +1485,8 @@ table again.</p>
 <h4 id="order-collections-whose-rows-have-a-place">Order: collections whose rows have a place<a class="headerlink" href="#order-collections-whose-rows-have-a-place" title="Permanent link">&para;</a></h4>
 <p>Some children have a place in their parent: the tracks of a playlist, the steps of a recipe. When the child table
 has an integer column for it, 0 for the first row, <code>ordered</code> names it:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/music<span class="w"> </span>ordered<span class="w"> </span>Playlist<span class="w"> </span>tracks<span class="w"> </span>position
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/music<span class="w"> </span>ordered<span class="w"> </span>Playlist<span class="w"> </span>tracks<span class="w"> </span>none<span class="w">   </span><span class="c1"># no order</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/music<span class="w"> </span>ordered<span class="w"> </span>Playlist<span class="w"> </span>tracks<span class="w"> </span>position
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/music<span class="w"> </span>ordered<span class="w"> </span>Playlist<span class="w"> </span>tracks<span class="w"> </span>none<span class="w">   </span><span class="c1"># no order</span>
 </code></pre></div>
 <p>Reads then return the collection in that order, with each row's position. A write that adds a row can take a
 <code>position</code> (left out, the row goes at the end), an update write with <code>position</code> under <code>set</code> moves a row, and a
@@ -1498,7 +1498,7 @@ else, so you or the skill confirm it.</p>
 entity can't hold rows that aren't <code>reference</code>, and a shared entity can't hold tenant rows. <code>relationships</code> says
 when that rules a collection out, and <code>edit</code> refuses it.</p>
 <h2 id="refine-it-edit">Refine it: <code>edit</code><a class="headerlink" href="#refine-it-edit" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>rename-entity<span class="w"> </span>Orders<span class="w"> </span>Order
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>rename-entity<span class="w"> </span>Orders<span class="w"> </span>Order
 </code></pre></div>
 <p>Every edit is <strong>validated and atomic</strong>. The change is written, then the whole definition is started against the
 database, queries, reports and write operations included. If anything fails, every file is restored and the error
@@ -1639,11 +1639,11 @@ README lists each entity's choice with its basis:</p>
 <p>Keys that are not numbers, and composite keys, need no sequencing: the caller supplies them, and a create with a key
 that already exists fails with <code>ALREADY_EXISTS</code>. Most definitions need no change here. Check the choice for each
 entity agents will create, and change it with <code>edit key</code> when the database works another way:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Batch<span class="w">                      </span><span class="c1"># show it</span>
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Batch<span class="w"> </span>sequence<span class="w"> </span>BATCH_SEQ<span class="w">   </span><span class="c1"># allocation = its increment</span>
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Note<span class="w"> </span>table<span class="w"> </span>ID_GEN<span class="w"> </span>allocation<span class="w"> </span><span class="m">10</span>
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Token<span class="w"> </span>uuid
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Price<span class="w"> </span><span class="nb">caller</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Batch<span class="w">                      </span><span class="c1"># show it</span>
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Batch<span class="w"> </span>sequence<span class="w"> </span>BATCH_SEQ<span class="w">   </span><span class="c1"># allocation = its increment</span>
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Note<span class="w"> </span>table<span class="w"> </span>ID_GEN<span class="w"> </span>allocation<span class="w"> </span><span class="m">10</span>
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Token<span class="w"> </span>uuid
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>key<span class="w"> </span>Price<span class="w"> </span><span class="nb">caller</span>
 </code></pre></div>
 <table>
 <thead>
@@ -1691,15 +1691,15 @@ create write makes is checked the same way, so a sequence a DBA changed later st
 before any call can insert a duplicate key. A caller-supplied key on a column the database fills in is a warning.</p>
 <h2 id="see-what-agents-get-call">See what agents get: <code>call</code><a class="headerlink" href="#see-what-agents-get-call" title="Permanent link">&para;</a></h2>
 <p><code>call</code> runs one tool of a definition and prints the JSON result, with no MCP client:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>find_entity<span class="w"> </span><span class="s1">'{"entity":"Order","id":1001}'</span>
-java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>query_order_details<span class="w"> </span><span class="s1">'{"region":"EAST","pageSize":2}'</span>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>find_entity<span class="w"> </span><span class="s1">'{"entity":"Order","id":1001}'</span>
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>query_order_details<span class="w"> </span><span class="s1">'{"region":"EAST","pageSize":2}'</span>
 </code></pre></div>
 <p>For a write tool, <code>call</code> is a <strong>dry run</strong>. It runs the operation in a transaction, flushes it so the database checks
 constraints and versions, prints the result with <code>"dryRun": true</code>, and rolls back. That works before writes are
 enabled, so you can preview an operation first. <code>--commit</code> really applies it, and needs <code>tools.writes</code> to allow the
 operation.</p>
 <h2 id="the-descriptor">The descriptor<a class="headerlink" href="#the-descriptor" title="Permanent link">&para;</a></h2>
-<p><code>eclipselink-mcp.yaml</code> is the one file you edit by hand besides queries, reports and writes. <code>init</code> writes a
+<p><code>persidom.yaml</code> is the one file you edit by hand besides queries, reports and writes. <code>init</code> writes a
 working one. The settings you are most likely to change:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sales</span><span class="w">                       </span><span class="c1"># also the default write scope over HTTP (sales:write)</span>
@@ -1723,7 +1723,7 @@ working one. The settings you are most likely to change:</p>
 <li><code>init</code> writes <code>monitoring: { metrics: none }</code>, so a new definition has no monitoring until you turn metrics on.
   See <a href="../connections-and-monitoring/#running-with-no-monitoring">running with no monitoring</a>.</li>
 <li><code>tools</code>, <code>transport</code>, <code>logging</code>, <code>audit</code> and <code>monitoring</code> are covered on the pages for those features. The full
-  descriptor is in <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-definition.md#21-deployment-descriptor-eclipselink-mcpyaml">spec 2.1</a>.</li>
+  descriptor is in <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-definition.md#21-deployment-descriptor-persidomyaml">spec 2.1</a>.</li>
 </ul>
 
 

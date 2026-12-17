@@ -1146,7 +1146,7 @@ one <code>docker compose up</code> starts the server, PostgreSQL and Keycloak wi
 <li>TLS is terminated by your ingress or load balancer.</li>
 </ul>
 <p>Run it with the usual command. <code>--validate</code> shows the URL, the bind address and the OAuth settings:</p>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>eclipselink-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>--transport<span class="w"> </span>http
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>--transport<span class="w"> </span>http
 </code></pre></div>
 <h2 id="who-can-read-and-who-can-write">Who can read and who can write<a class="headerlink" href="#who-can-read-and-who-can-write" title="Permanent link">&para;</a></h2>
 <p>There is one deployment per definition. What each caller may do comes from their token, not from which server
