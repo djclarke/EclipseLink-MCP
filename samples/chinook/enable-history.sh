@@ -24,7 +24,7 @@ set -eu
 
 HERE=$(dirname "$0")
 OUT=${1:-target/chinook/music-store-history}
-JAR=${JAR:-$(ls target/eclipselink-mcp-server-*.jar | grep -v original | head -1)}
+JAR=${JAR:-$(ls target/persidom-mcp-server-*.jar | grep -v original | head -1)}
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -50,8 +50,8 @@ awk '/^limits:/ {
   print "  caller: ${env:USER:-local}"
   print ""
 }
-{ print }' "$HERE/music-store/eclipselink-mcp.yaml" \
+{ print }' "$HERE/music-store/persidom.yaml" \
   | sed 's/^  title: Chinook music store (sample, read-write)$/  title: Chinook music store (sample, read-write, with history)/' \
-  > "$OUT/eclipselink-mcp.yaml"
+  > "$OUT/persidom.yaml"
 
 java -jar "$JAR" --definition "$OUT" ${DRIVERS:+--drivers "$DRIVERS"} --validate

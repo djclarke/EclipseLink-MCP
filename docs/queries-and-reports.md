@@ -128,7 +128,7 @@ and join must resolve, and every declared parameter must be used. Startup fails 
 one before you commit it:
 
 ```sh
-java -jar eclipselink-mcp-server.jar call --definition defs/sales report_sales_by_region \
+java -jar persidom-mcp-server.jar call --definition defs/sales report_sales_by_region \
   '{"fromDate":"2026-01-01","toDate":"2027-01-01"}'
 ```
 

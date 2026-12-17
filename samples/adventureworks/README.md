@@ -102,7 +102,7 @@ Every command below runs from the repository root, in one terminal (bash or zsh)
 ### 2. Build the server and fetch the PostgreSQL driver
 
 ```sh
-mvn -q package -DskipTests              # builds target/eclipselink-mcp-server-*.jar (a few minutes the first time)
+mvn -q package -DskipTests              # builds target/persidom-mcp-server-*.jar (a few minutes the first time)
 mvn -q dependency:copy -Dartifact=org.postgresql:postgresql:42.7.8 \
     -DoutputDirectory=samples/adventureworks/drivers      # the runtime bundles only the H2 driver
 ```
@@ -140,7 +140,7 @@ The script can be run again after a `dropdb adventureworks`, and the Chinook sam
 ### 4. Check the definition against the database
 
 ```sh
-JAR=$(ls target/eclipselink-mcp-server-*.jar | grep -v original)
+JAR=$(ls target/persidom-mcp-server-*.jar | grep -v original)
 export AW_DB_PASSWORD=adventureworks
 java -jar "$JAR" --definition samples/adventureworks/definition --validate                 # with writes
 java -jar "$JAR" --definition samples/adventureworks/definition --validate --writes none   # read-only
@@ -224,7 +224,7 @@ the definition:
   "mcpServers": {
     "adventureworks": {
       "command": "/opt/homebrew/opt/openjdk@21/bin/java",
-      "args": ["-jar", "/path/to/Persidom-MCP/target/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/adventureworks/definition"],
       "env": { "AW_DB_PASSWORD": "adventureworks" }
     }

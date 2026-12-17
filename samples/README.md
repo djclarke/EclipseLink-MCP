@@ -31,7 +31,7 @@ Made by this command, run from the repository root:
 
 ```sh
 export SALES_DB_PASSWORD=reader   # the sample's read-only account
-java -jar target/eclipselink-mcp-server-*.jar init \
+java -jar target/persidom-mcp-server-*.jar init \
   --url 'jdbc:h2:file:./target/test-db/sales;AUTO_SERVER=TRUE' \
   --user MCP_READER --password-env SALES_DB_PASSWORD \
   --name sales --include '*' --out samples/sales-db-generated
@@ -133,5 +133,5 @@ java -jar $JAR call --definition samples/order-desk create_customer \
 java -jar $JAR call --definition samples/order-desk --commit update_order '...'      # really writes
 ```
 
-A Desktop server running a sample from `target/eclipselink-mcp-server-*.jar` breaks when `mvn package` replaces
+A Desktop server running a sample from `target/persidom-mcp-server-*.jar` breaks when `mvn package` replaces
 that JAR under it: restart it after rebuilding. `mvn test` alone is fine while it runs.

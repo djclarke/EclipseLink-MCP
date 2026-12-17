@@ -18,9 +18,9 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>io.github.djclarke</groupId>
-    <artifactId>eclipselink-mcp-server</artifactId>
+    <artifactId>persidom-mcp-server</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>EclipseLink MCP Server</name>
+    <name>Persidom MCP Server</name>
     <description>Incubator: codeless MCP server over an existing database, built on EclipseLink dynamic persistence (experimental, not a supported release)</description>
 
     <licenses>
@@ -47,7 +47,7 @@
         <hsqldb.version>2.7.4</hsqldb.version>
         <jetty.version>12.1.16</jetty.version>
         <nimbus.version>10.11.1</nimbus.version>
-        <main.class>io.github.djclarke.eclipselink.mcp.Main</main.class>
+        <main.class>io.github.djclarke.persidom.Main</main.class>
     </properties>
 
     <dependencies>
@@ -185,7 +185,7 @@
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>${main.class}</mainClass>
                                     <manifestEntries>
-                                        <Implementation-Title>EclipseLink MCP Server</Implementation-Title>
+                                        <Implementation-Title>Persidom MCP Server</Implementation-Title>
                                         <Implementation-Version>${project.version}</Implementation-Version>
                                     </manifestEntries>
                                 </transformer>

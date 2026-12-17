@@ -88,7 +88,7 @@ entity is its key generation: see [keys on create](building-a-definition.md#keys
 Preview an operation with `call`. For write tools it's a dry run that rolls back:
 
 ```sh
-java -jar eclipselink-mcp-server.jar call --definition samples/order-desk update_order \
+java -jar persidom-mcp-server.jar call --definition samples/order-desk update_order \
   '{"id":1002,"version":1,"status":"CANCELLED"}'
 ```
 

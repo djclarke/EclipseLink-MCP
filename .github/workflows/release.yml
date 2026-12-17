@@ -82,7 +82,7 @@ jobs:
           prerelease=""
           case "$VERSION" in *-*) prerelease="--prerelease" ;; esac
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft $prerelease \
-              --target "$GITHUB_SHA" --title "EclipseLink MCP $VERSION" \
+              --target "$GITHUB_SHA" --title "Persidom MCP $VERSION" \
               --notes-file target/release-notes.md target/release/*
           {
             echo "### Draft release $TAG"
