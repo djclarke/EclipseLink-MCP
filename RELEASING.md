@@ -1,9 +1,9 @@
-# Releasing EclipseLink MCP (committers)
+# Releasing Persidom MCP (committers)
 
-This is how a committer builds, rehearses and publishes a release of EclipseLink MCP. Contributors don't need it:
+This is how a committer builds, rehearses and publishes a release of Persidom MCP. Contributors don't need it:
 see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-EclipseLink MCP is an incubator project, independent and not an official Eclipse Foundation or EclipseLink project.
+Persidom MCP is an incubator project, independent and not an official Eclipse Foundation or EclipseLink project.
 Until 1.0, every release is a pre-release.
 
 ## What a release is
@@ -73,7 +73,7 @@ Download the draft's files with your own `gh` sign-in and check them:
 
 ```sh
 mkdir -p /tmp/emcp && cd /tmp/emcp
-gh release download v0.1.0-alpha.1 --repo djclarke/eclipselink-mcp --clobber
+gh release download v0.1.0-alpha.1 --repo djclarke/Persidom-MCP --clobber
 sha256sum -c SHA256SUMS                       # macOS: shasum -a 256 -c SHA256SUMS
 java -jar eclipselink-mcp-server-0.1.0-alpha.1.jar --help
 ```
@@ -94,7 +94,7 @@ When the rehearsal passes:
    publishes the docs at that version and moves `latest` to it. Check **Actions → docs**; if it did not run, run
    **docs** by hand on the tag (**Run workflow**, "Use workflow from" the tag).
 3. The release, its files and its tag are now public and permanent: don't delete or move them. Downloads need no
-   sign-in: `https://github.com/djclarke/eclipselink-mcp/releases/download/v<version>/<file>`.
+   sign-in: `https://github.com/djclarke/Persidom-MCP/releases/download/v<version>/<file>`.
 4. After a final release (no suffix), start the next docs draft as described in
    [CONTRIBUTING.md](CONTRIBUTING.md#the-published-site), and move `main` to the next snapshot if it isn't already.
 

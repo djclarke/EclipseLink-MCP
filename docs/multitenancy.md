@@ -9,7 +9,7 @@ Most databases are not multitenant. If yours is not, you can skip this page: eve
 set nothing.
 
 This page is the user guide. The precise rules are in
-[server definition 2.9](../design/server-definition.md#29-multitenancy) and requirements FR-58 to FR-61. EclipseLink MCP uses
+[server definition 2.9](../design/server-definition.md#29-multitenancy) and requirements FR-58 to FR-61. Persidom MCP uses
 EclipseLink's own multitenancy support, so the [EclipseLink documentation](#eclipselink-documentation) at the end of
 this page describes the same mappings in more depth.
 
@@ -85,9 +85,9 @@ own connection ([connections](connections-and-monitoring.md)). The model is not 
 
 Oracle Database can also keep tenants apart with a Virtual Private Database (VPD) policy: the database itself adds the
 tenant condition to every statement, so even SQL that does not come through EclipseLink sees only one tenant's rows.
-EclipseLink supports it, and EclipseLink MCP can, but it has not been built yet: the first releases support only
+EclipseLink supports it, and Persidom MCP can, but it has not been built yet: the first releases support only
 features that work on every database. It is on the [roadmap](../design/roadmap.md#oracle-specific-features-spec-server-definition-29)
-(O1) with the other Oracle-specific features. If you need it, [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) saying so; requests decide which
+(O1) with the other Oracle-specific features. If you need it, [open an issue](https://github.com/djclarke/Persidom-MCP/issues) saying so; requests decide which
 comes first. A model that already has a VPD mapping is refused at startup, with a message, rather than half-supported.
 
 ## What `edit multitenant` writes
@@ -205,7 +205,7 @@ never sees, finds, reports on or writes another tenant's rows.
 
 ## EclipseLink documentation
 
-EclipseLink MCP writes the same mappings that EclipseLink documents for Java applications; the annotations there
+Persidom MCP writes the same mappings that EclipseLink documents for Java applications; the annotations there
 (`@Multitenant`, `@TenantDiscriminatorColumn`, `@TenantTableDiscriminator`) are the `<multitenant>`,
 `<tenant-discriminator-column>` and `<tenant-table-discriminator>` elements above.
 

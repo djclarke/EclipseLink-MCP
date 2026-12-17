@@ -183,7 +183,7 @@ Every form holds the same pieces:
 
 | Path | What |
 |---|---|
-| `server/eclipselink-mcp-server.jar` | The EclipseLink MCP server |
+| `server/eclipselink-mcp-server.jar` | The Persidom MCP server |
 | `definition/` | The definition, unchanged (hidden files left out), with its `drivers/` |
 | `drivers/` | JDBC drivers given with `--drivers` or kept outside the definition |
 | `runtime/` | The Java runtime for the target (desktop bundle only) |
@@ -213,4 +213,4 @@ records what it bundled in `package.json` and `NOTICE.md`, but enforces nothing.
 - **The server** is under EPL-2.0 OR BSD-3-Clause, with the open source libraries it includes under their own
   licenses.
 
-EclipseLink MCP is an incubator project: independent, not an official Eclipse Foundation or EclipseLink project.
+Persidom MCP is an incubator project: independent, not an official Eclipse Foundation or EclipseLink project.

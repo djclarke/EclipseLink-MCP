@@ -7,7 +7,7 @@ runtime once, then either run a sample or generate your own server, both from th
 
 A second way is planned but not built yet: install only the skills, as a plain skills download for any agent that
 supports [Agent Skills](https://agentskills.io) or as a Claude Code plugin, with a released runtime JAR, and generate the server into your own git repository, with no clone or Maven build (roadmap
-[P8, P9 and D1](../design/roadmap.md#two-ways-to-use-eclipselink-mcp)).
+[P8, P9 and D1](../design/roadmap.md#two-ways-to-use-persidom-mcp)).
 
 ## What you need
 
@@ -23,8 +23,8 @@ supports [Agent Skills](https://agentskills.io) or as a Claude Code plugin, with
 ## Clone and build the runtime
 
 ```sh
-git clone https://github.com/djclarke/eclipselink-mcp.git
-cd eclipselink-mcp
+git clone https://github.com/djclarke/Persidom-MCP.git
+cd Persidom-MCP
 mvn package
 ```
 
@@ -44,13 +44,13 @@ mvn -Psample-db process-test-resources
 > **Pre-release.** `0.1.0-alpha.1` is the first release of an incubator project. Pre-releases can still change
 > commands and formats, and there is no support.
 
-A release of EclipseLink MCP is a [GitHub Release](https://github.com/djclarke/eclipselink-mcp/releases) with the
+A release of Persidom MCP is a [GitHub Release](https://github.com/djclarke/Persidom-MCP/releases) with the
 runtime JAR, the design-time skills as a zip, the licenses and notices, and a `SHA256SUMS` file. With a release you
 need Java 21 or later, but no clone and no Maven:
 
 ```sh
-curl -LO https://github.com/djclarke/eclipselink-mcp/releases/download/v0.1.0-alpha.1/eclipselink-mcp-server-0.1.0-alpha.1.jar
-curl -LO https://github.com/djclarke/eclipselink-mcp/releases/download/v0.1.0-alpha.1/SHA256SUMS
+curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.1/eclipselink-mcp-server-0.1.0-alpha.1.jar
+curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.1/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS        # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
 java -jar eclipselink-mcp-server-0.1.0-alpha.1.jar --help
 ```
@@ -67,7 +67,7 @@ install the downloaded JAR into your local repository with `mvn install:install-
 | You want to | Do this |
 |---|---|
 | See a server working | Carry on with this page, which runs the small H2 sample. The [Chinook](../samples/chinook/README.md) and [AdventureWorks](../samples/adventureworks/README.md) samples are larger, on PostgreSQL. |
-| Generate a server for your own database | Open your coding agent in the clone, for example Claude Code, and ask it to "configure an EclipseLink MCP server for my database". The clone links the [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill from `.claude/skills/` and `.agents/skills/`, so Claude Code and OpenAI Codex find it with no install; [other agents](building-a-definition.md#use-the-skill) take it from their own skills folder. [Building a server definition](building-a-definition.md) explains the steps, and the [Chinook walkthrough](../samples/chinook/from-scratch/README.md) runs them on stock Chinook in PostgreSQL. |
+| Generate a server for your own database | Open your coding agent in the clone, for example Claude Code, and ask it to "configure a Persidom MCP server for my database". The clone links the [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill from `.claude/skills/` and `.agents/skills/`, so Claude Code and OpenAI Codex find it with no install; [other agents](building-a-definition.md#use-the-skill) take it from their own skills folder. [Building a server definition](building-a-definition.md) explains the steps, and the [Chinook walkthrough](../samples/chinook/from-scratch/README.md) runs them on stock Chinook in PostgreSQL. |
 
 ## A server is a definition plus the runtime
 
@@ -142,9 +142,9 @@ configuration:
     "sales-db": {
       "command": "java",
       "args": ["-jar", "/path/to/eclipselink-mcp-server-0.1.0-SNAPSHOT.jar",
-               "--definition", "/path/to/eclipselink-mcp/samples/sales-db"],
+               "--definition", "/path/to/Persidom-MCP/samples/sales-db"],
       "env": {
-        "SALES_DB_URL": "jdbc:h2:file:/path/to/eclipselink-mcp/target/test-db/sales;AUTO_SERVER=TRUE",
+        "SALES_DB_URL": "jdbc:h2:file:/path/to/Persidom-MCP/target/test-db/sales;AUTO_SERVER=TRUE",
         "SALES_DB_USER": "MCP_READER",
         "SALES_DB_PASSWORD": "reader"
       }
