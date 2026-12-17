@@ -1031,6 +1031,11 @@
 <p>These pages explain how to build, run and use a <a href="https://github.com/djclarke/Persidom-MCP/blob/main/README.md">Persidom MCP</a> server. They cover only what is
 built today. Persidom MCP is an incubator project, independent and not an official Eclipse Foundation or
 EclipseLink project, so formats and tool names can still change between commits.</p>
+<p>The name comes from <strong>persistent domain</strong>, after the Jakarta Persistence definition of an entity as "a lightweight
+persistent domain object". Agents work with your mapped domain entities rather than raw tables, so the server can
+enforce the model's rules itself: <a href="entity-kinds/">caching by entity kind</a>, <a href="multitenancy/">multitenancy</a>,
+<a href="writes-and-locking/">optimistic locking</a>, <a href="building-a-definition/#ownership-what-a-delete-takes-with-it">ownership</a>
+and <a href="history-and-as-of/">change history</a>.</p>
 <p>The pages are written for the people who set up a server (data owners, DBAs, developers) and for anyone who wants
 to know what an agent can and cannot do with it. The precise rules for implementers are in
 <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-definition.md">server-definition.md</a>, and each page links to the sections it summarizes.</p>
