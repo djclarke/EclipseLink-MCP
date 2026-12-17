@@ -1,8 +1,6 @@
 # Notes for AI agents
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md). In particular:
+The project rules for agents are in [AGENTS.md](AGENTS.md), which Claude Code loads through the import below.
+Follow it and [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- New source and config files start with the header in `etc/copyright-header.txt`, in the file type's
-  comment syntax. `LicenseHeaderTest` checks it.
-- Every pull request you open states that it was AI-authored, using the disclosure in
-  `.github/pull_request_template.md`.
+@AGENTS.md
