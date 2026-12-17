@@ -1,17 +1,17 @@
 # Event-driven agent: start an agent when the data says so
 
-[EclipseLink MCP](../../README.md) usually answers an agent that a person has started. This sample turns that
+[Persidom MCP](../../README.md) usually answers an agent that a person has started. This sample turns that
 around: a **watcher** keeps an eye on the order data through MCP, and when a condition becomes true for a row it
 **starts an agent** to investigate and write a brief for a person. In the sample, an order becomes overdue, or a
 customer cancels one.
 
 Everything runs on your own machine: PostgreSQL, a local model in [Ollama](https://ollama.com), a small Java host
-application built with [LangChain4j](https://docs.langchain4j.dev), and the EclipseLink MCP server in front of the
+application built with [LangChain4j](https://docs.langchain4j.dev), and the Persidom MCP server in front of the
 database. The data is the [retrieval agent sample](../retrieval-agent/README.md)'s order database, moved to
 PostgreSQL.
 
 This sample stands on its own: everything it uses is in this folder, plus the server JAR built from this
-repository. EclipseLink MCP is an [incubator project](../../README.md#status): independent, and not an
+repository. Persidom MCP is an [incubator project](../../README.md#status): independent, and not an
 official Eclipse Foundation or EclipseLink project.
 
 | Folder or file | What it is |
@@ -21,7 +21,7 @@ official Eclipse Foundation or EclipseLink project.
 | [agent.properties](agent.properties) | The watches, the model endpoint, the server. Configuration only, no code |
 | [agent/](agent) | The host application: the watcher ([Watcher.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/events/Watcher.java)) and a logged agent loop ([AgentLoop.java](agent/src/main/java/io/github/djclarke/eclipselink/mcp/sample/events/AgentLoop.java)) |
 | [db/](db) | The PostgreSQL database: [orders-postgresql.sql](db/orders-postgresql.sql) (schema, made-up data, accounts) and [setup-postgresql.sh](db/setup-postgresql.sh) |
-| [definition/](definition) | The EclipseLink MCP server definition: read-only, with the two watched queries (`overdue_orders`, `cancelled_orders`), `order_details`, `customers` and the `late_orders` report |
+| [definition/](definition) | The Persidom MCP server definition: read-only, with the two watched queries (`overdue_orders`, `cancelled_orders`), `order_details`, `customers` and the `late_orders` report |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the driver, the agent's libraries) |
 
 ## Quick start (macOS)
@@ -63,7 +63,7 @@ The open orders are 1023, 1026, 1029, 1064, 1078, 1100, 1103, 1105, 1106, 1108 a
 ## Who does what
 
 ```
-  order system ──(changes orders)──▶ PostgreSQL ◀── EclipseLink MCP server (read-only, stateless)
+  order system ──(changes orders)──▶ PostgreSQL ◀── Persidom MCP server (read-only, stateless)
                                                           ▲
                                      query_overdue_orders │ query_cancelled_orders      no model,
                                      every 10 s           │                             no tokens
@@ -198,7 +198,7 @@ are lower case, and two accounts are added:
 
 | Account | Password | Used by | May |
 |---|---|---|---|
-| `mcp_orders` | `orders` | The EclipseLink MCP server | Read every table |
+| `mcp_orders` | `orders` | The Persidom MCP server | Read every table |
 | `order_system` | `orders` | `simulate.sh`, standing in for the order system | Read, and change an order's status, shipped date and promised date |
 
 Every entity is `external`, the default [kind](../../docs/entity-kinds.md): the order system changes rows while

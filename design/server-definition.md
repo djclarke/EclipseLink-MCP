@@ -8,7 +8,7 @@ This spec defines the output of the design-time workflow (requirements 4.8): the
 
 | Term | Meaning |
 |---|---|
-| **Runtime** | The generic EclipseLink MCP server JAR. Same for every deployment. |
+| **Runtime** | The generic Persidom MCP server JAR. Same for every deployment. |
 | **Server definition** | A directory of versioned files describing one MCP server: connection, model, JSON bindings, reports, prompts and tool settings. Produced by the design-time skills, reviewed in git. |
 | **Deployment** | A runtime plus one server definition plus secrets from the environment. One deployment is one MCP server instance, one database account, one trust boundary. |
 
@@ -611,7 +611,7 @@ themselves. The design-time skill will instead generate the definition into a gi
   `package` in `mvn package`, so the user tests and packages the server from their own code base and CI runs the same
   build.
 - **Runtime version.** The definition names the runtime release it was built and tested with (3.6.2), so the
-  repository says which EclipseLink MCP it needs, and CI and `package` use exactly that release.
+  repository says which Persidom MCP it needs, and CI and `package` use exactly that release.
 
 #### 3.6.1 Commit messages record the decisions
 
@@ -668,7 +668,7 @@ server:
 ```
 
 - **Two numbers, two jobs.** `apiVersion` is the format, which the loader checks today. `runtime` is a release of
-  EclipseLink MCP, semantic versioning: a minor release adds features and keeps every `v1` definition working, a major
+  Persidom MCP, semantic versioning: a minor release adds features and keeps every `v1` definition working, a major
   release may change the format and comes with `migrate` (below).
 - **At startup and `--validate`.** A runtime older than `runtime` refuses to start and names the release to use,
   because the definition may use features it lacks. A newer runtime of the same major version starts and logs both

@@ -1,7 +1,9 @@
-# EclipseLink MCP user guide
+# Persidom MCP user guide
 
-These pages explain how to build, run and use an [EclipseLink MCP](../README.md) server. They cover only what is
-built today. EclipseLink MCP is an incubator project, independent and not an official Eclipse Foundation or
+*Dynamic, codeless MCP for any relational database, built on EclipseLink™.*
+
+These pages explain how to build, run and use a [Persidom MCP](../README.md) server. They cover only what is
+built today. Persidom MCP is an incubator project, independent and not an official Eclipse Foundation or
 EclipseLink project, so formats and tool names can still change between commits.
 
 The pages are written for the people who set up a server (data owners, DBAs, developers) and for anyone who wants
@@ -47,10 +49,13 @@ These are specified or proposed but not available. Don't rely on them yet:
   ([From a release](getting-started.md#from-a-release)).
 - **MOXy JSON bindings:** JSON follows the mappings' default shape, and `model.bindings` is rejected.
 - **Oracle-specific features** such as VPD multitenancy, Flashback as-of reads, change notification and RAC failover. EclipseLink
-  supports them and EclipseLink MCP can, but they are not built yet. See the
-  [roadmap](../design/roadmap.md#oracle-specific-features-spec-server-definition-29), and [open an issue](https://github.com/djclarke/EclipseLink-MCP/issues) to ask for one.
+  supports them and Persidom MCP can, but they are not built yet. See the
+  [roadmap](../design/roadmap.md#oracle-specific-features-spec-server-definition-29), and [open an issue](https://github.com/djclarke/Persidom-MCP/issues) to ask for one.
 - **Per-caller security** (row filters, field visibility): any caller can read what the server's database account can read.
 
 What is still being decided is in [open-questions.md](../design/open-questions.md), and what has been decided, with dates and
 reasons, is in [decisions.md](../design/decisions.md). Planned work is in the [roadmap](../design/roadmap.md). These
 specs and plans live in the repository's [design folder](../design/README.md), not in this guide.
+
+EclipseLink™ is a trademark of the Eclipse Foundation, Inc. Persidom MCP is not endorsed by or affiliated with the
+Eclipse Foundation. See [NOTICE.md](../NOTICE.md).

@@ -31,7 +31,7 @@ import java.util.List;
  * conversation, so one event's reasoning never leaks into the next.
  * <ol>
  *   <li>the task goes to the model with the system prompt and the MCP tools;</li>
- *   <li>when the model asks for tools, each call goes to the EclipseLink MCP server, and the results go back to
+ *   <li>when the model asks for tools, each call goes to the Persidom MCP server, and the results go back to
  *       the model;</li>
  *   <li>when the model answers without asking for a tool, that answer is the brief.</li>
  * </ol>

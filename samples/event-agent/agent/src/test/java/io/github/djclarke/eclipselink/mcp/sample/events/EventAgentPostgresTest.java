@@ -41,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The whole flow against the real EclipseLink MCP server and the sample's PostgreSQL database, with a scripted
+ * The whole flow against the real Persidom MCP server and the sample's PostgreSQL database, with a scripted
  * model in place of Ollama: the clock moves and an order becomes overdue, the order system cancels an order, and
  * each time the watcher starts the agent, whose tool calls reach the database.
  *

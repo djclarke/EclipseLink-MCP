@@ -15,7 +15,7 @@ Three containers, started by one Compose file:
 flowchart LR
     client["MCP client<br/>demo.sh, MCP Inspector, Claude Code"]
     keycloak["Keycloak :8180<br/>realm adventureworks"]
-    mcp["EclipseLink MCP :8080/mcp<br/>stateless HTTP on Jetty,<br/>JWT checks with Nimbus"]
+    mcp["Persidom MCP :8080/mcp<br/>stateless HTTP on Jetty,<br/>JWT checks with Nimbus"]
     db[("PostgreSQL<br/>adventureworks")]
     client -- "1 sign in, get a token" --> keycloak
     client -- "2 MCP + Bearer token" --> mcp
@@ -65,7 +65,7 @@ A four-minute narrated walkthrough of one run, from agents reading to a full poo
 https://github.com/user-attachments/assets/07c1acd7-d5da-48a8-841b-3ef93d4a61c0
 
 The server exports OpenTelemetry metrics ([connections and monitoring](../../../docs/connections-and-monitoring.md#metrics-with-opentelemetry)).
-The `monitoring` profile adds Prometheus, which scrapes them, and Grafana, with a ready-made EclipseLink MCP
+The `monitoring` profile adds Prometheus, which scrapes them, and Grafana, with a ready-made Persidom MCP
 dashboard. Ports 3000 and 9090 must also be free.
 
 On a Mac with Colima instead of Docker Desktop, check two things first: `--build` needs BuildKit
@@ -118,7 +118,7 @@ keeps the demo pool afterwards; `docker compose up -d mcp` restores the usual on
 The dashboard's **Pool sizing** row answers "is the pool the right size?" for the time range shown, using the
 rules in [sizing the pool](../../../docs/connections-and-monitoring.md#sizing-the-pool): grow `max` when calls wait
 or get `BUSY`, shrink it when the peak stays well under it at the busiest time. The dashboard is
-[`monitoring/grafana/dashboards/eclipselink-mcp.json`](monitoring/grafana/dashboards/eclipselink-mcp.json): import
+[`monitoring/grafana/dashboards/persidom-mcp.json`](monitoring/grafana/dashboards/persidom-mcp.json): import
 it into your own Grafana as it is.
 
 To push to an OpenTelemetry collector instead of being scraped, set `monitoring.metrics: otlp` and the standard

@@ -54,7 +54,7 @@ CREATE INDEX orders_promised ON orders (promised_date);
 CREATE INDEX orders_status ON orders (status);
 
 -- Two accounts. Roles belong to the whole PostgreSQL server, so they are created only when missing.
---   mcp_orders:   the EclipseLink MCP server's. It only reads: the agent in this sample never changes data.
+--   mcp_orders:   the Persidom MCP server's. It only reads: the agent in this sample never changes data.
 --   order_system: stands in for the order system that owns the orders. simulate.sh uses it to change orders
 --                 from outside the MCP server, as a real order system would.
 DO $$

@@ -1,6 +1,6 @@
 # Third-party notices for the samples
 
-The repository's [NOTICE.md](../NOTICE.md) covers what EclipseLink MCP distributes: the source and the runtime JAR.
+The repository's [NOTICE.md](../NOTICE.md) covers what Persidom MCP distributes: the source and the runtime JAR.
 This file covers the samples. Their own files (scripts, definitions, tests) are under the repository's licence,
 EPL-2.0 OR BSD-3-Clause. None of the third-party material below is committed to this repository: each sample's
 scripts download it, pinned and checked by SHA-256, when you build its database. Where a sample builds it into a

@@ -40,7 +40,7 @@ import java.util.Properties;
 import java.util.UUID;
 
 /**
- * An event-driven agent over a database through EclipseLink MCP: a watcher that polls named queries on a
+ * An event-driven agent over a database through Persidom MCP: a watcher that polls named queries on a
  * schedule, and an agent that it starts, with a local model, each time a watched condition becomes true for a row.
  *
  * <p>Who does what:
@@ -112,7 +112,7 @@ public final class EventAgent {
                 },
                 log);
         int interval = config.integer("watch.intervalSeconds", 10);
-        log.heading("EclipseLink MCP event agent");
+        log.heading("Persidom MCP event agent");
         log.info("  model:   " + config.get("llm.provider", "ollama") + " " + config.get("llm.model", "qwen3:8b"));
         log.info("  watches: " + String.join(", ", watches.stream().map(w -> w.name() + " (" + w.tool() + ")").toList()));
         log.info("  every:   " + (once ? "once" : interval + "s") + ", briefs in " + outbox);
@@ -193,7 +193,7 @@ public final class EventAgent {
         };
     }
 
-    /** Starts the EclipseLink MCP server as a child process and connects to it over stdio. */
+    /** Starts the Persidom MCP server as a child process and connects to it over stdio. */
     static McpClient connect(Config c) {
         List<String> command = new ArrayList<>(List.of(c.get("mcp.java", "java"), "-jar",
                 c.path("mcp.serverJar").toString(), "--definition", c.path("mcp.definition").toString()));
@@ -210,8 +210,8 @@ public final class EventAgent {
                 .logEvents(c.bool("mcp.logEvents", false))
                 .build();
         return new DefaultMcpClient.Builder()
-                .key("eclipselink-mcp")
-                .clientName("eclipselink-mcp-event-agent")
+                .key("persidom-mcp")
+                .clientName("persidom-mcp-event-agent")
                 .clientVersion("0.1.0")
                 .transport(transport)
                 .initializationTimeout(Duration.ofSeconds(60))

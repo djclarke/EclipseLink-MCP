@@ -1,6 +1,6 @@
 {
   "realm": "adventureworks",
-  "displayName": "AdventureWorks (EclipseLink MCP demo)",
+  "displayName": "AdventureWorks (Persidom MCP demo)",
   "enabled": true,
   "sslRequired": "none",
   "registrationAllowed": false,
@@ -16,7 +16,7 @@
   "clients": [
     {
       "clientId": "mcp-demo",
-      "name": "EclipseLink MCP demo client",
+      "name": "Persidom MCP demo client",
       "description": "Public client for the demo script, MCP Inspector and Claude Code",
       "enabled": true,
       "publicClient": true,

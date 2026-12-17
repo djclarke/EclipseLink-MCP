@@ -1,4 +1,4 @@
-# EclipseLink MCP: Requirements
+# Persidom MCP: Requirements
 
 Status: draft for discussion.
 
@@ -8,7 +8,7 @@ Teams want AI agents to reach data in existing (often legacy) relational databas
 
 ## 2. Goal
 
-EclipseLink MCP is a **factory for MCP servers**, not one server. A single generic runtime is configured per deployment, and each configuration produces one MCP server instance:
+Persidom MCP is a **factory for MCP servers**, not one server. A single generic runtime is configured per deployment, and each configuration produces one MCP server instance:
 
 | Part of a deployment | Example |
 |---|---|
