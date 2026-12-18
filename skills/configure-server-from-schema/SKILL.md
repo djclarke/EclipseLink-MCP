@@ -2,18 +2,18 @@
 name: configure-server-from-schema
 description: Build a Persidom MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, ask once whether the database is multitenant (and only then which entities belong to a tenant), classify each entity's kind, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking and change history for compliance evidence, checking the agent-facing JSON after every step.
 license: EPL-2.0 OR BSD-3-Clause
-compatibility: Needs a shell that can run java (Java 21 or later) and the Persidom MCP runtime JAR, from a clone of the Persidom-MCP repository or a release download. Works with any agent that supports Agent Skills; written and tested with Claude Code.
+compatibility: Needs a shell that can run java (Java 21 or later), and curl or wget with sha256sum or shasum to download the Persidom MCP runtime JAR from its GitHub release (scripts/persidom-runtime.sh); in a clone of the Persidom-MCP repository it uses the JAR the clone built instead. Works with any agent that supports Agent Skills; written and tested with Claude Code.
 ---
 
 # Configure a Persidom MCP server from a schema
 
 You help a data owner turn some tables of an existing database into an MCP server definition, read-only unless they ask for specific writes: a folder of reviewable files that the Persidom MCP runtime serves. You work with the user in small steps and show the JSON an agent would get after each change.
 
-The file formats are specified in `design/server-definition.md` in this repository. Section 2 covers the descriptor, reports and queries. Section 7 covers `init`, selections and edits. The user guide, `docs/README.md`, explains each feature for the user. When the user wants to read more about a step, point them to its page: `docs/building-a-definition.md`, `docs/queries-and-reports.md`, `docs/entity-kinds.md`, `docs/writes-and-locking.md`, `docs/history-and-as-of.md` or `docs/audit.md`.
+The file formats are specified in the server definition spec, `design/server-definition.md` in the Persidom-MCP repository (https://github.com/djclarke/Persidom-MCP/blob/main/design/server-definition.md). Section 2 covers the descriptor, reports and queries. Section 7 covers `init`, selections and edits. The user guide, `docs/` in the same repository (published at https://djclarke.github.io/Persidom-MCP/), explains each feature for the user. When the user wants to read more about a step, point them to its page: `docs/building-a-definition.md`, `docs/queries-and-reports.md`, `docs/entity-kinds.md`, `docs/writes-and-locking.md`, `docs/history-and-as-of.md` or `docs/audit.md`. In a clone these paths are local files; otherwise read them on GitHub under https://github.com/djclarke/Persidom-MCP/blob/main/.
 
 This skill is in the open Agent Skills format and depends on no particular agent: every step is a shell command or a file you write, and you ask the user in plain conversation. If your agent cannot run commands, give the user each command to run and ask them to paste the output.
 
-Persidom MCP is an incubator project: the definition format can still change. When the user plans anything beyond a trial, tell them once that it is experimental and not yet supported for production, and work from the spec in this checkout rather than from memory.
+Persidom MCP is an incubator project: the definition format can still change. When the user plans anything beyond a trial, tell them once that it is experimental and not yet supported for production, and work from the spec (in the clone, or on GitHub) rather than from memory.
 
 ## Ground rules
 
@@ -25,7 +25,15 @@ Persidom MCP is an incubator project: the definition format can still change. Wh
 - **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them, settle each entity's lock, and recommend change history for it (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Versions are never settable, and keys never change; confirm how a created row gets its key before enabling a create (step 8c).
 - **Never commit a write while designing.** `call` runs write tools as a dry run (rolled back). Do not pass `--commit`.
 
-Work from a clone of this repository. Commands, with `$JAR` the runtime JAR (`target/persidom-mcp-server-*.jar` after `mvn package` in the clone; if it is missing, run `mvn -q package -DskipTests` first). If the user downloaded a release instead, `$JAR` is its `persidom-mcp-server-<version>.jar`:
+The skill needs no clone of the Persidom-MCP repository. Work in the user's own folder, ideally the git repository where the definition will live. First find the runtime JAR with the script in this skill's folder, and use the path it prints as `$JAR`:
+
+```sh
+JAR=$(sh <this skill's folder>/scripts/persidom-runtime.sh)
+```
+
+The script prints one path, and explains on standard error what it did. It uses, in this order: `$PERSIDOM_MCP_JAR` if the user set it; the JAR built in a clone, when this skill sits in a clone of Persidom-MCP (if it is not built yet, the script says so: run `mvn -q package -DskipTests` in the clone); otherwise the runtime release named in this skill's `runtime-version` file (or `$PERSIDOM_MCP_VERSION`), downloaded once from GitHub Releases into `~/.persidom-mcp/runtime/` and checked against the release's `SHA256SUMS`. If the checksum does not match, it refuses the JAR: tell the user, and do not work around it. If the script cannot run (no shell, no network), give the user the same steps by hand: download `persidom-mcp-server-<version>.jar` and `SHA256SUMS` from https://github.com/djclarke/Persidom-MCP/releases, check it with `sha256sum -c --ignore-missing SHA256SUMS`, and use that JAR.
+
+Commands:
 
 ```sh
 java -jar $JAR init --url <jdbc-url> --user <user> --password-env <VAR> --out <dir> [selection flags]
@@ -41,7 +49,7 @@ For databases other than H2, add `--drivers <jar or dir>` to `init`. It copies t
 
 Ask for the JDBC URL, the user, and the name of the environment variable that holds the password. Suggest a read-only account limited to the tables of interest: the server can read whatever that account can (requirements 5.0). The user runs `export <VAR>=...` themselves.
 
-Only the H2 driver is bundled. For any other database, ask where the driver JAR is. If the user has none, offer to fetch it from Maven Central into the clone's `target/drivers` (for PostgreSQL, `mvn -q dependency:copy -Dartifact=org.postgresql:postgresql:42.7.4 -DoutputDirectory=target/drivers`) and pass that folder with `--drivers`. A `No suitable driver` error means the driver is missing or does not match the URL.
+Only the H2 driver is bundled. For any other database, ask where the driver JAR is. If the user has none, offer to fetch it from Maven Central with the same script, which checks Central's checksum and prints the JAR's path (for PostgreSQL, `sh <this skill's folder>/scripts/persidom-runtime.sh driver org.postgresql:postgresql:42.7.4`), and pass that path with `--drivers`. A `No suitable driver` error means the driver is missing or does not match the URL.
 
 ## 2. Choose the tables
 

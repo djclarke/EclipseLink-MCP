@@ -27,20 +27,66 @@ through the whole loop in conversation. It asks what the server is for, picks ta
 simplifications one at a time, asks who changes each table, writes queries and reports, and only enables writes you
 ask for. It shows you the agent's JSON after each change.
 
-Work from a clone of this repository ([Getting started](getting-started.md)), and ask your agent to "configure an
-Persidom MCP server for my database". The skill runs the runtime JAR from the clone's `target/` folder.
+You don't need a clone of this repository. Install the skill (below), open your coding agent in your own folder,
+ideally the git repository where the definition will live, and ask it to "configure a Persidom MCP server for my
+database". The skill fetches the runtime JAR for you: its script, `scripts/persidom-runtime.sh`, downloads the
+runtime release the skill was shipped with from [GitHub Releases](https://github.com/djclarke/Persidom-MCP/releases)
+once, into `~/.persidom-mcp/runtime/`, and checks it against the release's `SHA256SUMS`. It fetches a JDBC driver from
+Maven Central the same way, checked against Central's checksum. You need Java 21 or later, `curl` or `wget`, and
+`sha256sum` or `shasum` (macOS and Linux have them; on Windows, use WSL or Git Bash). In a clone, the skill uses the
+JAR the clone built instead.
+
+### Install the skill
+
+The skill reaches you through two channels that carry the same `SKILL.md` files:
+
+- **Skills download, for any agent that supports Agent Skills.** Each
+  [release](https://github.com/djclarke/Persidom-MCP/releases) has `persidom-mcp-skills-<version>.zip`, one folder
+  per skill. Check it against the release's `SHA256SUMS`, then unzip it into your agent's skills folder from the
+  table below, either in your project or in your home folder:
+
+  ```sh
+  v=0.1.0-alpha.3      # the release you want, from the Releases page
+  curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v$v/persidom-mcp-skills-$v.zip
+  curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v$v/SHA256SUMS
+  sha256sum -c --ignore-missing SHA256SUMS      # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
+  mkdir -p .agents/skills && unzip persidom-mcp-skills-$v.zip -d .agents/skills
+  ```
+
+  The skill from a release downloads the runtime JAR of that same release. Releases after `0.1.0-alpha.2` carry
+  this download; the `0.1.0-alpha.2` skills zip still expects a clone, or a runtime JAR you name.
+  Releases are pre-releases for now, so check the [Releases](https://github.com/djclarke/Persidom-MCP/releases) page
+  for the newest version rather than relying on `latest`.
+
+- **Claude Code plugin.** This repository is also a Claude Code plugin marketplace. In Claude Code:
+
+  ```text
+  /plugin marketplace add djclarke/Persidom-MCP
+  /plugin install persidom-mcp@persidom-mcp
+  ```
+
+  From a shell, the same is `claude plugin marketplace add djclarke/Persidom-MCP` and
+  `claude plugin install persidom-mcp@persidom-mcp`. The skill is then `/persidom-mcp:configure-server-from-schema`,
+  and Claude Code also starts it when you ask for a server for your database. The plugin follows this repository's
+  `main` branch; its skill downloads the runtime release that `main` names, which is the latest one published.
+
+The skill picks the runtime JAR in this order: `PERSIDOM_MCP_JAR`, if you set it to a JAR you built or downloaded
+yourself; the release in `PERSIDOM_MCP_VERSION`, if you set it; the JAR built in a clone, when the skill is in one;
+otherwise the release in the skill's `runtime-version` file. `PERSIDOM_MCP_HOME` moves the download cache
+(default `~/.persidom-mcp`). Run `sh scripts/persidom-runtime.sh --help` in the skill's folder for
+the details.
 
 The skill is a plain `SKILL.md` in the open [Agent Skills](https://agentskills.io) format: a name, a description and
 instructions. It uses no features of one particular agent. Everything it does is a shell command (`init`, `edit`,
 `relationships`, `call`, `--validate`) or a file it writes, so any coding agent that supports Agent Skills and can run
-commands can follow it. Where each agent looks for skills:
+commands can follow it. Where each agent looks for skills (the skills download goes in one of these folders):
 
-| Agent | In a clone of this repository | From any folder |
+| Agent | In a clone of this repository | Skills download, in a project or for all projects |
 |---|---|---|
-| [Claude Code](https://code.claude.com/docs/en/skills) | Found with no install, through `.claude/skills/` | Copy `skills/configure-server-from-schema` to `~/.claude/skills/` |
-| [OpenAI Codex](https://learn.chatgpt.com/docs/build-skills) | Found with no install, through `.agents/skills/` | Copy the folder to `~/.agents/skills/` |
-| [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (GitHub Copilot) | The local agent reads `.claude/skills/` and `.agents/skills/` too; other Copilot sessions read `.github/skills/` | Copy the folder to `~/.copilot/skills/` |
-| [Eclipse Theia IDE](https://theia-ide.org) (Agent Skills are alpha in Theia AI) | Add `skills/` to Theia's skill directories in its AI settings | Copy the folder to `~/.theia/skills/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | Found with no install, through `.claude/skills/` | Unzip into `.claude/skills/` or `~/.claude/skills/`, or install the plugin (above) |
+| [OpenAI Codex](https://learn.chatgpt.com/docs/build-skills) | Found with no install, through `.agents/skills/` | Unzip into `.agents/skills/` or `~/.agents/skills/` |
+| [VS Code](https://code.visualstudio.com/docs/agent-customization/agent-skills) (GitHub Copilot) | The local agent reads `.claude/skills/` and `.agents/skills/` too; other Copilot sessions read `.github/skills/` | Unzip into `.agents/skills/` or `~/.copilot/skills/` |
+| [Eclipse Theia IDE](https://theia-ide.org) (Agent Skills are alpha in Theia AI) | Add `skills/` to Theia's skill directories in its AI settings | Unzip into `~/.theia/skills/` |
 
 Claude Code is the one we use and test with, and the [walkthrough video](https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b)
 shows it. The other agents read the same file, but the skill has not been run end to end in them yet

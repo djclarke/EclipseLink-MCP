@@ -13,7 +13,8 @@
 
 # Builds the release artifacts for one version into target/release/ (see RELEASING.md):
 #   persidom-mcp-server-<version>.jar   the runtime, built and tested at that version
-#   persidom-mcp-skills-<version>.zip   the design-time skills, one folder per skill (Agent Skills format)
+#   persidom-mcp-skills-<version>.zip   the design-time skills, one folder per skill (Agent Skills format),
+#                                          each pinned to this release's runtime JAR
 #   LICENSE.md, NOTICE.md                  what the runtime is distributed under
 #   SHA256SUMS                             SHA-256 of every file above
 #
@@ -40,7 +41,17 @@ mvn -B -ntp clean verify "$@"
 rm -rf "$out"
 mkdir -p "$out"
 cp "target/persidom-mcp-server-$version.jar" "$out/"
-(cd skills && zip -q -r -X "../$out/persidom-mcp-skills-$version.zip" . -x '.*')
+# The skills zip carries this release's version in each skill's runtime-version file, so a skill unzipped from it
+# downloads the runtime JAR of the same release (scripts/persidom-runtime.sh).
+stage=target/release-skills
+rm -rf "$stage"
+cp -R skills "$stage"
+for rv in "$stage"/*/runtime-version; do
+    [ -f "$rv" ] || continue
+    sed -E "s/^[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?\$/$version/" "$rv" > "$rv.new" && mv "$rv.new" "$rv"
+    grep -qx "$version" "$rv" || { echo "Could not set the version in $rv" >&2; exit 1; }
+done
+(cd "$stage" && zip -q -r -X "../../$out/persidom-mcp-skills-$version.zip" . -x '.*')
 cp LICENSE.md NOTICE.md "$out/"
 (cd "$out" && sha256sum -- * > SHA256SUMS)
 

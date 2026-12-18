@@ -1,0 +1,12 @@
+{
+  "name": "persidom-mcp",
+  "description": "Design-time skills for Persidom MCP: generate and shape an MCP server definition from an existing relational database, served by the Persidom MCP runtime. Incubator project, independent, not an official Eclipse Foundation or EclipseLink project.",
+  "author": {
+    "name": "Doug Clarke",
+    "url": "https://github.com/djclarke"
+  },
+  "homepage": "https://djclarke.github.io/Persidom-MCP/",
+  "repository": "https://github.com/djclarke/Persidom-MCP",
+  "license": "EPL-2.0 OR BSD-3-Clause",
+  "keywords": ["mcp", "database", "jdbc", "server-definition", "agent-skills", "persistent-domain"]
+}

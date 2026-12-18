@@ -1,0 +1,16 @@
+{
+  "name": "persidom-mcp",
+  "description": "Persidom MCP: dynamic, codeless MCP for any relational database, built on EclipseLink™. Incubator project, independent, not an official Eclipse Foundation or EclipseLink project.",
+  "owner": {
+    "name": "Doug Clarke",
+    "url": "https://github.com/djclarke"
+  },
+  "plugins": [
+    {
+      "name": "persidom-mcp",
+      "source": "./plugin",
+      "description": "Design-time skills that generate and shape a Persidom MCP server definition from your database. The skill downloads the released runtime JAR (checksum verified); you need Java 21 or later.",
+      "category": "database"
+    }
+  ]
+}
