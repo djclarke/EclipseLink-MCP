@@ -52,7 +52,9 @@ YAML (proposed, and as built) or JSON.
 
 ### S2. Report and prompt formats
 
-YAML and Markdown files (proposed) or embedded in the descriptor.
+YAML and Markdown files (proposed) or embedded in the descriptor. *Reports and named queries settled 2026-12-18 by
+[S24](decisions.md#s24-named-queries-and-reports-are-jpql-in-the-entitys-mapping-file): JPQL in the entity's mapping
+file.* Only the prompt format (`prompts/*.md`) is still open here.
 
 ### S6. Per-use-case JSON shapes
 
