@@ -38,6 +38,7 @@ import org.w3c.dom.NodeList;
 import io.github.djclarke.persidom.audit.AttributeAudit;
 import io.github.djclarke.persidom.audit.RowHistory;
 import io.github.djclarke.persidom.definition.DefinitionException;
+import io.github.djclarke.persidom.definition.MappingFiles;
 import io.github.djclarke.persidom.generate.DefinitionGenerator;
 import io.github.djclarke.persidom.model.EntityKind;
 import io.github.djclarke.persidom.model.Multitenancy;
@@ -46,33 +47,69 @@ import io.github.djclarke.persidom.model.Multitenancy;
  * Structural edits to a definition's ORM XML (design/server-definition.md 7.5), so the design-time skill never
  * edits mappings as text. Each operation checks its preconditions and keeps the mapping consistent: renaming an
  * owning relationship updates the inverse's {@code mapped-by}, removing an entity turns references to it into
- * foreign key attributes. Comments and layout outside the edited elements are kept.
+ * foreign key attributes. Comments and layout outside the edited elements are kept. The model is a folder with one
+ * ORM XML file per entity (or a single file); an edit writes only the files it changes, renames the file of a
+ * renamed entity and deletes the file of a removed one.
  */
 public final class ModelEditor {
 
     private static final Pattern JAVA_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final String DESCRIPTION = "mcp.description";
 
-    private final Document doc;
-    private final String pkg;
+    /** The folder of one file per entity, or null for a single mapping file. */
+    private final Path folder;
+    private final List<MappingFile> files;
+    private final Set<String> packages = new java.util.LinkedHashSet<>();
     private final List<String> changes = new ArrayList<>();
 
-    private ModelEditor(Document doc) {
-        this.doc = doc;
-        Element p = first(doc.getDocumentElement(), "package");
-        this.pkg = p == null ? null : p.getTextContent().strip();
+    /**
+     * One ORM XML file of the model: where it is written, its document, and its text as read, so {@link #write}
+     * leaves files that no edit touched exactly as they are.
+     */
+    private static final class MappingFile {
+        final Path read;
+        final Document doc;
+        final String original;
+        Path path;
+        boolean deleted;
+
+        MappingFile(Path read, Document doc) {
+            this.read = read;
+            this.path = read;
+            this.doc = doc;
+            this.original = serialize(doc, read);
+        }
     }
 
-    public static ModelEditor read(Path ormXml) {
-        try {
-            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
-            f.setNamespaceAware(true);
-            f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            return new ModelEditor(f.newDocumentBuilder().parse(ormXml.toFile()));
-        } catch (Exception e) {
-            throw new DefinitionException("Cannot read " + ormXml + ": " + e.getMessage(), e);
+    private ModelEditor(Path folder, List<MappingFile> files) {
+        this.folder = folder;
+        this.files = files;
+        for (MappingFile f : files) {
+            Element p = first(f.doc.getDocumentElement(), "package");
+            if (p != null && !p.getTextContent().isBlank()) {
+                packages.add(p.getTextContent().strip());
+            }
         }
+    }
+
+    /**
+     * Reads a model: a folder of ORM XML files, one per entity ({@code model/<Entity>.xml}), or a single ORM XML
+     * file that holds every entity.
+     */
+    public static ModelEditor read(Path mappings) {
+        List<MappingFile> files = new ArrayList<>();
+        for (Path file : MappingFiles.list(mappings)) {
+            try {
+                DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+                f.setNamespaceAware(true);
+                f.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+                f.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+                files.add(new MappingFile(file, f.newDocumentBuilder().parse(file.toFile())));
+            } catch (Exception e) {
+                throw new DefinitionException("Cannot read " + file + ": " + e.getMessage(), e);
+            }
+        }
+        return new ModelEditor(Files.isDirectory(mappings) ? mappings : null, files);
     }
 
     /** What the operations so far changed, one line each. */
@@ -91,6 +128,16 @@ public final class ModelEditor {
         e.setAttribute("class", qualifiedLike(e.getAttribute("class"), to));
         if (e.hasAttribute("name")) {
             e.setAttribute("name", to);
+        }
+        MappingFile file = fileOf(e);
+        if (folder != null && file.path.getFileName().toString().equals(from + ".xml")) {
+            Path renamed = file.path.resolveSibling(to + ".xml");
+            if (Files.exists(renamed) && !renamed.equals(file.read)) {
+                throw new DefinitionException("Cannot rename " + file.path.getFileName() + " to " + to
+                        + ".xml: that file already exists");
+            }
+            file.path = renamed;
+            changes.add("Renamed " + folder.getFileName() + "/" + from + ".xml to " + to + ".xml");
         }
         int refs = 0;
         for (Element a : allAttributes()) {
@@ -170,11 +217,11 @@ public final class ModelEditor {
             if (findAttribute(e, attrName) != null) {
                 attrName = attrName + "Fk";
             }
-            Element basic = doc.createElementNS(a.getNamespaceURI(), "basic");
+            Element basic = a.getOwnerDocument().createElementNS(a.getNamespaceURI(), "basic");
             basic.setAttribute("name", attrName);
             basic.setAttribute("attribute-type", id == null || !id.hasAttribute("attribute-type") ? "Long"
                     : id.getAttribute("attribute-type"));
-            Element column = doc.createElementNS(a.getNamespaceURI(), "column");
+            Element column = a.getOwnerDocument().createElementNS(a.getNamespaceURI(), "column");
             column.setAttribute("name", jc.getAttribute("name"));
             basic.appendChild(column);
             insertBefore(basic, a);
@@ -222,10 +269,10 @@ public final class ModelEditor {
         }
         Element attrs = first(target, "attributes");
         if (attrs == null) {
-            attrs = doc.createElementNS(target.getNamespaceURI(), "attributes");
+            attrs = target.getOwnerDocument().createElementNS(target.getNamespaceURI(), "attributes");
             target.appendChild(attrs);
         }
-        Element otm = doc.createElementNS(a.getNamespaceURI(), "one-to-many");
+        Element otm = target.getOwnerDocument().createElementNS(a.getNamespaceURI(), "one-to-many");
         otm.setAttribute("name", name);
         otm.setAttribute("target-entity", a.getAttribute("target-entity").contains(".")
                 ? qualifiedLike(a.getAttribute("target-entity"), entity) : entity);
@@ -261,7 +308,7 @@ public final class ModelEditor {
             return;
         }
         if (owned == null) {
-            owned = doc.createElementNS(a.getNamespaceURI(), "private-owned");
+            owned = a.getOwnerDocument().createElementNS(a.getNamespaceURI(), "private-owned");
             Element next = null;
             for (Node n = a.getFirstChild(); n != null; n = n.getNextSibling()) {
                 if (n instanceof Element el && List.of("join-fetch", "batch-fetch", "property", "access-methods",
@@ -378,6 +425,7 @@ public final class ModelEditor {
             throw new DefinitionException(ownerName + " already has an attribute " + name + "; pass another name");
         }
         String ns = fromRel.getNamespaceURI();
+        Document doc = owner.getOwnerDocument();
         Element mtm = doc.createElementNS(ns, "many-to-many");
         mtm.setAttribute("name", name);
         mtm.setAttribute("target-entity", toRel.getAttribute("target-entity"));
@@ -390,10 +438,10 @@ public final class ModelEditor {
             }
         }
         for (Element jc : children(fromRel, "join-column")) {
-            joinTable.appendChild(joinColumn(ns, "join-column", jc));
+            joinTable.appendChild(joinColumn(doc, ns, "join-column", jc));
         }
         for (Element jc : children(toRel, "join-column")) {
-            joinTable.appendChild(joinColumn(ns, "inverse-join-column", jc));
+            joinTable.appendChild(joinColumn(doc, ns, "inverse-join-column", jc));
         }
         mtm.appendChild(joinTable);
         Element attrs = first(owner, "attributes");
@@ -414,7 +462,7 @@ public final class ModelEditor {
         removeEntity(link);
     }
 
-    private Element joinColumn(String ns, String localName, Element from) {
+    private static Element joinColumn(Document doc, String ns, String localName, Element from) {
         Element c = doc.createElementNS(ns, localName);
         c.setAttribute("name", from.getAttribute("name"));
         if (from.hasAttribute("referenced-column-name")) {
@@ -456,7 +504,7 @@ public final class ModelEditor {
             // Last child: indent like the element it follows, and keep the closing tag's indentation.
             String indent = indentOf(last);
             Node ref = last.getNextSibling();
-            attrs.insertBefore(doc.createTextNode("\n" + indent), ref);
+            attrs.insertBefore(attrs.getOwnerDocument().createTextNode("\n" + indent), ref);
             attrs.insertBefore(node, ref);
         } else {
             attrs.appendChild(node);
@@ -484,8 +532,14 @@ public final class ModelEditor {
                 }
             }
         }
+        MappingFile file = fileOf(e);
         remove(e);
         changes.add("Removed entity " + name);
+        if (folder != null && children(file.doc.getDocumentElement(), "entity").isEmpty()
+                && file.path.getFileName().toString().equals(name + ".xml")) {
+            file.deleted = true;
+            changes.add("Removed " + folder.getFileName() + "/" + name + ".xml");
+        }
     }
 
     /** Sets the {@code mcp.description} of {@code Entity} or {@code Entity.attribute}; empty text removes it. */
@@ -575,7 +629,7 @@ public final class ModelEditor {
                     + "with init if agents should see it)" : ""));
             return;
         }
-        Element m = doc.createElementNS(e.getNamespaceURI(), MULTITENANT);
+        Element m = e.getOwnerDocument().createElementNS(e.getNamespaceURI(), MULTITENANT);
         if (e.getPrefix() != null) {
             m.setPrefix(e.getPrefix());
         }
@@ -588,7 +642,7 @@ public final class ModelEditor {
                 }
                 String removed = hideColumn(e, entity, argument);
                 m.setAttribute("type", "SINGLE_TABLE");
-                Element column = doc.createElementNS(e.getNamespaceURI(), "tenant-discriminator-column");
+                Element column = e.getOwnerDocument().createElementNS(e.getNamespaceURI(), "tenant-discriminator-column");
                 if (e.getPrefix() != null) {
                     column.setPrefix(e.getPrefix());
                 }
@@ -605,7 +659,7 @@ public final class ModelEditor {
                             + "or suffix");
                 }
                 m.setAttribute("type", "TABLE_PER_TENANT");
-                Element table = doc.createElementNS(e.getNamespaceURI(), "tenant-table-discriminator");
+                Element table = e.getOwnerDocument().createElementNS(e.getNamespaceURI(), "tenant-table-discriminator");
                 if (e.getPrefix() != null) {
                     table.setPrefix(e.getPrefix());
                 }
@@ -710,7 +764,7 @@ public final class ModelEditor {
             return;
         }
         if (property == null) {
-            property = doc.createElementNS(owner.getNamespaceURI(), "property");
+            property = owner.getOwnerDocument().createElementNS(owner.getNamespaceURI(), "property");
             property.setAttribute("name", name);
             Element attributes = dot < 0 ? first(e, "attributes") : null;
             if (attributes != null) {
@@ -719,12 +773,12 @@ public final class ModelEditor {
                 Node last = owner.getLastChild();
                 String indent = indentOf(owner) + "    ";
                 if (last != null && last.getNodeType() == Node.TEXT_NODE && last.getTextContent().isBlank()) {
-                    owner.insertBefore(doc.createTextNode("\n" + indent), last);
+                    owner.insertBefore(owner.getOwnerDocument().createTextNode("\n" + indent), last);
                     owner.insertBefore(property, last);
                 } else {
-                    owner.appendChild(doc.createTextNode("\n" + indent));
+                    owner.appendChild(owner.getOwnerDocument().createTextNode("\n" + indent));
                     owner.appendChild(property);
-                    owner.appendChild(doc.createTextNode("\n" + indentOf(owner)));
+                    owner.appendChild(owner.getOwnerDocument().createTextNode("\n" + indentOf(owner)));
                 }
             }
         }
@@ -846,7 +900,7 @@ public final class ModelEditor {
     }
 
     private Element child(Element parent, String localName) {
-        Element c = doc.createElementNS(parent.getNamespaceURI(), localName);
+        Element c = parent.getOwnerDocument().createElementNS(parent.getNamespaceURI(), localName);
         if (parent.getPrefix() != null) {
             c.setPrefix(parent.getPrefix());
         }
@@ -918,7 +972,7 @@ public final class ModelEditor {
         } else {
             Node last = attrs.getLastChild();
             String indent = indentOf(attributesOf(e).isEmpty() ? attrs : attributesOf(e).get(0));
-            attrs.insertBefore(doc.createTextNode("\n" + indent), last);
+            attrs.insertBefore(attrs.getOwnerDocument().createTextNode("\n" + indent), last);
             attrs.insertBefore(version, last);
         }
         changes.add("Made " + entity + "." + attribute + " the optimistic lock version");
@@ -958,7 +1012,7 @@ public final class ModelEditor {
                     + (source.equals(source.toLowerCase(java.util.Locale.ROOT)) ? "_hist" : "_HIST");
         }
         if (property == null) {
-            property = doc.createElementNS(e.getNamespaceURI(), "property");
+            property = e.getOwnerDocument().createElementNS(e.getNamespaceURI(), "property");
             property.setAttribute("name", RowHistory.PROPERTY);
             insertBefore(property, first(e, "attributes"));
         }
@@ -999,7 +1053,7 @@ public final class ModelEditor {
                     + "set-version on it first");
         }
         if (property == null) {
-            property = doc.createElementNS(e.getNamespaceURI(), "property");
+            property = e.getOwnerDocument().createElementNS(e.getNamespaceURI(), "property");
             property.setAttribute("name", LOCK_THROUGH);
             insertBefore(property, first(e, "attributes"));
         }
@@ -1046,7 +1100,7 @@ public final class ModelEditor {
                     + "; only CHANGED_COLUMNS is supported");
         }
         if (existing == null) {
-            Element lock = doc.createElementNS(e.getNamespaceURI(), OPTIMISTIC_LOCKING);
+            Element lock = e.getOwnerDocument().createElementNS(e.getNamespaceURI(), OPTIMISTIC_LOCKING);
             if (e.getPrefix() != null) {
                 lock.setPrefix(e.getPrefix());
             }
@@ -1094,7 +1148,7 @@ public final class ModelEditor {
 
     /** A copy of {@code e} with another element name, same attributes and children. */
     private Element renamed(Element e, String localName) {
-        Element copy = doc.createElementNS(e.getNamespaceURI(), localName);
+        Element copy = e.getOwnerDocument().createElementNS(e.getNamespaceURI(), localName);
         if (e.getPrefix() != null) {
             copy.setPrefix(e.getPrefix());
         }
@@ -1114,7 +1168,31 @@ public final class ModelEditor {
         return entities().stream().map(x -> simple(x.getAttribute("class"))).toList();
     }
 
-    public void write(Path ormXml) {
+    /**
+     * Writes the files the edits changed, renamed or emptied: a renamed entity's file moves to its new name, and
+     * the file of a removed entity is deleted. Files no edit touched are left exactly as they are.
+     */
+    public void write() {
+        for (MappingFile f : files) {
+            try {
+                if (f.deleted) {
+                    Files.deleteIfExists(f.read);
+                    continue;
+                }
+                String xml = serialize(f.doc, f.read);
+                if (!f.path.equals(f.read)) {
+                    Files.writeString(f.path, xml, StandardCharsets.UTF_8);
+                    Files.delete(f.read);
+                } else if (!xml.equals(f.original)) {
+                    Files.writeString(f.path, xml, StandardCharsets.UTF_8);
+                }
+            } catch (IOException e) {
+                throw new DefinitionException("Cannot write " + f.path + ": " + e.getMessage(), e);
+            }
+        }
+    }
+
+    private static String serialize(Document doc, Path file) {
         try {
             var t = TransformerFactory.newInstance().newTransformer();
             t.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
@@ -1125,16 +1203,31 @@ public final class ModelEditor {
             // DOM drops line breaks between top-level nodes; put them back. Attribute order is not kept.
             String xml = w.toString().replaceFirst("^(<\\?xml[^>]*\\?>)\\s*", "$1\n")
                     .replace("--><entity-mappings", "-->\n<entity-mappings");
-            Files.writeString(ormXml, xml.endsWith("\n") ? xml : xml + "\n", StandardCharsets.UTF_8);
-        } catch (IOException | javax.xml.transform.TransformerException e) {
-            throw new DefinitionException("Cannot write " + ormXml + ": " + e.getMessage(), e);
+            return xml.endsWith("\n") ? xml : xml + "\n";
+        } catch (javax.xml.transform.TransformerException e) {
+            throw new DefinitionException("Cannot write " + file + ": " + e.getMessage(), e);
         }
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------
 
     private List<Element> entities() {
-        return children(doc.getDocumentElement(), "entity");
+        List<Element> out = new ArrayList<>();
+        for (MappingFile f : files) {
+            if (!f.deleted) {
+                out.addAll(children(f.doc.getDocumentElement(), "entity"));
+            }
+        }
+        return out;
+    }
+
+    private MappingFile fileOf(Element e) {
+        for (MappingFile f : files) {
+            if (f.doc == e.getOwnerDocument()) {
+                return f;
+            }
+        }
+        throw new IllegalStateException("element of no mapping file");
     }
 
     private Element findEntity(String name) {
@@ -1236,8 +1329,10 @@ public final class ModelEditor {
 
     private String simple(String className) {
         String c = className.strip();
-        if (pkg != null && c.startsWith(pkg + ".")) {
-            return c.substring(pkg.length() + 1);
+        for (String pkg : packages) {
+            if (c.startsWith(pkg + ".")) {
+                return c.substring(pkg.length() + 1);
+            }
         }
         int dot = c.lastIndexOf('.');
         return dot < 0 ? c : c.substring(dot + 1);
@@ -1263,7 +1358,7 @@ public final class ModelEditor {
         Node parent = ref.getParentNode();
         String indent = indentOf(ref);
         parent.insertBefore(node, ref);
-        parent.insertBefore(doc.createTextNode("\n" + indent), ref);
+        parent.insertBefore(ref.getOwnerDocument().createTextNode("\n" + indent), ref);
     }
 
     private static String indentOf(Element e) {

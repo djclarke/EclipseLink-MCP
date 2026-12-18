@@ -95,7 +95,7 @@ class JdbcDriversTest {
                   user: SA
                   password: ""
                 model:
-                  mappings: model/eclipselink-orm.xml
+                  mappings: model
                 """);
 
         ServerDefinition def = new DefinitionLoader(n -> null).load(dir);

@@ -298,6 +298,6 @@ class AuditTest {
         assertEquals(1, edit("audit", "Order", "values"));
         assertEquals(1, edit("audit", "Order.version", "values"));
         assertEquals(0, edit("audit", "Order.status", "none"));
-        assertFalse(Files.readString(definition.resolve("model/eclipselink-orm.xml")).contains("\"mcp.audit\" value=\"values\""));
+        assertFalse(TestModels.read(definition).contains("\"mcp.audit\" value=\"values\""));
     }
 }

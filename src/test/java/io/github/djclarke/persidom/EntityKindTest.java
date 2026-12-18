@@ -66,12 +66,13 @@ class EntityKindTest {
                 }
             }
         }
-        orm = dir.resolve("model/eclipselink-orm.xml");
+        orm = dir.resolve("model");
     }
 
     /** Adds (or replaces) an entity property just before its attributes. */
     private void property(String entity, String name, String value) throws IOException {
-        String xml = Files.readString(orm);
+        Path file = orm.resolve(entity + ".xml");
+        String xml = Files.readString(file);
         int start = xml.indexOf("<entity class=\"" + entity + "\"");
         int end = xml.indexOf("</entity>", start);
         String block = xml.substring(start, end).replaceAll("\\s*<property name=\"" + name + "\" value=\"[^\"]*\"/>",
@@ -80,7 +81,7 @@ class EntityKindTest {
             block = block.replace("<attributes>", "<property name=\"" + name + "\" value=\"" + value
                     + "\"/>\n        <attributes>");
         }
-        Files.writeString(orm, xml.substring(0, start) + block + xml.substring(end));
+        Files.writeString(file, xml.substring(0, start) + block + xml.substring(end));
     }
 
     private ModelRuntime start() {

@@ -30,7 +30,7 @@ connection:
     max: 4
 
 model:
-  mappings: model/eclipselink-orm.xml
+  mappings: model
 
 tools:
   # Entities that may be written and the actions allowed on each (default: none, read-only). Update and delete

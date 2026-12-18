@@ -82,12 +82,11 @@ class ChangedAttributesLockTest {
                 }
             }
         }
-        Path orm = dir.resolve("model/eclipselink-orm.xml");
-        ModelEditor editor = ModelEditor.read(orm);
+        ModelEditor editor = ModelEditor.read(dir.resolve("model"));
         editor.unsetVersion("Customer");
         editor.removeAttribute("Customer", "version", false);
         editor.lockChanged("Customer", false);
-        editor.write(orm);
+        editor.write();
         return dir;
     }
 
@@ -126,11 +125,11 @@ class ChangedAttributesLockTest {
     @Test
     void editPlacesTheLockAndKeepsOtherLocksApart() throws IOException {
         Path dir = start();
-        String xml = Files.readString(dir.resolve("model/eclipselink-orm.xml"));
+        String xml = Files.readString(dir.resolve("model/Customer.xml"));
         int customer = xml.indexOf("class=\"Customer\"");
         assertTrue(xml.indexOf("<optimistic-locking type=\"CHANGED_COLUMNS\"/>", customer)
                 < xml.indexOf("<attributes>", customer), xml);
-        ModelEditor editor = ModelEditor.read(dir.resolve("model/eclipselink-orm.xml"));
+        ModelEditor editor = ModelEditor.read(dir.resolve("model"));
         DefinitionException hasVersion = assertThrows(DefinitionException.class,
                 () -> editor.lockChanged("Order", false));
         assertTrue(hasVersion.getMessage().contains("version"), hasVersion.getMessage());
@@ -229,7 +228,7 @@ class ChangedAttributesLockTest {
     @Test
     void floatingPointAndLargeObjectAttributesAreRefused() throws IOException {
         Path dir = start("ALTER TABLE CUSTOMER ADD RATING DOUBLE PRECISION", "ALTER TABLE CUSTOMER ADD NOTES CLOB");
-        Path orm = dir.resolve("model/eclipselink-orm.xml");
+        Path orm = dir.resolve("model/Customer.xml");
         String xml = Files.readString(orm);
         int at = xml.lastIndexOf("<basic", xml.indexOf("name=\"email\""));
         Files.writeString(orm, xml.substring(0, at)

@@ -72,6 +72,22 @@ JSON overrides only. No separate YAML/JSON model config. The design-time skill c
 Why: the design-time session works with EclipseLink's own formats, so what the skill saves is exactly what the runtime
 loads, with nothing to translate.
 
+### M. One mapping file per entity
+
+*Decided 2026-12-17 (Doug: "stay with xml but in the model folder we have an xml file per entity type").* The model
+stays EclipseLink ORM XML (Q7), but as one file per entity: `model/<Entity>.xml`, each a complete `<entity-mappings>`
+with its own `<package>`. `model.mappings` names the folder, and every `*.xml` file in it is a mapping file, read in
+name order, so the descriptor lists nothing. There is no common file: `<package>` is the only shared setting, and
+shared metadata such as sequence generators or converters can go in a file of its own in the folder when it is
+needed. `init` and the samples write the folder; `edit` writes only the files it changes, renames the file of a
+renamed entity and deletes the file of a removed one. A `model.mappings` that names one file still loads, for
+definitions written before this.
+
+Why: a definition lives in git, and the skill commits each step (decision R). With one file per entity, a step's diff
+and a reviewer's attention land on the entities it changed, and two people changing different entities do not
+conflict. EclipseLink reads several mapping files in one persistence unit natively, so the runtime needs no custom
+metadata source. Listing the files in the descriptor was left out because it is one more thing to keep in step.
+
 ### S16. Relationship mapping defaults and ownership
 
 *Decided 2026-12-12 (Doug).* Schema mapping stays simple: the best possible defaults, with explicit options for the

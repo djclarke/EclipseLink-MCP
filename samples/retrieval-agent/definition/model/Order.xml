@@ -23,41 +23,6 @@
                  version="5.0">
     <package>orders</package>
 
-    <entity class="Customer" access="VIRTUAL">
-        <table name="CUSTOMER"/>
-        <optimistic-locking type="CHANGED_COLUMNS"/>
-        <property name="mcp.description" value="A business customer"/>
-        <property name="mcp.kind" value="writable"/>
-        <attributes>
-            <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
-            <basic name="name" attribute-type="String"><column name="NAME"/></basic>
-            <basic name="region" attribute-type="String">
-                <column name="REGION"/>
-                <property name="mcp.description"
-                          value="Canadian province the customer is in: Ontario, Quebec, British Columbia or Alberta"/>
-            </basic>
-            <one-to-many name="orders" target-entity="orders.Order" mapped-by="customer" attribute-type="java.util.List"/>
-        </attributes>
-    </entity>
-
-    <entity class="Product" access="VIRTUAL">
-        <table name="PRODUCT"/>
-        <property name="mcp.description" value="A product or service in the catalogue"/>
-        <attributes>
-            <id name="id" attribute-type="Long"><column name="ID"/></id>
-            <basic name="name" attribute-type="String"><column name="NAME"/></basic>
-            <basic name="category" attribute-type="String">
-                <column name="CATEGORY"/>
-                <property name="mcp.description" value="Hardware, Software, Services or Accessories"/>
-            </basic>
-            <basic name="price" attribute-type="java.math.BigDecimal">
-                <column name="PRICE" precision="10" scale="2"/>
-                <property name="mcp.description"
-                          value="Current list price in CAD. Not used for revenue: order lines carry the price agreed"/>
-            </basic>
-        </attributes>
-    </entity>
-
     <entity class="Order" access="VIRTUAL">
         <table name="ORDERS"/>
         <property name="mcp.description"
@@ -89,29 +54,6 @@
                 <join-column name="CUSTOMER_ID"/>
             </many-to-one>
             <one-to-many name="lines" target-entity="orders.OrderLine" mapped-by="order" attribute-type="java.util.List"/>
-        </attributes>
-    </entity>
-
-    <entity class="OrderLine" access="VIRTUAL">
-        <table name="ORDER_LINE"/>
-        <property name="mcp.description" value="One product on an order, at the price agreed for that order"/>
-        <attributes>
-            <id name="id" attribute-type="Long"><column name="ID"/></id>
-            <basic name="quantity" attribute-type="Integer"><column name="QUANTITY"/></basic>
-            <basic name="price" attribute-type="java.math.BigDecimal">
-                <column name="PRICE" precision="10" scale="2"/>
-                <property name="mcp.description" value="Unit price agreed on the order, in CAD"/>
-            </basic>
-            <basic name="lineTotal" attribute-type="java.math.BigDecimal">
-                <column name="LINE_TOTAL" precision="12" scale="2" insertable="false" updatable="false"/>
-                <property name="mcp.description" value="quantity x price, in CAD (computed by the database). Sum this for revenue"/>
-            </basic>
-            <many-to-one name="order" target-entity="orders.Order" fetch="LAZY">
-                <join-column name="ORDER_ID"/>
-            </many-to-one>
-            <many-to-one name="product" target-entity="orders.Product" fetch="LAZY">
-                <join-column name="PRODUCT_ID"/>
-            </many-to-one>
         </attributes>
     </entity>
 </entity-mappings>

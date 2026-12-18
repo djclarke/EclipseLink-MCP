@@ -58,7 +58,7 @@ class EditCommandTest {
         assertEquals(0, InitCommand.run(new String[] {"--url", TestDatabase.URL, "--user", TestDatabase.READER_USER,
                 "--password-env", "GEN_PW", "--include", "*", "--out", dir.toString()}, ENV,
                 new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8)));
-        orm = dir.resolve("model/eclipselink-orm.xml");
+        orm = dir;
     }
 
     private int edit(String... args) {
@@ -99,7 +99,7 @@ class EditCommandTest {
         assertTrue(out.contains("OrderLine is locked through order"), out);
         assertEquals(Map.of("through", "order", "entity", "Orders", "version", "version", "input", "orderVersion"),
                 describe("OrderLine").get("lock"));
-        assertTrue(Files.readString(orm).contains("<property name=\"mcp.lock-through\" value=\"order\"/>"));
+        assertTrue(TestModels.read(orm).contains("<property name=\"mcp.lock-through\" value=\"order\"/>"));
 
         assertEquals(1, edit("lock-through", "Orders", "orderLines"));
         assertTrue(err.contains("not an owning to-one"), err);
@@ -142,19 +142,19 @@ class EditCommandTest {
     void setKindChecksTheRulesOfEachKind() throws Exception {
         assertEquals("external", describe("Product").get("kind"), "the default");
         assertEquals(0, edit("add-inverse", "OrderLine", "product"), err);
-        String before = Files.readString(orm);
+        String before = TestModels.read(orm);
         assertEquals(1, edit("set-kind", "Product", "reference"));
         assertTrue(err.contains("Product is a reference entity") && err.contains("orderLines (OrderLine, external)")
                 && err.contains("edit remove-attribute Product"), err);
-        assertEquals(before, Files.readString(orm), "a refused edit changes nothing");
+        assertEquals(before, TestModels.read(orm), "a refused edit changes nothing");
 
         assertEquals(0, edit("remove-attribute", "Product", "orderLines"), err);
         assertEquals(0, edit("set-kind", "Product", "reference", "--ttl", "1h"), err);
         assertTrue(out.contains("Product is reference: read only, in the shared cache for 1h"), out);
         assertEquals("reference", describe("Product").get("kind"));
-        assertTrue(Files.readString(orm).contains("<property name=\"mcp.cache-ttl\" value=\"1h\"/>"));
+        assertTrue(TestModels.read(orm).contains("<property name=\"mcp.cache-ttl\" value=\"1h\"/>"));
         assertEquals(0, edit("set-kind", "Product", "external"), err);
-        assertFalse(Files.readString(orm).contains("mcp.cache-ttl"), "the time to live goes with the kind");
+        assertFalse(TestModels.read(orm).contains("mcp.cache-ttl"), "the time to live goes with the kind");
 
         assertEquals(1, edit("set-kind", "Orders", "writable", "--ttl", "1h"));
         assertTrue(err.contains("--ttl applies to reference entities only"), err);
@@ -187,6 +187,8 @@ class EditCommandTest {
         assertEquals(0, edit("rename-entity", "Orders", "Order"), err);
         assertTrue(out.contains("Renamed entity Orders to Order (1 relationship targets updated)"), out);
         assertTrue(out.contains("Updated root in queries/recent.yaml"), out);
+        assertTrue(out.contains("Renamed model/Orders.xml to Order.xml"), out);
+        assertTrue(Files.exists(dir.resolve("model/Order.xml")) && !Files.exists(dir.resolve("model/Orders.xml")));
         assertTrue(Files.readString(dir.resolve("queries/recent.yaml")).contains("root: Order   # the generated name"));
         assertEquals(0, call("query_recent", "{\"pageSize\": 1}"));
         assertTrue(out.contains("\"entity\" : \"Order\""), out);
@@ -221,14 +223,14 @@ class EditCommandTest {
 
         assertEquals(0, edit("add-inverse", "OrderLine", "product", "sales"), err);
         assertEquals(List.of("sales"), relationships(describe("Product")));
-        String before = Files.readString(orm);
+        String before = TestModels.read(orm);
         assertEquals(1, edit("add-inverse", "OrderLine", "product"));
         assertTrue(err.contains("Product.sales is already the inverse of OrderLine.product"), err);
         assertEquals(1, edit("add-inverse", "Orders", "orderLines"));
         assertTrue(err.contains("not an owning many-to-one"), err);
         assertEquals(1, edit("add-inverse", "Orders", "status"));
         assertTrue(err.contains("not an owning many-to-one"), err);
-        assertEquals(before, Files.readString(orm), "a refused edit changes nothing");
+        assertEquals(before, TestModels.read(orm), "a refused edit changes nothing");
 
         // The owning side cannot go while its inverse is mapped.
         assertEquals(1, edit("remove-attribute", "OrderLine", "product"));
@@ -239,12 +241,12 @@ class EditCommandTest {
 
     @Test
     void ownedCollectionsAreDeletedWithTheirParent() throws Exception {
-        assertTrue(Files.readString(orm).contains("mapped-by=\"order\" attribute-type=\"java.util.List\">"
+        assertTrue(TestModels.read(orm).contains("mapped-by=\"order\" attribute-type=\"java.util.List\">"
                 + "<private-owned/></one-to-many>"), "init makes an order's lines owned");
         assertEquals(Boolean.TRUE, ((List<?>) describe("Orders").get("relationships")).stream().map(Map.class::cast)
                 .filter(r -> r.get("name").equals("orderLines")).findFirst().orElseThrow().get("owned"));
         assertEquals(0, edit("owned", "Orders", "orderLines", "none"), err);
-        assertFalse(Files.readString(orm).contains("private-owned"));
+        assertFalse(TestModels.read(orm).contains("private-owned"));
         assertEquals(0, edit("owned", "Orders", "orderLines"), err);
         assertTrue(out.contains("Orders.orderLines is owned: deleting Orders deletes its OrderLine rows too"), out);
         assertEquals(1, edit("owned", "OrderLine", "product"));
@@ -261,13 +263,13 @@ class EditCommandTest {
         assertEquals(0, edit("ordered", "Orders", "orderLines", "quantity"), err);
         assertTrue(out.contains("Orders.orderLines keeps its OrderLine rows in the order of OrderLine.quantity (0 is "
                 + "the first)"), out);
-        assertTrue(Files.readString(orm).contains("<property name=\"mcp.position\" value=\"quantity\"/>"));
+        assertTrue(TestModels.read(orm).contains("<property name=\"mcp.position\" value=\"quantity\"/>"));
         assertEquals(1, edit("ordered", "Orders", "orderLines", "price"));
         assertTrue(err.contains("OrderLine.price is not an integer attribute"), err);
         assertEquals(1, edit("ordered", "OrderLine", "order", "quantity"));
         assertTrue(err.contains("is not a one-to-many collection"), err);
         assertEquals(0, edit("ordered", "Orders", "orderLines", "none"), err);
-        assertFalse(Files.readString(orm).contains("mcp.position"));
+        assertFalse(TestModels.read(orm).contains("mcp.position"));
     }
 
     @Test
@@ -318,8 +320,11 @@ class EditCommandTest {
         assertEquals(0, call("find_entity", "{\"entity\":\"OrderLine\",\"id\":4}"));
         assertTrue(out.contains("\"productId\" : 3"), out);
 
+        String product = Files.readString(dir.resolve("model/Product.xml"));
         assertEquals(0, edit("remove-entity", "Customer"), err);
         assertTrue(out.contains("Added Orders.customerId for column CUSTOMER_ID"), out);
+        assertFalse(Files.exists(dir.resolve("model/Customer.xml")), "the entity's file goes with it");
+        assertEquals(product, Files.readString(dir.resolve("model/Product.xml")), "files no edit touched stay as is");
         try (ModelRuntime m = ModelRuntime.start(new DefinitionLoader(ENV::get).load(dir))) {
             assertEquals(Set.of("OrderLine", "Orders", "Product"), m.entities().keySet());
         }
@@ -350,11 +355,30 @@ class EditCommandTest {
                   - { aggregate: count, path: id, as: orders }
                 groupBy: [customer.region]
                 """);
-        String before = Files.readString(orm);
+        String before = TestModels.read(orm);
         assertEquals(1, edit("rename-attribute", "Customer", "region", "area"));
         assertTrue(err.contains("Edit not applied") && err.contains("by_region") && err.contains("region"), err);
-        assertEquals(before, Files.readString(orm), "the ORM file is restored");
+        assertEquals(before, TestModels.read(orm), "the ORM file is restored");
         assertEquals(1, edit("rename-entity", "Orders", "1Order"));
-        assertEquals(before, Files.readString(orm));
+        assertEquals(before, TestModels.read(orm));
+
+        // A renamed entity's file is renamed back: a flow-style report root is not updated, so validation fails.
+        Files.writeString(dir.resolve("reports/by-region.yaml"), "{ name: by_region, root: Orders, "
+                + "select: [{ aggregate: count, path: id, as: orders }] }\n");
+        assertEquals(1, edit("rename-entity", "Orders", "Order"));
+        assertTrue(err.contains("Edit not applied"), err);
+        assertEquals(before, TestModels.read(orm), "Orders.xml is back and Order.xml is gone");
+    }
+
+    @Test
+    void initWritesOneMappingFilePerEntity() throws Exception {
+        try (var files = Files.list(dir.resolve("model"))) {
+            assertEquals(Set.of("Customer.xml", "OrderLine.xml", "Orders.xml", "Product.xml"),
+                    files.map(p -> p.getFileName().toString()).collect(java.util.stream.Collectors.toSet()));
+        }
+        String customer = Files.readString(dir.resolve("model/Customer.xml"));
+        assertTrue(customer.contains("<package>") && customer.contains("<entity class=\"Customer\""), customer);
+        assertFalse(customer.contains("class=\"Orders\""), "one entity per file");
+        assertTrue(Files.readString(dir.resolve("persidom.yaml")).contains("mappings: model"));
     }
 }

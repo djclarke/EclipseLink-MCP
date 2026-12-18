@@ -39,7 +39,7 @@ connection:
     max: 4
 
 model:
-  mappings: model/eclipselink-orm.xml
+  mappings: model
 
 # Read-only: no tools.writes. The agent investigates and reports; people decide what to do.
 tools:

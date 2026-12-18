@@ -97,7 +97,7 @@ class ChinookHistoryTest {
         // enable-history.sh's first edit, before the DBA has run history-*.sql: nothing changes, and the DDL is shown
         assertEquals(1, edit.run(artist));
         assertTrue(err.toString(StandardCharsets.UTF_8).contains("CREATE SCHEMA IF NOT EXISTS audit;"), err.toString());
-        assertTrue(!Files.readString(def.resolve("model/eclipselink-orm.xml")).contains("mcp.history"));
+        assertTrue(!TestModels.read(def).contains("mcp.history"));
 
         // The DBA runs the history script; now the edit goes through
         ChinookDatabase.runScript(env, ChinookDatabase.HISTORY_OVERLAY);
@@ -397,18 +397,18 @@ class ChinookHistoryTest {
         ByteArrayOutputStream err = new ByteArrayOutputStream();
         EditCommand edit = new EditCommand(env, new PrintStream(out, true, StandardCharsets.UTF_8),
                 new PrintStream(err, true, StandardCharsets.UTF_8));
-        String before = Files.readString(def.resolve("model/eclipselink-orm.xml"));
+        String before = TestModels.read(def);
 
         assertEquals(1, edit.run(new String[] {"--definition", def.toString(), "history", "Playlist", "none"}));
         assertTrue(err.toString(StandardCharsets.UTF_8).contains("locked through Playlist"), err.toString());
-        assertEquals(before, Files.readString(def.resolve("model/eclipselink-orm.xml")), "nothing changed");
+        assertEquals(before, TestModels.read(def), "nothing changed");
 
         // Default table: <table>_hist beside the entity's table, which the DBA has not created
         err.reset();
         assertEquals(1, edit.run(new String[] {"--definition", def.toString(), "history", "Genre"}));
         assertTrue(err.toString(StandardCharsets.UTF_8).contains("CREATE TABLE genre_hist AS SELECT genre_id, name "
                 + "FROM genre WHERE 1 = 0;"), err.toString());
-        assertEquals(before, Files.readString(def.resolve("model/eclipselink-orm.xml")), "nothing changed");
+        assertEquals(before, TestModels.read(def), "nothing changed");
     }
 
     private static Path copy(Path from, Path to) throws IOException {

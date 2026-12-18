@@ -193,8 +193,12 @@ public final class DefinitionLoader {
         require(d.connection() != null && d.connection().url() != null, "connection.url is required");
         require(d.model() != null && d.model().mappings() != null, "model.mappings is required");
         Path mappings = dir.resolve(d.model().mappings()).normalize();
-        require(Files.isRegularFile(mappings), "model.mappings file not found: " + mappings);
+        require(Files.exists(mappings), "model.mappings not found: " + mappings);
         require(mappings.startsWith(dir), "model.mappings must be inside the definition directory");
+        require(!mappings.equals(dir), "model.mappings must name the model folder (such as model), not the "
+                + "definition directory");
+        require(!MappingFiles.list(mappings).isEmpty(), "model.mappings folder " + mappings + " has no .xml "
+                + "mapping files; it holds one per entity, such as " + d.model().mappings() + "/Customer.xml");
         require(d.model().schema() == null,
                 "model.schema is not supported yet in this POC; qualify tables in the mappings instead");
         require(d.model().bindings() == null,

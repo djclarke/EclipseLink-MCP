@@ -104,7 +104,7 @@ both more accurate and safer than text-to-SQL:
   join. It cannot get a join wrong or invent a column: an unknown attribute is an error the model can read and fix.
 - **Business meaning is written down once.** What "late" means, which price counts for revenue, and that a
   quarter is a calendar quarter are in the definition: in attribute descriptions
-  ([eclipselink-orm.xml](definition/model/eclipselink-orm.xml)), in the server's instructions
+  ([model/Order.xml](definition/model/Order.xml) and the other entity files), in the server's instructions
   ([persidom.yaml](definition/persidom.yaml)), and in named reports that apply the rule
   ([late-orders.yaml](definition/reports/late-orders.yaml)). Every agent that uses the server gets the same answer.
 - **Bounded and audited.** Filters are structured and there is no way to send SQL. The server pages and caps
