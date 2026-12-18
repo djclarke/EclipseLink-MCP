@@ -13,7 +13,7 @@ A release is a **GitHub Release** on this repository, tagged `v<version>`, with 
 | File | What it is |
 |---|---|
 | `persidom-mcp-server-<version>.jar` | The runtime: the shaded JAR from `mvn verify`, with all its dependencies. Its manifest carries `Implementation-Version: <version>`. |
-| `persidom-mcp-skills-<version>.zip` | The contents of `skills/`, one folder per skill, in [Agent Skills](https://agentskills.io) format ([decision N](design/decisions.md#n-agent-neutral-by-default)), to unzip into an agent's skills folder. |
+| `persidom-mcp-skills-<version>.zip` | The contents of `skills/`, one folder per skill, in [Agent Skills](https://agentskills.io) format ([decision N](design/decisions.md#n-agent-neutral-by-default)), to unzip into an agent's skills folder. The build writes the release's version into each skill's `runtime-version` file, so the skill downloads the runtime JAR of the same release. |
 | `LICENSE.md`, `NOTICE.md` | The licenses and the notices for what the runtime bundles. `NOTICE.md` covers only what ships; sample notices stay in `samples/NOTICE.md`. |
 | `SHA256SUMS` | SHA-256 of every file above, in `sha256sum` format. |
 
@@ -80,7 +80,9 @@ java -jar persidom-mcp-server-0.1.0-alpha.1.jar --help
 
 To try it the way users will, use it from a definition repository. The private `chinook-mcp-sample` repository
 installs the draft's JAR into the local Maven repository with its `etc/install-runtime.sh` and pins that version in
-its `pom.xml`. The skills zip can be unzipped into a scratch project's `.agents/skills/` or `.claude/skills/`.
+its `pom.xml`. The skills zip can be unzipped into a scratch project's `.agents/skills/` or `.claude/skills/`; its
+skill downloads the runtime from the release, which a draft does not allow, so point it at the JAR you downloaded
+with `export PERSIDOM_MCP_JAR=/tmp/emcp/persidom-mcp-server-<version>.jar`.
 
 Anything that needs fixing is fixed on `main` by an ordinary PR; then run the workflow again for the same version.
 
@@ -95,7 +97,11 @@ When the rehearsal passes:
    **docs** by hand on the tag (**Run workflow**, "Use workflow from" the tag).
 3. The release, its files and its tag are now public and permanent: don't delete or move them. Downloads need no
    sign-in: `https://github.com/djclarke/Persidom-MCP/releases/download/v<version>/<file>`.
-4. After a final release (no suffix), start the next docs draft as described in
+4. In an ordinary PR, set `skills/configure-server-from-schema/runtime-version` on `main` to the version just
+   published. The Claude Code plugin follows `main`, and that file is the runtime release its skill downloads
+   ([decision K](design/decisions.md#k-skills-ship-without-a-clone)). Don't set it before publishing: a draft's files
+   can't be downloaded without a sign-in.
+5. After a final release (no suffix), start the next docs draft as described in
    [CONTRIBUTING.md](CONTRIBUTING.md#the-published-site), and move `main` to the next snapshot if it isn't already.
 
 A draft that is no longer wanted can be deleted under **Releases**; it leaves nothing behind.
@@ -114,4 +120,4 @@ mvn install:install-file -Dfile=persidom-mcp-server-0.1.0-alpha.1.jar \
 
 - Signing and build provenance (for example GitHub artifact attestations) for the release files.
 - Testing each release on the Java versions after 21 (roadmap V1).
-- The skills as a Claude Code plugin, and skills that work without a clone (roadmap P9).
+- A Claude Code plugin version pinned to each release; the plugin follows `main` for now (roadmap P9).

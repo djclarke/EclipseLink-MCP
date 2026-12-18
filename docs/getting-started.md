@@ -5,9 +5,11 @@ You can run the runtime from a release download ([From a release](#from-a-releas
 runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.
 
-A second way is planned but not built yet: install only the skills, as a plain skills download for any agent that
-supports [Agent Skills](https://agentskills.io) or as a Claude Code plugin, with a released runtime JAR, and generate the server into your own git repository, with no clone or Maven build (roadmap
-[P8, P9 and D1](../design/roadmap.md#two-ways-to-use-persidom-mcp)).
+A second way needs no clone and no Maven build: install only the skills, as a plain skills download for any agent
+that supports [Agent Skills](https://agentskills.io) or as a Claude Code plugin, and the skill downloads the released
+runtime JAR for you ([Install the skill](building-a-definition.md#install-the-skill)). Generating the server into
+your own git repository, with its build and CI, is still to come (roadmap
+[D1 and D2](../design/roadmap.md#two-ways-to-use-persidom-mcp)).
 
 ## What you need
 
@@ -57,8 +59,10 @@ java -jar persidom-mcp-server-0.1.0-alpha.1.jar --help
 
 The JAR is the same runtime the other pages call `persidom-mcp-server.jar`. The skills zip
 (`persidom-mcp-skills-<version>.zip`) holds one folder per skill, in Agent Skills format, to unzip into your
-agent's skills folder (for example `.agents/skills/` or `.claude/skills/`); in this pre-release the skill still
-assumes a clone in places (roadmap P9). The runtime is not in any Maven repository: to run it from a Maven build,
+agent's skills folder (for example `.agents/skills/` or `.claude/skills/`), as
+[Install the skill](building-a-definition.md#install-the-skill) shows; there is also a Claude Code plugin. A skill
+from a release after `0.1.0-alpha.2` downloads and checks the runtime JAR of its own release, so you don't need to
+download the JAR yourself. The runtime is not in any Maven repository: to run it from a Maven build,
 install the downloaded JAR into your local repository with `mvn install:install-file`
 ([how](../RELEASING.md#using-a-release-from-maven)).
 
@@ -67,7 +71,7 @@ install the downloaded JAR into your local repository with `mvn install:install-
 | You want to | Do this |
 |---|---|
 | See a server working | Carry on with this page, which runs the small H2 sample. The [Chinook](../samples/chinook/README.md) and [AdventureWorks](../samples/adventureworks/README.md) samples are larger, on PostgreSQL. |
-| Generate a server for your own database | Open your coding agent in the clone, for example Claude Code, and ask it to "configure a Persidom MCP server for my database". The clone links the [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill from `.claude/skills/` and `.agents/skills/`, so Claude Code and OpenAI Codex find it with no install; [other agents](building-a-definition.md#use-the-skill) take it from their own skills folder. [Building a server definition](building-a-definition.md) explains the steps, and the [Chinook walkthrough](../samples/chinook/from-scratch/README.md) runs them on stock Chinook in PostgreSQL. |
+| Generate a server for your own database | [Install the skill](building-a-definition.md#install-the-skill) (a skills download or the Claude Code plugin, no clone needed), open your coding agent in your own folder, and ask it to "configure a Persidom MCP server for my database". Or open your agent in the clone: the clone links the [configure-server-from-schema](../skills/configure-server-from-schema/SKILL.md) skill from `.claude/skills/` and `.agents/skills/`, so Claude Code and OpenAI Codex find it with no install; [other agents](building-a-definition.md#use-the-skill) take it from their own skills folder. [Building a server definition](building-a-definition.md) explains the steps, and the [Chinook walkthrough](../samples/chinook/from-scratch/README.md) runs them on stock Chinook in PostgreSQL. |
 
 ## A server is a definition plus the runtime
 

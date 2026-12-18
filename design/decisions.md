@@ -369,6 +369,26 @@ public").* Releases are GitHub Releases on this repository, built by a manually 
 Why: it rehearses the real process, on the real repository, with nothing to move later; a private releases
 repository would need a token for every download and a move at the first public release.
 
+### K. Skills ship without a clone
+
+*Decided 2026-12-18 with roadmap P9 ([#77](https://github.com/djclarke/Persidom-MCP/issues/77)), within
+[decision N](#n-agent-neutral-by-default).* The design-time skills reach users through two channels that package the
+same `skills/` folders: the skills zip on each release, for any agent that supports Agent Skills, and a Claude Code
+plugin, with this repository as its marketplace (`.claude-plugin/marketplace.json`, plugin in `plugin/`, whose
+`skills/` links to the repository's `skills/`).
+
+- The runtime JAR is found by a script in the skill (`scripts/persidom-runtime.sh`), not by the agent: a JAR the user
+  names, then a clone's build, then a release, downloaded once into `~/.persidom-mcp/` and checked against the
+  release's `SHA256SUMS`. JDBC drivers come from Maven Central the same way, checked against Central's SHA-1.
+- The release is named in the skill's `runtime-version` file. The release build writes its own version there in the
+  skills zip, so a skill from a release always uses that release's runtime. On `main` the file names the last
+  published release, updated after each publish, and that is what the plugin, which follows `main`, uses.
+- The plugin manifest pins no `version`, so Claude Code updates it with `main`'s commits.
+
+Why: the logic stays in a script that works by hand and in any agent, the skill stays the single source, and a
+checksum guards every download. Pinning the plugin to each release (a release-tagged marketplace or an archive
+source) can follow once releases are regular.
+
 ### S22. Docs draft version name
 
 *Decided 2026-12-16 (Doug).* The docs site's live draft from `main` is `0.1-draft`, not `1.0-draft`, matching the

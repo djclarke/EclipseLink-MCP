@@ -21,5 +21,7 @@ sha256sum -c --ignore-missing SHA256SUMS        # macOS: shasum -a 256 -c --igno
 ## Getting started
 
 [Getting started](https://github.com/@REPOSITORY/blob/v@VERSION/docs/getting-started.md#from-a-release) shows how to
-run the runtime from this release. The skills still describe a clone of the repository in places; installing them
-without one is roadmap P9.
+run the runtime from this release, and
+[Install the skill](https://github.com/@REPOSITORY/blob/v@VERSION/docs/building-a-definition.md#install-the-skill)
+how to use the skills zip or the Claude Code plugin. The skills in this zip download and check this release's runtime
+JAR themselves, so they need no clone.
