@@ -13,4 +13,4 @@
 # The Persidom MCP runtime release this skill downloads (scripts/persidom-runtime.sh), when it is not run from a
 # built clone. A release's skills zip carries that release's own version here; on main it names the last
 # published release (RELEASING.md, step 3). PERSIDOM_MCP_VERSION overrides it.
-0.1.0-alpha.3
+0.1.0-alpha.4
