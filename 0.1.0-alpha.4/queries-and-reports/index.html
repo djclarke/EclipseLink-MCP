@@ -1,0 +1,1485 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Dynamic, codeless MCP for any relational database, built on EclipseLink™. An incubator project, independent and not an official Eclipse Foundation or EclipseLink project.">
+      
+      
+      
+        <link rel="canonical" href="https://djclarke.github.io/Persidom-MCP/0.1.0-alpha.4/queries-and-reports/">
+      
+      
+        <link rel="prev" href="../reading-data/">
+      
+      
+        <link rel="next" href="../entity-kinds/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Named queries and reports - Persidom MCP</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#named-queries-and-reports" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  Incubator project: independent, not an official Eclipse Foundation or EclipseLink project. Formats and tool names
+  may change before a release.
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  This is not the latest release of these docs.
+  <a href="../.."><strong>Go to the latest.</strong></a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Persidom MCP" class="md-header__button md-logo" aria-label="Persidom MCP" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Persidom MCP
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Named queries and reports
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/djclarke/Persidom-MCP" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    djclarke/Persidom-MCP
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Persidom MCP" class="md-nav__button md-logo" aria-label="Persidom MCP" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Persidom MCP
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/djclarke/Persidom-MCP" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    djclarke/Persidom-MCP
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../building-a-definition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building a server definition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using a server
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Using a server
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reading-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named queries and reports
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named queries and reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#named-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Named queries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#named-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Named reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding one
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moving-from-yaml-queries-and-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moving from YAML queries and reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-built-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not built yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entity-kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entity kinds: reference, external and writable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../writes-and-locking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writes and optimistic locking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../history-and-as-of/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Row history and as-of reads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit log and change records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a server for others
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Running a server for others
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packaging a server for others
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connecting-clients/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connecting agents and clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-http-oauth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote HTTP with OAuth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connections-and-monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connections, pool and monitoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#named-queries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Named queries
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#named-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Named reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding one
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moving-from-yaml-queries-and-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moving from YAML queries and reports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-built-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not built yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="named-queries-and-reports">Named queries and reports<a class="headerlink" href="#named-queries-and-reports" title="Permanent link">&para;</a></h1>
+<p>The generic read tools let an agent explore. Named queries and reports give it one tool per use case, with a fixed
+shape you designed and reviewed: the right amount of related data, or the right totals, in one call. Agents supply
+only parameters and paging, never the filter, the joins or the shape.</p>
+<p>Both are standard JPQL <code>&lt;named-query&gt;</code> elements in the mapping file of the entity they read, <code>model/&lt;Entity&gt;.xml</code>,
+next to the mappings they depend on. What the <code>SELECT</code> returns decides the kind of tool:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Named query</th>
+<th>Named report</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JPQL</td>
+<td>Selects one entity: <code>SELECT o FROM Order o ...</code></td>
+<td>Selects values: <code>SELECT o.customer.region AS region, SUM(o.total) AS total ...</code></td>
+</tr>
+<tr>
+<td>Tool</td>
+<td><code>query_&lt;name&gt;</code></td>
+<td><code>report_&lt;name&gt;</code></td>
+</tr>
+<tr>
+<td>Returns</td>
+<td>Entities with a declared part of their related graph (nested JSON)</td>
+<td>Flat rows, one column per <code>AS</code> name</td>
+</tr>
+<tr>
+<td>Use it for</td>
+<td>"An order with its customer and its lines"</td>
+<td>"Sales and order count per region for a quarter"</td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>A <code>&lt;named-entity-graph&gt;</code> of the same name</td>
+<td>The select list</td>
+</tr>
+</tbody>
+</table>
+<p>The tool name comes from the part of the query name after the entity: <code>Order.orderDetails</code> is the tool
+<code>query_order_details</code>. <strong>Every named query in the model is a tool</strong> (decision S24), so a query you don't want
+agents to call does not belong in the model. The precise rules are in
+<a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.4/design/server-definition.md">server definition 2.12</a>.</p>
+<h2 id="named-queries">Named queries<a class="headerlink" href="#named-queries" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;entity</span><span class="w"> </span><span class="na">class=</span><span class="s">"Order"</span><span class="w"> </span><span class="na">access=</span><span class="s">"VIRTUAL"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;table</span><span class="w"> </span><span class="na">name=</span><span class="s">"ORDERS"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;named-query</span><span class="w"> </span><span class="na">name=</span><span class="s">"Order.orderDetails"</span><span class="nt">&gt;</span>
+<span class="w">        </span><span class="nt">&lt;description&gt;</span>Orders<span class="w"> </span>for<span class="w"> </span>one<span class="w"> </span>customer<span class="w"> </span>region,<span class="w"> </span>each<span class="w"> </span>with<span class="w"> </span>its<span class="w"> </span>customer<span class="w"> </span>and<span class="w"> </span>its<span class="w"> </span>lines.<span class="nt">&lt;/description&gt;</span>
+<span class="w">        </span><span class="nt">&lt;query&gt;</span>
+<span class="w">            </span>SELECT<span class="w"> </span>o<span class="w"> </span>FROM<span class="w"> </span>Order<span class="w"> </span>o
+<span class="w">            </span>WHERE<span class="w"> </span>o.customer.region<span class="w"> </span>=<span class="w"> </span>:region<span class="w"> </span>AND<span class="w"> </span>o.status<span class="w"> </span>=<span class="w"> </span>:status
+<span class="w">            </span>ORDER<span class="w"> </span>BY<span class="w"> </span>o.orderDate<span class="w"> </span>DESC
+<span class="w">        </span><span class="nt">&lt;/query&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.title"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Order details"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.optional"</span><span class="w"> </span><span class="na">value=</span><span class="s">"status"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.region"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Customer region: EAST, WEST or NORTH"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.status"</span><span class="w"> </span><span class="na">value=</span><span class="s">"OPEN, SHIPPED or CANCELLED (default: any)"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/named-query&gt;</span>
+<span class="w">    </span>...
+<span class="w">    </span><span class="nt">&lt;named-entity-graph</span><span class="w"> </span><span class="na">name=</span><span class="s">"Order.orderDetails"</span><span class="nt">&gt;</span><span class="w">      </span><span class="cm">&lt;!-- what is loaded AND what is returned --&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"orderDate"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"status"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"total"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"customer"</span><span class="w"> </span><span class="na">subgraph=</span><span class="s">"customer"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"lines"</span><span class="w"> </span><span class="na">subgraph=</span><span class="s">"lines"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;subgraph</span><span class="w"> </span><span class="na">name=</span><span class="s">"customer"</span><span class="nt">&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"name"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;/subgraph&gt;</span>
+<span class="w">        </span><span class="nt">&lt;subgraph</span><span class="w"> </span><span class="na">name=</span><span class="s">"lines"</span><span class="nt">&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"quantity"</span><span class="nt">/&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"price"</span><span class="nt">/&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"product"</span><span class="w"> </span><span class="na">subgraph=</span><span class="s">"lines.product"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;/subgraph&gt;</span>
+<span class="w">        </span><span class="nt">&lt;subgraph</span><span class="w"> </span><span class="na">name=</span><span class="s">"lines.product"</span><span class="nt">&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"name"</span><span class="nt">/&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"category"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;/subgraph&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/named-entity-graph&gt;</span>
+<span class="w">    </span><span class="nt">&lt;attributes&gt;</span>...<span class="nt">&lt;/attributes&gt;</span>
+<span class="nt">&lt;/entity&gt;</span>
+</code></pre></div>
+<p>You rarely write the graph by hand: <code>edit add-query</code> builds it from attribute paths (see
+<a href="#adding-one">Adding one</a>). An agent calls the tool with <code>{ "region": "EAST", "pageSize": 20 }</code> and gets:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"query"</span><span class="p">:</span><span class="w"> </span><span class="s2">"order_details"</span><span class="p">,</span><span class="w"> </span><span class="nt">"entity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Order"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1004</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"orderDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-09-02"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CANCELLED"</span><span class="p">,</span><span class="w"> </span><span class="nt">"total"</span><span class="p">:</span><span class="w"> </span><span class="s2">"240.00"</span><span class="p">,</span>
+<span class="w">               </span><span class="nt">"customer"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Initech"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">               </span><span class="nt">"lines"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nt">"quantity"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"price"</span><span class="p">:</span><span class="w"> </span><span class="s2">"120.00"</span><span class="p">,</span>
+<span class="w">                            </span><span class="nt">"product"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Gadget"</span><span class="p">,</span><span class="w"> </span><span class="nt">"category"</span><span class="p">:</span><span class="w"> </span><span class="s2">"HARDWARE"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"nextCursor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"bzox"</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong>The graph is the shape.</strong> It lists attributes and relationship paths. Every object also carries its key, and
+  its version if it has one, so an agent can go on to <code>find_entity</code> or a write tool. A query with no graph returns
+  the entity's default shape, as <code>find_entity</code> does.</li>
+<li><strong>The graph is the load plan.</strong> Each relationship level is read in one batch statement for the whole page. The
+  query above costs four statements per page (orders, customers, lines, products), whether the page has 3 rows or
+  500.</li>
+<li><strong>References are free.</strong> A to-one relationship outside the graph is returned as its key (<code>"customer": { "id": 3 }</code>),
+  read from the row's foreign key without another query.</li>
+<li>The graph is found by name: the one named like the query, or the one a <code>mcp.graph</code> hint names, so several queries
+  can share a graph.</li>
+<li>The tool's description lists the graph, so an agent can pick the query whose shape fits its question.</li>
+<li>Paging is stable: the server adds the entity's key to the <code>ORDER BY</code>.</li>
+</ul>
+<h2 id="named-reports">Named reports<a class="headerlink" href="#named-reports" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;named-query</span><span class="w"> </span><span class="na">name=</span><span class="s">"Order.salesByRegion"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;description&gt;</span>Total<span class="w"> </span>order<span class="w"> </span>value<span class="w"> </span>and<span class="w"> </span>order<span class="w"> </span>count<span class="w"> </span>per<span class="w"> </span>customer<span class="w"> </span>region<span class="w"> </span>for<span class="w"> </span>a<span class="w"> </span>date<span class="w"> </span>range,<span class="w"> </span>excluding<span class="w"> </span>cancelled<span class="w"> </span>orders.<span class="nt">&lt;/description&gt;</span>
+<span class="w">    </span><span class="nt">&lt;query&gt;</span><span class="cp">&lt;![CDATA[</span>
+<span class="cp">        SELECT o.customer.region AS region, COUNT(o.id) AS orderCount, SUM(o.total) AS totalValue</span>
+<span class="cp">        FROM Order o</span>
+<span class="cp">        WHERE o.orderDate &gt;= :fromDate AND o.orderDate &lt; :toDate AND o.status &lt;&gt; 'CANCELLED'</span>
+<span class="cp">        GROUP BY o.customer.region</span>
+<span class="cp">        ORDER BY totalValue DESC</span>
+<span class="cp">    ]]&gt;</span><span class="nt">&lt;/query&gt;</span>
+<span class="w">    </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.title"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Sales by region"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.fromDate"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Start of the range, inclusive"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.toDate"</span><span class="w"> </span><span class="na">value=</span><span class="s">"End of the range, exclusive"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;/named-query&gt;</span>
+</code></pre></div>
+<p>With <code>{ "fromDate": "2026-01-01", "toDate": "2027-01-01" }</code>, the sample database gives:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"report"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sales_by_region"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"columns"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"region"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"orderCount"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"integer"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">               </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"totalValue"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"string"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"rows"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"region"</span><span class="p">:</span><span class="w"> </span><span class="s2">"NORTH"</span><span class="p">,</span><span class="w"> </span><span class="nt">"orderCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"totalValue"</span><span class="p">:</span><span class="w"> </span><span class="s2">"12000.00"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">            </span><span class="p">{</span><span class="w"> </span><span class="nt">"region"</span><span class="p">:</span><span class="w"> </span><span class="s2">"WEST"</span><span class="p">,</span><span class="w"> </span><span class="nt">"orderCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"totalValue"</span><span class="p">:</span><span class="w"> </span><span class="s2">"6131.00"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">            </span><span class="p">{</span><span class="w"> </span><span class="nt">"region"</span><span class="p">:</span><span class="w"> </span><span class="s2">"EAST"</span><span class="p">,</span><span class="w"> </span><span class="nt">"orderCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"totalValue"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1870.00"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<ul>
+<li>Each select item becomes a column named by its <code>AS</code> alias; give every item one. The aliases can be used in
+  <code>ORDER BY</code>.</li>
+<li><code>COUNT</code> is an integer, <code>AVG</code> a number, and <code>SUM</code>, <code>MIN</code> and <code>MAX</code> keep their attribute's type, so a sum of decimals
+  is a decimal string.</li>
+<li>Paths such as <code>o.customer.region</code> are inner joins. Use <code>LEFT JOIN o.customer c</code> and select <code>c.region</code> to keep rows
+  with no related entity.</li>
+<li>A <code>&lt;</code> or <code>&amp;</code> in the JPQL goes in a CDATA section, as above, or is written <code>&amp;lt;</code> and <code>&amp;amp;</code>.</li>
+<li>Reports always read the database, whatever the <a href="../entity-kinds/">kinds</a> of the entities they use.</li>
+</ul>
+<h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
+<p>Parameters are JPQL named parameters (<code>:region</code>). Their types come from what they are compared with, so
+<code>o.orderDate &gt;= :fromDate</code> takes a date and <code>o.total &gt; :min</code> a decimal. Agents pass:</p>
+<table>
+<thead>
+<tr>
+<th>Compared with</th>
+<th>Agents pass</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>text, whole number, true/false</td>
+<td>the JSON value</td>
+</tr>
+<tr>
+<td>decimal</td>
+<td>a string (or a number)</td>
+</tr>
+<tr>
+<td>date</td>
+<td><code>"2026-11-23"</code></td>
+</tr>
+<tr>
+<td>timestamp</td>
+<td>a local date-time, <code>"2026-11-23T08:00:00"</code></td>
+</tr>
+<tr>
+<td>timestamp with time zone</td>
+<td>a date-time with offset, <code>"2026-11-23T08:00:00-05:00"</code></td>
+</tr>
+</tbody>
+</table>
+<p>Many databases keep dates in <code>TIMESTAMP</code> columns (Chinook's <code>invoice_date</code> holds only midnights), so a date range
+over one takes <code>"2025-01-01T00:00:00"</code>. The tool's description gives an example of each.</p>
+<p>Every parameter is required unless the <code>mcp.optional</code> hint lists it. When an optional parameter isn't passed, the
+comparisons that use it are dropped from the <code>WHERE</code> (or <code>HAVING</code>) clause: with no <code>status</code>,
+<code>o.customer.region = :region AND o.status = :status</code> reads as <code>o.customer.region = :region</code>.</p>
+<h2 id="hints">Hints<a class="headerlink" href="#hints" title="Permanent link">&para;</a></h2>
+<p>The query's own hints describe its tool. The runtime reads them and does not pass them to EclipseLink.</p>
+<table>
+<thead>
+<tr>
+<th>Hint</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mcp.title</code></td>
+<td>The tool's title</td>
+</tr>
+<tr>
+<td><code>mcp.param.&lt;name&gt;</code></td>
+<td>What a parameter means, for agents</td>
+</tr>
+<tr>
+<td><code>mcp.optional</code></td>
+<td>Parameters agents may leave out, comma-separated</td>
+</tr>
+<tr>
+<td><code>mcp.graph</code></td>
+<td>The entity graph to load and return, when it is not named like the query</td>
+</tr>
+<tr>
+<td><code>mcp.tool</code></td>
+<td>The tool name without its prefix, when the one from the query name doesn't suit</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>&lt;description&gt;</code> is the tool's description. EclipseLink query hints that only tune the query, such as
+<code>eclipselink.batch</code> or <code>eclipselink.jdbc.fetch-size</code>, are passed through. Hints that would change what the tool
+means (read-only, cache usage, refresh, locking, result type, fetch or load graphs, history) are refused, because
+the server sets those itself.</p>
+<h2 id="adding-one">Adding one<a class="headerlink" href="#adding-one" title="Permanent link">&para;</a></h2>
+<p><code>edit add-query</code> adds a named query to an entity's mapping file and validates it against the database, like any
+other edit:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>add-query<span class="w"> </span>Order<span class="w"> </span>orderDetails<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"SELECT o FROM Order o WHERE o.customer.region = :region AND o.status = :status ORDER BY o.orderDate DESC"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"Orders for one customer region, each with its customer and its lines."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--hint<span class="w"> </span><span class="s2">"mcp.title=Order details"</span><span class="w"> </span>--hint<span class="w"> </span><span class="s2">"mcp.optional=status"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--hint<span class="w"> </span><span class="s2">"mcp.param.region=Customer region: EAST, WEST or NORTH"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--graph<span class="w"> </span><span class="s2">"orderDate, status, total, customer.name, lines.quantity, lines.price, lines.product.name"</span>
+</code></pre></div>
+<p><code>--graph</code> takes attribute paths and writes the entity graph of the same name. <code>edit remove-query Order.orderDetails</code>
+removes a query, and its graph unless another query uses it. You can also edit the XML by hand; <code>--validate</code> checks
+it.</p>
+<h2 id="checking-them">Checking them<a class="headerlink" href="#checking-them" title="Permanent link">&para;</a></h2>
+<p>Every named query is checked when the server starts and on <code>--validate</code>, which lists each tool with its query
+name. EclipseLink compiles the JPQL, so a path, entity or parameter that doesn't resolve fails startup with a message
+naming the query and its file. The server also refuses:</p>
+<ul>
+<li>anything but a <code>SELECT</code> (an <code>UPDATE</code> or <code>DELETE</code> belongs in a <a href="../writes-and-locking/">named write</a>);</li>
+<li>native SQL in the JPQL: <code>FUNCTION</code>, <code>SQL</code>, <code>OPERATOR</code>, <code>COLUMN</code> and <code>TABLE</code>;</li>
+<li>positional parameters (<code>?1</code>), hints it doesn't know, and <code>mcp.optional</code> or <code>mcp.param</code> entries for parameters the
+  query doesn't use.</li>
+</ul>
+<p>Try one before you commit it:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>report_sales_by_region<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">'{"fromDate":"2026-01-01","toDate":"2027-01-01"}'</span>
+</code></pre></div>
+<p><code>edit</code> keeps them working while the model changes: <code>rename-entity</code> updates the JPQL, the query and graph names, and
+<code>rename-attribute</code> updates the paths in queries and graphs that reach the attribute.</p>
+<h2 id="moving-from-yaml-queries-and-reports">Moving from YAML queries and reports<a class="headerlink" href="#moving-from-yaml-queries-and-reports" title="Permanent link">&para;</a></h2>
+<p>Definitions made for 0.1.0-alpha.3 and earlier kept queries in <code>queries/*.yaml</code>, reports in <code>reports/*.yaml</code> and writes in
+<code>writes/*.yaml</code>. The server no longer reads those folders and says so at startup. Convert a definition once:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>migrate<span class="w"> </span>--definition<span class="w"> </span>defs/sales
+</code></pre></div>
+<p><code>migrate</code> writes each query and report as JPQL in its root entity's mapping file (with an entity graph for a
+query's <code>graph</code>), moves each write to <code>model/&lt;Entity&gt;.&lt;label&gt;_write.yaml</code>, and removes the old files. Tool names
+stay the same. Review the diff and run <code>--validate</code>.</p>
+<h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>asOf</code> on named queries and reports. They read current data only. Use <code>find_entity</code> or <code>query_entities</code> for
+  <a href="../history-and-as-of/">as-of reads</a>.</li>
+<li>A hint to keep a named query out of the tool list (roadmap J5, on request).</li>
+<li>A per-query JSON binding file to rename or flatten attributes (option B in
+  <a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.4/design/server-definition.md#48-loading-related-data-and-json-shapes">spec 4.8</a>).</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../reading-data/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Reading data">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Reading data
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../entity-kinds/" class="md-footer__link md-footer__link--next" aria-label="Next: Entity kinds: reference, external and writable">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Entity kinds: reference, external and writable
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright (c) 2026 Doug Clarke. EPL-2.0 OR BSD-3-Clause. EclipseLink™ is a trademark of the Eclipse Foundation, Inc.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": ["latest", "0.1-draft"], "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
