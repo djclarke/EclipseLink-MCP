@@ -418,7 +418,7 @@ Not built: a two-way `many-to-many` (the inverse side, `mapped-by`), writes that
 
 ### 2.12 Named queries and reports in JPQL
 
-*Decided 2026-12-18 (Doug, decision S24); not built yet (roadmap J1 to J4, [#129](https://github.com/djclarke/Persidom-MCP/issues/129)).* Named queries (2.5) and named reports (2.4) become standard JPQL `<named-query>` elements in the mapping file of their root entity (`model/<Entity>.xml`, one file per entity). The `queries/` and `reports/` folders and their YAML grammar are removed. Named writes (2.7) stay in `writes/*.yaml`.
+*Decided 2026-12-18 (Doug, decision S24); not built yet (roadmap J1 to J5, [#129](https://github.com/djclarke/Persidom-MCP/issues/129)).* Named queries (2.5) and named reports (2.4) become standard JPQL `<named-query>` elements in the mapping file of their root entity (`model/<Entity>.xml`, one file per entity). The `queries/` and `reports/` folders and their YAML grammar are removed. Named writes (2.7) stay in `writes/*.yaml`.
 
 ```xml
 <entity name="Invoice" class="Invoice" access="VIRTUAL">
