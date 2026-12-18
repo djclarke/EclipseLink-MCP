@@ -169,8 +169,8 @@ public final class ModelRuntime implements AutoCloseable {
             props.put(PersistenceUnitProperties.TARGET_DATABASE_PROPERTIES, "supportsReturnGeneratedKeys=true");
         }
         props.put(PersistenceUnitProperties.DDL_GENERATION, PersistenceUnitProperties.NONE);
-        // Read-only server over a database that other applications change: do not serve stale rows from cache.
-        props.put(PersistenceUnitProperties.CACHE_SHARED_DEFAULT, "false");
+        // No eclipselink.cache.shared.default: it would override every entity's own <cache isolation>. Each entity's
+        // kind sets its cache in its mapping file, and EntityKind isolates an entity whose file states none.
         props.put(PersistenceUnitProperties.QUERY_TIMEOUT, String.valueOf(d.limits().queryTimeoutSeconds() * 1000));
         props.put(PersistenceUnitProperties.QUERY_TIMEOUT_UNIT, "MILLISECONDS");
         // stdout belongs to the MCP stdio transport, so EclipseLink must log through java.util.logging (stderr).
@@ -179,9 +179,11 @@ public final class ModelRuntime implements AutoCloseable {
         // EclipseLink would log a stack trace to stderr. It is set to WARNING once the model is up.
         props.put(PersistenceUnitProperties.LOGGING_LEVEL, "OFF");
         props.put(PersistenceUnitProperties.LOGGING_EXCEPTIONS, "false");
-        // Entity kinds (mcp.kind), row history (mcp.history) and ordered collections (mcp.order-column) are not in
-        // ORM XML: their cache, read-only, history and order settings are applied to the descriptors before login.
-        SessionCustomizer kinds = EntityKind.customizer();
+        // Entity kinds (mcp.kind) are checked against the read-only and <cache> settings their mapping files hold,
+        // and applied only where a file states none. Row history (mcp.history) and ordered collections
+        // (mcp.order-column) are not in ORM XML: their settings are applied to the descriptors before login.
+        List<String> kindsApplied = new java.util.ArrayList<>();
+        SessionCustomizer kinds = EntityKind.customizer(KindXml.read(definition.mappingFiles()), kindsApplied);
         SessionCustomizer history = RowHistory.customizer();
         SessionCustomizer ordered = OrderedCollections.customizer();
         props.put(PersistenceUnitProperties.SESSION_CUSTOMIZER, (SessionCustomizer) session -> {
@@ -258,8 +260,10 @@ public final class ModelRuntime implements AutoCloseable {
         if (telemetry.profiler() != null) {
             session.setProfiler(telemetry.profiler()); // client sessions created from now on inherit it
         }
-        return new ModelRuntime(definition, drivers, resourceLoader, emf, Collections.unmodifiableMap(entities),
-                gate, telemetry, offline);
+        ModelRuntime model = new ModelRuntime(definition, drivers, resourceLoader, emf,
+                Collections.unmodifiableMap(entities), gate, telemetry, offline);
+        model.kindsApplied = List.copyOf(kindsApplied);
+        return model;
     }
 
     /**
@@ -283,6 +287,16 @@ public final class ModelRuntime implements AutoCloseable {
 
     public ServerDefinition definition() {
         return definition;
+    }
+
+    private List<String> kindsApplied = List.of();
+
+    /**
+     * Entities, with their kinds, whose mapping files do not state the kind's read-only and cache settings, so the
+     * runtime applied them (EntityKind#customizer). {@code persidom migrate} writes them into the files.
+     */
+    public List<String> kindsApplied() {
+        return kindsApplied;
     }
 
     /** True for a model started by {@link #startOffline}: deployed against no database, so never queried. */
@@ -452,7 +466,8 @@ public final class ModelRuntime implements AutoCloseable {
         @Override public URL getPersistenceUnitRootUrl() { return root; }
         @Override public List<String> getManagedClassNames() { return List.of(); }
         @Override public boolean excludeUnlistedClasses() { return true; }
-        @Override public SharedCacheMode getSharedCacheMode() { return SharedCacheMode.NONE; }
+        // UNSPECIFIED: each entity's own <cache> decides (EntityKind checks it against the entity's kind).
+        @Override public SharedCacheMode getSharedCacheMode() { return SharedCacheMode.UNSPECIFIED; }
         @Override public ValidationMode getValidationMode() { return ValidationMode.NONE; }
         @Override public Properties getProperties() { return new Properties(); }
         @Override public String getPersistenceXMLSchemaVersion() { return "3.2"; }

@@ -23,8 +23,9 @@
                  version="5.0">
     <package>orders</package>
 
-    <entity class="OrderLine" access="VIRTUAL">
+    <entity class="OrderLine" access="VIRTUAL" read-only="true">
         <table name="ORDER_LINE"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="OrderLine.revenueByCategory">
             <description>Revenue (sum of order line totals, CAD) and units sold per product category, for orders placed in a date range, excluding cancelled orders. Highest revenue first.</description>
             <query><![CDATA[
@@ -39,6 +40,7 @@
             <hint name="mcp.param.toDate" value="End of the order date range, exclusive (YYYY-MM-DD)"/>
         </named-query>
         <property name="mcp.description" value="One product on an order, at the price agreed for that order"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/></id>
             <basic name="quantity" attribute-type="Integer"><column name="QUANTITY"/></basic>

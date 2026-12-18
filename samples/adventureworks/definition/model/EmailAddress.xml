@@ -19,6 +19,7 @@
 
     <entity access="VIRTUAL" class="EmailAddress">
         <table name="emailaddress" schema="person"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="Where to send a person email."/>
         <property name="mcp.kind" value="writable"/>
         <attributes>

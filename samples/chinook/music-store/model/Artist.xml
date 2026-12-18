@@ -17,6 +17,7 @@
 
     <entity access="VIRTUAL" class="Artist">
         <table name="artist"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="A recording artist or band"/>
         <property name="mcp.kind" value="writable"/>
         <attributes>

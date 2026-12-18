@@ -21,6 +21,7 @@
 
     <entity class="Order" access="VIRTUAL">
         <table name="ORDERS"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Order.openOrders">
             <description>Open orders for one customer, with their lines. Each order and line carries the version that write tools need.</description>
             <query>

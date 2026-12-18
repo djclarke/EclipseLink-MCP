@@ -16,7 +16,14 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import java.time.Duration;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 import io.github.djclarke.persidom.definition.MappingFiles;
+import io.github.djclarke.persidom.model.EntityKind;
+import io.github.djclarke.persidom.model.KindXml;
 
 /** Reads a definition's model folder, one ORM XML file per entity, for assertions. */
 final class TestModels {
@@ -31,5 +38,45 @@ final class TestModels {
             all.append("<!-- ").append(f.getFileName()).append(" -->\n").append(Files.readString(f));
         }
         return all.toString();
+    }
+
+    /**
+     * Gives an entity of {@code definition/model} a kind as {@code edit set-kind} writes it: the {@code mcp.kind}
+     * property, {@code read-only} and {@code <cache>}, by text so the file keeps its layout. A null kind removes the
+     * kind and its settings, so the runtime applies the derived kind (the path of files that state none). A kind
+     * that is not one sets only the property.
+     */
+    static void kind(Path definition, String entity, String kind, Duration ttl) throws IOException {
+        for (Path f : MappingFiles.list(definition.resolve("model"))) {
+            String xml = Files.readString(f);
+            Matcher m = Pattern.compile("<entity\\s[^>]*class=\"(?:[\\w.]*\\.)?" + Pattern.quote(entity) + "\"[^>]*>")
+                    .matcher(xml);
+            if (!m.find()) {
+                continue;
+            }
+            int end = xml.indexOf("</entity>", m.end());
+            String block = strip(xml.substring(m.start(), end));
+            boolean known = kind != null && java.util.Arrays.stream(EntityKind.values())
+                    .anyMatch(k -> k.label().equals(kind));
+            if (kind != null && !known) {
+                block = block.replace("<attributes>", "<property name=\"" + EntityKind.PROPERTY + "\" value=\""
+                        + kind + "\"/>\n        <attributes>");
+            } else if (known) {
+                block = KindXml.writeText(block + "</entity>", Map.of(entity,
+                        new KindXml.Target(EntityKind.parse(kind), ttl)));
+                block = block.substring(0, block.length() - "</entity>".length());
+            }
+            Files.writeString(f, xml.substring(0, m.start()) + block + xml.substring(end));
+            return;
+        }
+        throw new IllegalArgumentException("no entity " + entity);
+    }
+
+    /** An entity's text without its kind, time to live, read-only and cache settings. */
+    static String strip(String entityBlock) {
+        return entityBlock.replaceFirst("\\s+read-only=\"[^\"]*\"", "")
+                .replaceAll("\\R[ \\t]*<cache\\b[^>]*/>", "")
+                .replaceAll("(?s)\\R[ \\t]*<cache\\b[^>]*>.*?</cache>", "")
+                .replaceAll("\\R[ \\t]*<property name=\"mcp\\.(kind|cache-ttl)\" value=\"[^\"]*\"/>", "");
     }
 }

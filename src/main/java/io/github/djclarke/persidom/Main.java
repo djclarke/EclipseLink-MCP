@@ -200,8 +200,8 @@ public final class Main {
             out.println("  entities: " + String.join(", ", model.entities().values().stream().map(e -> {
                 EntityKind kind = EntityKind.of(e, model.entities().values());
                 java.time.Duration ttl = EntityKind.ttl(e);
-                return e.getAlias() + " (" + kind.label() + (ttl == null ? "" : ", ttl " + ttl.toString()
-                        .substring(2).toLowerCase(java.util.Locale.ROOT)) + ")";
+                return e.getAlias() + " (" + kind.label() + (ttl == null ? "" : ", ttl "
+                        + EntityKind.formatTtl(ttl)) + ")";
             }).toList()));
             out.println("  reports:  " + String.join(", ",
                     tools.reports().stream().map(r -> r.toolName() + " (" + r.definition().name() + ")").toList()));

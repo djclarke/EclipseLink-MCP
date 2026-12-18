@@ -15,9 +15,11 @@
 <entity-mappings xmlns="http://www.eclipse.org/eclipselink/xsds/persistence/orm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="5.0" xsi:schemaLocation="http://www.eclipse.org/eclipselink/xsds/persistence/orm http://www.eclipse.org/eclipselink/xsds/eclipselink_orm_5_0.xsd">
     <package>chinook</package>
 
-    <entity access="VIRTUAL" class="MediaType">
+    <entity access="VIRTUAL" class="MediaType" read-only="true">
         <table name="media_type"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="The file format a track is sold in, such as MPEG audio or AAC"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="media_type_id"/></id>
             <basic attribute-type="String" name="name"><column name="name"/></basic>

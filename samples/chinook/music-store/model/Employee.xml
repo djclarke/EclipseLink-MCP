@@ -15,8 +15,9 @@
 <entity-mappings xmlns="http://www.eclipse.org/eclipselink/xsds/persistence/orm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="5.0" xsi:schemaLocation="http://www.eclipse.org/eclipselink/xsds/persistence/orm http://www.eclipse.org/eclipselink/xsds/eclipselink_orm_5_0.xsd">
     <package>chinook</package>
 
-    <entity access="VIRTUAL" class="Employee">
+    <entity access="VIRTUAL" class="Employee" read-only="true">
         <table name="employee"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Employee.orgChart">
             <description>Employees with a given title pattern, each with their manager, their direct reports and the customers they support.</description>
             <query>
@@ -49,6 +50,7 @@
                 <named-attribute-node name="country"/>
             </subgraph>
         </named-entity-graph>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="employee_id"/></id>
             <basic attribute-type="String" name="lastName"><column name="last_name"/></basic>

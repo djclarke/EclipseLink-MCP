@@ -17,6 +17,7 @@
 
     <entity access="VIRTUAL" class="Playlist">
         <table name="playlist"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Playlist.playlistTracks">
             <description>Playlists whose name matches a pattern, with their version (needed to add, move or remove tracks) and their tracks in playing order: each track's position (0 for the first), name, album and when it was added.</description>
             <query>

@@ -41,6 +41,8 @@ import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.DefinitionLoader;
 import io.github.djclarke.persidom.definition.ServerDefinition;
 import io.github.djclarke.persidom.edit.ModelEditor;
+import io.github.djclarke.persidom.model.EntityKind;
+import io.github.djclarke.persidom.model.KindXml;
 import io.github.djclarke.persidom.model.ModelRuntime;
 import io.github.djclarke.persidom.query.AttributePath;
 import io.github.djclarke.persidom.tools.ToolException;
@@ -50,7 +52,8 @@ import io.github.djclarke.persidom.tools.ToolException;
  * query ({@code queries/*.yaml}) and report ({@code reports/*.yaml}) becomes a JPQL {@code <named-query>} in its
  * root entity's mapping file, with a named entity graph for a query's graph, and each write moves from
  * {@code writes/} to {@code model/<Entity>.<label>_write.yaml}. Tool names stay the same. The old files are
- * removed. Needs no database: the model is deployed offline.
+ * removed. Each entity kind's EclipseLink settings (read-only, {@code <cache>}) are written into the mapping files
+ * that do not state them yet. Needs no database: the model is deployed offline.
  */
 public final class MigrateCommand {
 
@@ -98,7 +101,8 @@ public final class MigrateCommand {
     private void usage() {
         out.println("Usage: persidom migrate --definition <dir>");
         out.println("  Converts queries/*.yaml and reports/*.yaml to JPQL named queries in the entities' mapping");
-        out.println("  files, and moves writes/*.yaml to model/<Entity>.<label>_write.yaml.");
+        out.println("  files, and moves writes/*.yaml to model/<Entity>.<label>_write.yaml. Writes each entity");
+        out.println("  kind's read-only and <cache> settings into its mapping file.");
     }
 
     /** Converts the definition in place; returns what it changed, one line each. */
@@ -133,6 +137,48 @@ public final class MigrateCommand {
         if (!queries.isEmpty() || !reports.isEmpty()) {
             changes.add("Removed " + (queries.size() + reports.size()) + " YAML query and report files");
         }
+        changes.addAll(kinds(dir));
+        return changes;
+    }
+
+    /**
+     * Writes each entity kind's EclipseLink settings (read-only and {@code <cache>}, spec 2.8) into the mapping
+     * files of entities that do not state them yet, as the runtime applied them: the kind becomes an explicit
+     * {@code mcp.kind} (an entity locked through a writable one included), and {@code mcp.cache-ttl} becomes the
+     * cache's {@code <expiry>}.
+     */
+    private List<String> kinds(Path dir) {
+        ServerDefinition def = DefinitionLoader.offline().loadForMigration(dir);
+        Map<String, KindXml.Stated> stated = KindXml.read(def.mappingFiles());
+        Map<String, KindXml.Target> targets = new LinkedHashMap<>();
+        try (ModelRuntime model = ModelRuntime.startOffline(def)) {
+            Collection<ClassDescriptor> all = model.entities().values();
+            for (ClassDescriptor d : all) {
+                KindXml.Stated s = stated.get(d.getAlias());
+                if (s != null && s.nothing()) {
+                    targets.put(d.getAlias(), new KindXml.Target(EntityKind.of(d, all), EntityKind.ttl(d)));
+                }
+            }
+        }
+        if (targets.isEmpty()) {
+            return List.of();
+        }
+        // Text edits, not a DOM rewrite, so each file keeps its layout and attribute order.
+        for (Path f : def.mappingFiles()) {
+            try {
+                String xml = Files.readString(f, StandardCharsets.UTF_8);
+                String migrated = KindXml.writeText(xml, targets);
+                if (!migrated.equals(xml)) {
+                    Files.writeString(f, migrated, StandardCharsets.UTF_8);
+                }
+            } catch (IOException e) {
+                throw new DefinitionException("Cannot rewrite " + f + ": " + e.getMessage(), e);
+            }
+        }
+        List<String> changes = new ArrayList<>();
+        targets.forEach((entity, t) -> changes.add(entity + ": wrote its kind (" + t.kind().label()
+                + (t.ttl() == null ? "" : ", ttl " + EntityKind.formatTtl(t.ttl())) + ") as read-only and <cache> "
+                + "settings"));
         return changes;
     }
 

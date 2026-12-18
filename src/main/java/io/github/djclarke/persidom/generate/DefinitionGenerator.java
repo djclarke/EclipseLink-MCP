@@ -28,7 +28,9 @@ import java.util.stream.Stream;
 import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.DefinitionLoader;
 import io.github.djclarke.persidom.definition.MappingFiles;
+import io.github.djclarke.persidom.model.EntityKind;
 import io.github.djclarke.persidom.model.KeyGeneration;
+import io.github.djclarke.persidom.model.KindXml;
 
 /**
  * Writes a starter server definition from a {@link SchemaModel} (design/server-definition.md 7.4): the descriptor,
@@ -195,12 +197,18 @@ public final class DefinitionGenerator {
             SchemaModel.Table t = p.table();
             entityTables.put(p.entity(), t.qualifiedName());
             StringBuilder orm = new StringBuilder(header);
-            orm.append("\n    <entity class=\"").append(p.entity()).append("\" access=\"VIRTUAL\">\n");
+            // Every entity starts external (spec 2.8): read-only and never cached, written out in full so the file
+            // shows the EclipseLink settings that edit set-kind changes.
+            orm.append("\n    <entity class=\"").append(p.entity()).append("\" access=\"VIRTUAL\"")
+                    .append(KindXml.readOnlyText(EntityKind.EXTERNAL)).append(">\n");
             orm.append("        <table name=\"").append(esc(identifier(t.name()))).append('"');
             if (qualify && t.schema() != null) {
                 orm.append(" schema=\"").append(esc(t.schema())).append('"');
             }
             orm.append("/>\n");
+            orm.append("        ").append(KindXml.cacheText(EntityKind.EXTERNAL, null)).append('\n');
+            orm.append("        <property name=\"").append(EntityKind.PROPERTY).append("\" value=\"")
+                    .append(EntityKind.EXTERNAL.label()).append("\"/>\n");
             if (t.remarks() != null) {
                 orm.append("        <property name=\"mcp.description\" value=\"").append(esc(t.remarks())).append("\"/>\n");
             }

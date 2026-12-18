@@ -25,9 +25,11 @@
                  version="5.0">
     <package>orders</package>
 
-    <entity class="OrderLine" access="VIRTUAL">
+    <entity class="OrderLine" access="VIRTUAL" read-only="true">
         <table name="order_line"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="One product on an order, at the price agreed for that order"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="id"/></id>
             <basic name="quantity" attribute-type="Integer"><column name="quantity"/></basic>

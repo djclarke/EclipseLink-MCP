@@ -131,13 +131,11 @@ class WriteToolsTest {
                 Path orm = copy.resolve("model/" + entity + ".xml");
                 String xml = Files.exists(orm) ? Files.readString(orm) : "";
                 int start = xml.indexOf("<entity class=\"" + entity + "\"");
-                if (start < 0 || xml.substring(start, xml.indexOf("</entity>", start)).contains("mcp.kind")) {
+                if (start < 0 || xml.substring(start, xml.indexOf("</entity>", start))
+                        .contains("<property name=\"mcp.kind\" value=\"writable\"/>")) {
                     continue;
                 }
-                int attributes = xml.indexOf("<attributes>", start);
-                xml = xml.substring(0, attributes) + "<property name=\"mcp.kind\" value=\"writable\"/>\n        "
-                        + xml.substring(attributes);
-                Files.writeString(orm, xml);
+                TestModels.kind(copy, entity, "writable", null);
             }
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);

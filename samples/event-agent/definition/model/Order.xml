@@ -25,8 +25,9 @@
                  version="5.0">
     <package>orders</package>
 
-    <entity class="Order" access="VIRTUAL">
+    <entity class="Order" access="VIRTUAL" read-only="true">
         <table name="orders"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Order.cancelledOrders">
             <description>CANCELLED orders, newest order first, each with its customer, optionally for one customer. Cancelled orders have no shipped date and never count as late.</description>
             <query>
@@ -115,6 +116,7 @@
                 <named-attribute-node name="region"/>
             </subgraph>
         </named-entity-graph>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="id"/></id>
             <basic name="orderDate" attribute-type="java.time.LocalDate">
