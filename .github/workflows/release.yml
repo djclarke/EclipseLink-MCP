@@ -20,9 +20,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version, e.g. 0.1.0-alpha.1 (tag v<version>). Pre-release when it has a suffix."
+        description: "Release version, e.g. 0.1.0-alpha.3 (tag v<version>). Pre-release when it has a suffix."
         required: true
-        default: "0.1.0-alpha.1"
+        default: "0.1.0-alpha.3"
 
 permissions:
   contents: read
@@ -63,6 +63,10 @@ jobs:
         run: |
           sed -e "s/@VERSION@/$VERSION/g" -e "s/@COMMIT@/$GITHUB_SHA/g" \
               -e "s|@REPOSITORY@|$GITHUB_REPOSITORY|g" etc/release/release-notes.md > target/release-notes.md
+          if grep -n '@[A-Z][A-Z]*' target/release-notes.md; then
+            echo "::error::Placeholders left in the release notes (above): use @VERSION@, @COMMIT@ or @REPOSITORY@." >&2
+            exit 1
+          fi
 
       - name: Replace any earlier draft of this version
         run: |
