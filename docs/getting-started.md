@@ -1,7 +1,7 @@
 # Getting started
 
-You can run the runtime from a release download ([From a release](#from-a-release); the first is the pre-release
-`0.1.0-alpha.1`), but the rest of this page starts from a clone of this repository. The clone holds the
+You can run the runtime from a release download ([From a release](#from-a-release); the newest is the pre-release
+`0.1.0-alpha.2`), but the rest of this page starts from a clone of this repository. The clone holds the
 runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.
 
@@ -43,7 +43,7 @@ mvn -Psample-db process-test-resources
 
 ### From a release
 
-> **Pre-release.** `0.1.0-alpha.1` is the first release of an incubator project. Pre-releases can still change
+> **Pre-release.** `0.1.0-alpha.2` is the first public release of an incubator project. Pre-releases can still change
 > commands and formats, and there is no support.
 
 A release of Persidom MCP is a [GitHub Release](https://github.com/djclarke/Persidom-MCP/releases) with the
@@ -51,10 +51,10 @@ runtime JAR, the design-time skills as a zip, the licenses and notices, and a `S
 need Java 21 or later, but no clone and no Maven:
 
 ```sh
-curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.1/persidom-mcp-server-0.1.0-alpha.1.jar
-curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.1/SHA256SUMS
+curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.2/persidom-mcp-server-0.1.0-alpha.2.jar
+curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.2/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS        # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
-java -jar persidom-mcp-server-0.1.0-alpha.1.jar --help
+java -jar persidom-mcp-server-0.1.0-alpha.2.jar --help
 ```
 
 The JAR is the same runtime the other pages call `persidom-mcp-server.jar`. The skills zip
