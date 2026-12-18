@@ -28,7 +28,13 @@ public record ServerDefinition(Path directory, Descriptor descriptor, List<Repor
         this(directory, descriptor, reports, queries, List.of());
     }
 
-    public Path mappingsFile() {
+    /** {@code model.mappings}: the model folder, with one ORM XML file per entity, or a single ORM XML file. */
+    public Path mappings() {
         return directory.resolve(descriptor.model().mappings()).normalize();
+    }
+
+    /** The model's ORM XML files, in the order EclipseLink reads them. */
+    public List<Path> mappingFiles() {
+        return MappingFiles.list(mappings());
     }
 }

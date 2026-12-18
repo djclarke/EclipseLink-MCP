@@ -19,9 +19,11 @@ The definition contains no code and no secrets. The runtime contains no deployme
 ```
 sales-db/                          # one server definition
 ├── persidom.yaml           # deployment descriptor (required)
-├── model/
-│   ├── eclipselink-orm.xml        # dynamic entities and JPA mappings (required)
-│   └── eclipselink-oxm.xml        # MOXy JSON bindings: overrides only (optional)
+├── model/                         # dynamic entities and JPA mappings (required)
+│   ├── Customer.xml               # one EclipseLink ORM XML file per entity
+│   ├── Order.xml
+│   └── ...
+├── eclipselink-oxm.xml            # MOXy JSON bindings: overrides only (optional)
 ├── reports/
 │   ├── sales-by-region.yaml       # one named report per file (optional)
 │   └── open-orders-by-customer.yaml
@@ -63,8 +65,8 @@ connection:
   # dataSource: java:comp/env/jdbc/sales   # alternative: external DataSource (later, e.g. a container-managed pool)
 
 model:
-  mappings: model/eclipselink-orm.xml
-  bindings: model/eclipselink-oxm.xml       # optional
+  mappings: model                            # the folder of mapping files (or one ORM XML file)
+  bindings: eclipselink-oxm.xml             # optional
   schema: SALES                              # optional default schema
 
 tools:
@@ -113,11 +115,13 @@ Rules:
 - Relative paths resolve against the definition directory.
 - Unknown keys fail validation, so typos are caught at startup.
 
-### 2.2 Model: `model/eclipselink-orm.xml`
+### 2.2 Model: `model/<Entity>.xml`
 
-Standard EclipseLink ORM XML with `<entity ... access="VIRTUAL">` dynamic entities, written by the design-time session. Only the chosen tables appear. Each entity and attribute may carry a description (an EclipseLink property `mcp.description`) that flows into tool descriptions, JSON Schema `description` fields and resources.
+Standard EclipseLink ORM XML with `<entity ... access="VIRTUAL">` dynamic entities, written by the design-time session, one file per entity (decision M). Each file is a complete `<entity-mappings>` with its `<package>` and one `<entity>`. `model.mappings` names the folder; every `*.xml` file directly in it is a mapping file of the persistence unit, read in name order, so the descriptor lists none. Shared metadata (sequence generators, converters) can sit in a file of its own in the folder. A `model.mappings` that names a single ORM XML file holding every entity is also accepted. Only the chosen tables appear. Each entity and attribute may carry a description (an EclipseLink property `mcp.description`) that flows into tool descriptions, JSON Schema `description` fields and resources.
 
-### 2.3 JSON bindings: `model/eclipselink-oxm.xml`
+### 2.3 JSON bindings: `eclipselink-oxm.xml`
+
+*Proposed location:* beside `persidom.yaml`, not in `model/`, where every `.xml` file is an ORM mapping file (2.2).
 
 MOXy external bindings holding **overrides only** (requirements FR-29). With no file, every entity uses default JSON binding: attribute names as mapped, relationships beyond `maxDepth` rendered as `{ "id": ... }` references.
 
@@ -1314,7 +1318,7 @@ Column, key and foreign key metadata is never read for tables outside the select
 ```
 <out>/
 ├── persidom.yaml     # url and user as ${env:<NAME>_DB_URL:-...} defaults; password ${env:<VAR>}
-├── model/eclipselink-orm.xml
+├── model/<Entity>.xml       # one ORM XML file per entity
 ├── selection.yaml           # the selection used, so the definition can be regenerated (FR-32)
 └── README.md                # tables, relationships, environment variables, warnings
 ```

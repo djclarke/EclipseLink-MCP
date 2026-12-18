@@ -85,7 +85,7 @@ class ManyToManyTest {
         dir = tmp.resolve("shop");
         assertEquals(0, InitCommand.run(new String[] {"--url", url, "--user", "sa", "--include", "*", "--out",
                 dir.toString()}, Map.of(), new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8)));
-        orm = dir.resolve("model/eclipselink-orm.xml");
+        orm = dir;
     }
 
     @AfterEach
@@ -148,7 +148,7 @@ class ManyToManyTest {
         assertTrue(out.contains("Added Product.tags (many-to-many to Tag through PRODUCT_TAG, one way: Tag has no "
                 + "collection of Product)"), out);
         assertTrue(out.contains("Removed entity ProductTag"), out);
-        String xml = Files.readString(orm);
+        String xml = TestModels.read(orm);
         assertTrue(xml.contains("<join-table name=\"PRODUCT_TAG\">"), xml);
         assertTrue(xml.contains("<join-column name=\"PRODUCT_ID\" referenced-column-name=\"ID\"/>"), xml);
         assertTrue(xml.contains("<inverse-join-column name=\"TAG_ID\" referenced-column-name=\"ID\"/>"), xml);
@@ -178,21 +178,21 @@ class ManyToManyTest {
     void theUserCanNameTheCollectionAndPickTheOtherDirection() throws Exception {
         assertEquals(0, edit("many-to-many", "ProductTag", "tag", "taggedProducts"), err);
         assertTrue(out.contains("Added Tag.taggedProducts (many-to-many to Product through PRODUCT_TAG"), out);
-        String xml = Files.readString(orm);
+        String xml = TestModels.read(orm);
         assertTrue(xml.contains("<join-column name=\"TAG_ID\" referenced-column-name=\"ID\"/>"), xml);
         assertTrue(xml.contains("<inverse-join-column name=\"PRODUCT_ID\" referenced-column-name=\"ID\"/>"), xml);
     }
 
     @Test
     void aLinkThatHoldsMoreStaysAnEntity() throws Exception {
-        String before = Files.readString(orm);
+        String before = TestModels.read(orm);
         assertEquals(1, edit("many-to-many", "Assignment", "employee"));
         assertTrue(err.contains("Assignment is not a link of foreign keys only (its key also has ROLE)"), err);
         assertEquals(1, edit("many-to-many", "Wish", "employee"));
         assertTrue(err.contains("Wish is not a link of foreign keys only (it also holds added)"), err);
         assertEquals(1, edit("many-to-many", "ProductTag", "name"));
         assertTrue(err.contains("ProductTag has no attribute name") || err.contains("must be one of them"), err);
-        assertEquals(before, Files.readString(orm), "nothing changed");
+        assertEquals(before, TestModels.read(orm), "nothing changed");
     }
 
     @Test
@@ -200,7 +200,7 @@ class ManyToManyTest {
         assertEquals(0, edit("add-inverse", "ProductTag", "product", "productTags"), err);
         assertEquals(0, edit("many-to-many", "ProductTag", "product"), err);
         assertTrue(out.contains("Removed Product.productTags"), out);
-        assertFalse(Files.readString(orm).contains("productTags"));
+        assertFalse(TestModels.read(orm).contains("productTags"));
     }
 
     @Test

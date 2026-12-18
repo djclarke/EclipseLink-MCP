@@ -149,7 +149,7 @@ class GeneratorTest {
                 """);
         Path out = dir.resolve("gen");
         assertEquals(0, init("--url", MEM, "--user", "sa", "--out", out.toString(), "--selection", sel.toString()));
-        String orm = Files.readString(out.resolve("model/eclipselink-orm.xml"));
+        String orm = TestModels.read(out);
         assertTrue(orm.contains("<property name=\"mcp.description\" value=\"A parent row\"/>"), orm);
         assertEquals(TableSelection.load(sel), TableSelection.load(out.resolve(TableSelection.FILE)),
                 "the definition records its selection");
@@ -207,7 +207,7 @@ class GeneratorTest {
                 """);
         Path out = dir.resolve("versions");
         assertEquals(0, init("--url", MEM, "--user", "sa", "--out", out.toString(), "--selection", sel.toString()));
-        String orm = Files.readString(out.resolve("model/eclipselink-orm.xml"));
+        String orm = TestModels.read(out);
         assertTrue(orm.contains("<version name=\"v\" attribute-type=\"Integer\"><column name=\"V\"/></version>"), orm);
         assertTrue(Files.readString(out.resolve("README.md")).contains("Optimistic lock versions: AChild.v"));
 

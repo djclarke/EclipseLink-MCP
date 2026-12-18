@@ -128,9 +128,9 @@ class WriteToolsTest {
         Path copy;
         try {
             copy = copy(definition);
-            Path orm = copy.resolve("model/eclipselink-orm.xml");
-            String xml = Files.readString(orm);
             for (String entity : entities.keySet()) {
+                Path orm = copy.resolve("model/" + entity + ".xml");
+                String xml = Files.exists(orm) ? Files.readString(orm) : "";
                 int start = xml.indexOf("<entity class=\"" + entity + "\"");
                 if (start < 0 || xml.substring(start, xml.indexOf("</entity>", start)).contains("mcp.kind")) {
                     continue;
@@ -138,8 +138,8 @@ class WriteToolsTest {
                 int attributes = xml.indexOf("<attributes>", start);
                 xml = xml.substring(0, attributes) + "<property name=\"mcp.kind\" value=\"writable\"/>\n        "
                         + xml.substring(attributes);
+                Files.writeString(orm, xml);
             }
-            Files.writeString(orm, xml);
         } catch (IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -189,7 +189,7 @@ class WriteToolsTest {
         assertTrue(badAction.getMessage().contains("must list actions"), badAction.getMessage());
 
         Path dir = copyOrderDesk();
-        Path orm = dir.resolve("model/eclipselink-orm.xml");
+        Path orm = dir.resolve("model/Product.xml");
         String xml = Files.readString(orm);
         int product = xml.indexOf("<entity class=\"Product\"");
         int version = xml.indexOf("<version ", product);
@@ -238,7 +238,7 @@ class WriteToolsTest {
         }
 
         // A to-one relationship is never owned: a cascade along it is refused at startup.
-        Path orm = dir.resolve("model/eclipselink-orm.xml");
+        Path orm = dir.resolve("model/OrderLine.xml");
         String xml = Files.readString(orm);
         int line = xml.indexOf("<entity class=\"OrderLine\"");
         int product = xml.indexOf("<join-column name=\"PRODUCT_ID\"/>", line);
@@ -836,8 +836,8 @@ class WriteToolsTest {
 
     @Test
     void theOrderDeskModelIsTheSalesDbModel() throws IOException {
-        assertEquals(Files.readString(Path.of("samples/sales-db/model/eclipselink-orm.xml")),
-                Files.readString(TestDatabase.ORDER_DESK_DEFINITION.resolve("model/eclipselink-orm.xml")));
+        assertEquals(TestModels.read(Path.of("samples/sales-db")),
+                TestModels.read(TestDatabase.ORDER_DESK_DEFINITION));
     }
 
     private Path copyOrderDesk() throws IOException {

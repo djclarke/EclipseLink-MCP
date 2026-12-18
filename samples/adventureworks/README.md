@@ -303,7 +303,7 @@ category and its subcategories `reference` in one edit.
 
 To change the model, change `shape.sh` and run it with the database up:
 `samples/adventureworks/shape.sh samples/adventureworks/drivers`. It rewrites
-`definition/model/eclipselink-orm.xml`.
+`definition/model/`, one ORM XML file per entity.
 
 ## Tests
 

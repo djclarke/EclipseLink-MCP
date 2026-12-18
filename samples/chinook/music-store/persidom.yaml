@@ -33,7 +33,7 @@ connection:
     max: 4
 
 model:
-  mappings: model/eclipselink-orm.xml
+  mappings: model
 
 tools:
   list_entities: true

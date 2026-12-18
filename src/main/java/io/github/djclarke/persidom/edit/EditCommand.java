@@ -29,6 +29,7 @@ import org.eclipse.persistence.descriptors.ClassDescriptor;
 
 import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.DefinitionLoader;
+import io.github.djclarke.persidom.definition.MappingFiles;
 import io.github.djclarke.persidom.definition.ServerDefinition;
 import io.github.djclarke.persidom.model.KeyGeneration;
 import io.github.djclarke.persidom.model.ModelRuntime;
@@ -104,10 +105,11 @@ public final class EditCommand {
         }
         Path dir = definition.toAbsolutePath().normalize();
         Map<Path, String> snapshot = new LinkedHashMap<>();
+        Path orm = null;
         try {
             ServerDefinition before = new DefinitionLoader(environment).load(dir);
-            Path orm = before.mappingsFile();
-            snapshot(orm, dir, snapshot);
+            orm = before.mappings();
+            snapshot(before.mappingFiles(), dir, snapshot);
 
             ModelEditor editor = ModelEditor.read(orm);
             String name = op.get(0);
@@ -228,7 +230,7 @@ public final class EditCommand {
                 default -> throw new DefinitionException("Unknown edit operation '" + name + "'");
             }
             if (keyEdit == null || keyEdit.strategy() != null) {
-                editor.write(orm);
+                editor.write();
             }
             List<String> changes = new ArrayList<>(editor.changes());
             if (name.equals("rename-entity")) {
@@ -238,7 +240,7 @@ public final class EditCommand {
             // Validate the whole definition against the database; restore everything on failure.
             ServerDefinition after = new DefinitionLoader(environment).load(dir);
             if (keyEdit != null) {
-                return key(keyEdit, editor, orm, dir, drivers, changes);
+                return key(keyEdit, editor, dir, drivers, changes);
             }
             try (ModelRuntime model = ModelRuntime.start(after, drivers)) {
                 ToolService tools = new ToolService(model, false, true, true);
@@ -249,11 +251,11 @@ public final class EditCommand {
             }
             return 0;
         } catch (DefinitionException e) {
-            restore(snapshot);
+            restore(snapshot, orm);
             err.println("Edit not applied: " + e.getMessage());
             return 1;
         } catch (RuntimeException e) {
-            restore(snapshot);
+            restore(snapshot, orm);
             throw e;
         }
     }
@@ -296,7 +298,7 @@ public final class EditCommand {
      * entity's key generation is checked with {@link KeyGeneration#check}. A sequence named without an allocation
      * gets its increment as the allocation size, the one value that matches it. Any problem undoes the edit.
      */
-    private int key(KeyEdit k, ModelEditor editor, Path orm, Path dir, Path drivers, List<String> changes) {
+    private int key(KeyEdit k, ModelEditor editor, Path dir, Path drivers, List<String> changes) {
         for (int attempt = 0; ; attempt++) {
             ServerDefinition after = new DefinitionLoader(environment).load(dir);
             try (ModelRuntime model = ModelRuntime.start(after, drivers)) {
@@ -312,7 +314,7 @@ public final class EditCommand {
                     Long increment = KeyGeneration.withConnection(model, c -> KeyGeneration.increment(c, k.name()));
                     if (increment != null && increment != 1) {
                         editor.key(k.entity(), "sequence", k.name(), increment.intValue());
-                        editor.write(orm);
+                        editor.write();
                         changes.clear();
                         changes.add(editor.changes().get(editor.changes().size() - 1)
                                 + " (the sequence's increment)");
@@ -340,10 +342,12 @@ public final class EditCommand {
         }
     }
 
-    /** The ORM file and every report, query and write operation file, so a failed edit can be undone. */
-    private static void snapshot(Path orm, Path dir, Map<Path, String> snapshot) {
+    /** The ORM files and every report, query and write operation file, so a failed edit can be undone. */
+    private static void snapshot(List<Path> mappingFiles, Path dir, Map<Path, String> snapshot) {
         try {
-            snapshot.put(orm, Files.readString(orm));
+            for (Path f : mappingFiles) {
+                snapshot.put(f, Files.readString(f));
+            }
             for (String sub : List.of("reports", "queries", "writes")) {
                 Path d = dir.resolve(sub);
                 if (Files.isDirectory(d)) {
@@ -380,7 +384,19 @@ public final class EditCommand {
         return changes;
     }
 
-    private void restore(Map<Path, String> snapshot) {
+    private void restore(Map<Path, String> snapshot, Path mappings) {
+        // A renamed entity's file is new: remove it, as its old file comes back.
+        if (mappings != null && Files.isDirectory(mappings)) {
+            for (Path f : MappingFiles.list(mappings)) {
+                if (!snapshot.containsKey(f)) {
+                    try {
+                        Files.delete(f);
+                    } catch (IOException x) {
+                        err.println("Could not remove " + f + ": " + x.getMessage());
+                    }
+                }
+            }
+        }
         for (Map.Entry<Path, String> e : snapshot.entrySet()) {
             try {
                 Files.writeString(e.getKey(), e.getValue());

@@ -324,7 +324,7 @@ class HttpTransportTest {
     void writableEntitiesAreNeverInTheSharedCache() throws Exception {
         java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("cached-writable");
         copy(TestDatabase.ORDER_DESK_DEFINITION, dir);
-        java.nio.file.Path orm = dir.resolve("model/eclipselink-orm.xml");
+        java.nio.file.Path orm = dir.resolve("model/Customer.xml");
         String xml = java.nio.file.Files.readString(orm);
         String asked = xml.replace("<entity class=\"Customer\" access=\"VIRTUAL\">\n        <table name=\"CUSTOMER\"/>",
                 "<entity class=\"Customer\" access=\"VIRTUAL\" cacheable=\"true\">\n        <table name=\"CUSTOMER\"/>\n"

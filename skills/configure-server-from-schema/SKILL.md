@@ -17,7 +17,7 @@ Persidom MCP is an incubator project: the definition format can still change. Wh
 
 ## Ground rules
 
-- **Never write or edit `model/eclipselink-orm.xml` by hand.** `init` generates it, and `edit` changes it. Each `edit` validates the whole definition against the database and restores every file if the change breaks anything. If an operation you need does not exist, tell the user, and do not edit the XML as text.
+- **Never write or edit the mapping files in `model/` (one `<Entity>.xml` per entity) by hand.** `init` generates them, and `edit` changes them: it writes only the files it changes, and renames or deletes an entity's file with the entity. Each `edit` validates the whole definition against the database and restores every file if the change breaks anything. If an operation you need does not exist, tell the user, and do not edit the XML as text.
 - **Reports and queries are YAML you write** (`reports/*.yaml`, `queries/*.yaml`). After writing one, always validate it (step 7).
 - **Never handle the password.** Do not ask for it in chat, and never put it in a file or a command line. The user exports it in their own shell, and you pass only the variable's name with `--password-env`.
 - **Never select a whole database** unless the user asks for every table, and the database is small. Select precisely (step 2).

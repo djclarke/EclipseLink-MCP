@@ -165,7 +165,7 @@ class MultitenancyTest {
         void editWritesTheMultitenantMapping() throws IOException {
             assertTrue(out.contains("Customer is multitenant: one table for every tenant, rows told apart by "
                     + "TENANT_ID"), out);
-            String orm = Files.readString(dir.resolve("model/eclipselink-orm.xml"));
+            String orm = TestModels.read(dir);
             assertTrue(orm.contains("<multitenant type=\"SINGLE_TABLE\"><tenant-discriminator-column "
                     + "context-property=\"eclipselink.tenant-id\" name=\"TENANT_ID\"/></multitenant>")
                     || orm.contains("<multitenant type=\"SINGLE_TABLE\"><tenant-discriminator-column "
@@ -334,7 +334,7 @@ class MultitenancyTest {
 
         @Test
         void anAttributeMappingTheTenantColumnIsRemoved() throws IOException {
-            Path orm = dir.resolve("model/eclipselink-orm.xml");
+            Path orm = dir.resolve("model/Customer.xml");
             assertEquals(0, edit("acme", "multitenant", "Customer,Order,OrderLine", "none"), err);
             String text = Files.readString(orm);
             int at = text.indexOf("<attributes>", text.indexOf("class=\"Customer\"")) + "<attributes>".length();

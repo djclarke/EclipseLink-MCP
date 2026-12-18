@@ -43,7 +43,7 @@ connection:
     waitSeconds: ${env:AW_POOL_WAIT_SECONDS:-}
 
 model:
-  mappings: model/eclipselink-orm.xml
+  mappings: model
 
 tools:
   # The most any caller can do: entities that may be written and the actions allowed on each. Sales orders

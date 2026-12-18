@@ -165,10 +165,10 @@ public final class ChinookDatabase {
                         }
                     }
                 }
-                Path orm = out.resolve("model/eclipselink-orm.xml");
+                Path orm = out.resolve("model");
                 ModelEditor editor = ModelEditor.read(orm);
                 HISTORY_TABLES.forEach(editor::history);
-                editor.write(orm);
+                editor.write();
                 Path yaml = out.resolve("persidom.yaml");
                 String descriptor = Files.readString(yaml);
                 Files.writeString(yaml, descriptor.replace("\nlimits:", "\naudit:\n  changes: audit.mcp_change\n"

@@ -202,8 +202,10 @@ public final class ModelRuntime implements AutoCloseable {
         }
 
         Path root = definition.directory();
-        String mappingFile = root.relativize(definition.mappingsFile()).toString().replace('\\', '/');
-        UnitInfo info = new UnitInfo(definition.descriptor().server().name(), mappingFile, toUrl(root), dcl);
+        List<String> mappingFiles = definition.mappingFiles().stream()
+                .map(f -> root.relativize(f).toString().replace('\\', '/')).toList();
+        String mappingFile = root.relativize(definition.mappings()).toString().replace('\\', '/');
+        UnitInfo info = new UnitInfo(definition.descriptor().server().name(), mappingFiles, toUrl(root), dcl);
 
         EntityManagerFactory emf;
         try {
@@ -410,8 +412,8 @@ public final class ModelRuntime implements AutoCloseable {
         }
     }
 
-    /** Minimal persistence unit: one mapping file, no managed classes, resource-local. */
-    private record UnitInfo(String name, String mappingFile, URL root, ClassLoader loader)
+    /** Minimal persistence unit: the model's mapping files, no managed classes, resource-local. */
+    private record UnitInfo(String name, List<String> mappingFiles, URL root, ClassLoader loader)
             implements PersistenceUnitInfo {
 
         @Override public String getPersistenceUnitName() { return name; }
@@ -421,7 +423,7 @@ public final class ModelRuntime implements AutoCloseable {
         @Override public PersistenceUnitTransactionType getTransactionType() { return PersistenceUnitTransactionType.RESOURCE_LOCAL; }
         @Override public DataSource getJtaDataSource() { return null; }
         @Override public DataSource getNonJtaDataSource() { return null; }
-        @Override public List<String> getMappingFileNames() { return List.of(mappingFile); }
+        @Override public List<String> getMappingFileNames() { return mappingFiles; }
         @Override public List<URL> getJarFileUrls() { return List.of(); }
         @Override public URL getPersistenceUnitRootUrl() { return root; }
         @Override public List<String> getManagedClassNames() { return List.of(); }

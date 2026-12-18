@@ -152,13 +152,14 @@ generated definition keeps a copy, so you can regenerate it later.
 ```
 defs/sales/
 ├── persidom.yaml     # connection as ${env:...} references, default tools and limits
-├── model/eclipselink-orm.xml
+├── model/            # one EclipseLink ORM XML file per entity: Customer.xml, Orders.xml, ...
 ├── selection.yaml           # the selection used
 └── README.md                # tables, relationships, environment variables and warnings
 ```
 
-- One entity per table. `ORDER_LINE` becomes `OrderLine`, and columns become `lowerCamel` attributes. Names are not
-  singularized, so `ORDERS` becomes `Orders` until you rename it.
+- One entity per table, each in its own mapping file, `model/<Entity>.xml`. `ORDER_LINE` becomes `OrderLine` in
+  `model/OrderLine.xml`, and columns become `lowerCamel` attributes. Names are not singularized, so `ORDERS` becomes
+  `Orders` until you rename it. See [The model folder](#the-model-folder).
 - Foreign keys between selected tables become relationships, as described in [Relationships](#relationships) below.
   A foreign key to an unselected table stays a plain attribute (`productId`).
 - Integer columns named `VERSION`, `ROW_VERSION`, `OPT_LOCK`, `OPTLOCK`, `LOCK_VERSION` or `OBJ_VERSION` become
@@ -167,6 +168,31 @@ defs/sales/
   was based on. See [Keys on create](#keys-on-create).
 - Table and column comments become descriptions that agents see.
 - Columns of types the server can't represent (`uuid`, `xml` and similar) are skipped with a warning in the README.
+
+### The model folder
+
+The mappings are standard EclipseLink ORM XML, one file per entity, so a change to an entity shows up in a review as
+a change to its own file:
+
+```
+model/
+├── Customer.xml     # <entity-mappings> with its <package> and one <entity class="Customer">
+├── OrderLine.xml
+├── Orders.xml
+└── Product.xml
+```
+
+The descriptor points at the folder (`model: { mappings: model }`), and the server reads every `.xml` file in it, in
+name order. Nothing lists the files, so a file you add is read, and a file you delete is gone from the model.
+Relationships between entities in different files work as usual, through `target-entity`.
+
+Each file repeats the `<package>` line, the only setting the entities share. If you need metadata that several
+entities share, such as a sequence generator or a converter, put it in a file of its own in the folder, such as
+`model/persistence-unit.xml`, and it is read with the rest.
+
+A definition from an earlier release, with every entity in one file (`mappings: model/eclipselink-orm.xml`), still
+works, and `edit` keeps it in one file. To split it, run `init` again with `--selection selection.yaml --force` and
+repeat your edits, or move each `<entity>` into its own file by hand.
 
 ### Relationships
 
@@ -285,12 +311,13 @@ java -jar persidom-mcp-server.jar edit --definition defs/sales rename-entity Ord
 
 Every edit is **validated and atomic**. The change is written, then the whole definition is started against the
 database, queries, reports and write operations included. If anything fails, every file is restored and the error
-is printed, so a definition is never left broken. One consequence is that you can't rename or remove an attribute a
+is printed, so a definition is never left broken. An edit writes only the mapping files it changes, so a review shows
+exactly which entities it touched. One consequence is that you can't rename or remove an attribute a
 report uses until you update the report, so simplify the model before writing reports.
 
 | Operation | What it does |
 |---|---|
-| `rename-entity <Entity> <New>` | Renames an entity, and updates relationships and the `root:` of queries, reports and writes |
+| `rename-entity <Entity> <New>` | Renames an entity and its file (`model/<New>.xml`), and updates relationships and the `root:` of queries, reports and writes |
 | `rename-attribute <Entity> <attr> <new>` | Renames an attribute |
 | `remove-attribute <Entity> <attr>... [--with-inverse]` | Hides attributes from agents. Keys can't be removed |
 | `add-inverse <Entity> <relationship> [<name>]` | Adds the one-to-many collection of a many-to-one on its target (`add-inverse Orders customer` gives `Customer.orders`) |
@@ -298,7 +325,7 @@ report uses until you update the report, so simplify the model before writing re
 | `many-to-many <LinkEntity> <from> [<name>]` | Hides a link table of foreign keys only behind a one-way many-to-many on the entity `from` refers to (`ProductTag product` gives `Product.tags`) |
 | `ordered <Entity> <collection> <position>\|none` | Keeps a collection's rows in the order of their integer `position` attribute, 0 for the first, renumbered by writes (or, with `none`, in no order) |
 | `unlink <Entity> <relationship>` | Turns a to-one relationship back into its key column (`product` becomes `productId`) |
-| `remove-entity <Entity>` | Drops an entity. References to it become key attributes |
+| `remove-entity <Entity>` | Drops an entity and deletes its file. References to it become key attributes |
 | `describe <Entity>[.<attr>] <text>` | Sets the description agents see. Empty text removes it |
 | `set-kind <Entity>[,...] reference\|external\|writable [--ttl <d>]` | Sets the [entity kind](entity-kinds.md) |
 | `multitenant <Entity>[,...] single-table <COLUMN>\|table-per-tenant schema\|prefix\|suffix\|none` | Makes entities belong to a tenant, or shared again ([multitenancy](multitenancy.md)) |

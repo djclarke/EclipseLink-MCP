@@ -92,7 +92,7 @@ comes first. A model that already has a VPD mapping is refused at startup, with 
 
 ## What `edit multitenant` writes
 
-`edit` writes EclipseLink's `<multitenant>` element into the entity's mapping in `model/eclipselink-orm.xml`, and
+`edit` writes EclipseLink's `<multitenant>` element into the entity's mapping file, `model/<Entity>.xml`, and
 checks it against the database before saving. For a tenant column:
 
 ```xml

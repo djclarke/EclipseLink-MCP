@@ -27,6 +27,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.DefinitionLoader;
+import io.github.djclarke.persidom.definition.MappingFiles;
 import io.github.djclarke.persidom.definition.ServerDefinition;
 import io.github.djclarke.persidom.model.ModelRuntime;
 import io.github.djclarke.persidom.tools.ToolService;
@@ -68,11 +69,22 @@ class DefinitionLoaderTest {
     }
 
     @Test
+    void theModelFolderNeedsMappingFiles() throws IOException {
+        Path model = Files.createDirectories(dir.resolve("model"));
+        Files.copy(TestDatabase.SAMPLE_DEFINITION.resolve("persidom.yaml"), dir.resolve("persidom.yaml"));
+        Files.writeString(model.resolve("notes.txt"), "not a mapping file");
+        DefinitionException e = assertThrows(DefinitionException.class,
+                () -> new DefinitionLoader(TestDatabase.environment()).load(dir));
+        assertTrue(e.getMessage().contains("has no .xml mapping files"), e.getMessage());
+    }
+
+    @Test
     void invalidReportFailsStartup() throws IOException {
         // Copy the sample and add a report that refers to an attribute that does not exist.
         Path model = Files.createDirectories(dir.resolve("model"));
-        Files.copy(TestDatabase.SAMPLE_DEFINITION.resolve("model/eclipselink-orm.xml"),
-                model.resolve("eclipselink-orm.xml"));
+        for (Path f : MappingFiles.list(TestDatabase.SAMPLE_DEFINITION.resolve("model"))) {
+            Files.copy(f, model.resolve(f.getFileName()));
+        }
         Files.copy(TestDatabase.SAMPLE_DEFINITION.resolve("persidom.yaml"),
                 dir.resolve("persidom.yaml"));
         Path reports = Files.createDirectories(dir.resolve("reports"));

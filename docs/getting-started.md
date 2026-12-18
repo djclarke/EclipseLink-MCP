@@ -81,7 +81,7 @@ can review in git, with no code and no passwords.
 ```
 sales-db/
 ├── persidom.yaml        # descriptor: connection, tools, limits, transport
-├── model/eclipselink-orm.xml   # the tables, as EclipseLink dynamic entities
+├── model/*.xml                 # the tables, as EclipseLink dynamic entities: one file per entity
 ├── queries/*.yaml              # named queries (optional)
 ├── reports/*.yaml              # named reports (optional)
 └── writes/*.yaml               # named write operations (optional, off unless enabled)

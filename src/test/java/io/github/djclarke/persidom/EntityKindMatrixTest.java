@@ -113,7 +113,7 @@ class EntityKindMatrixTest {
                   user: ${env:SALES_DB_USER}
                   password: ${env:SALES_DB_PASSWORD}
                 model:
-                  mappings: model/eclipselink-orm.xml
+                  mappings: model
                 limits:
                   maxDepth: 2
                 transport:
@@ -305,7 +305,7 @@ class EntityKindMatrixTest {
             }
         }
         // reprice_product writes Product; its tool is hidden in the sample, so its kind does not matter at startup.
-        Path orm = dir.resolve("model/eclipselink-orm.xml");
+        Path orm = dir.resolve("model/Product.xml");
         String xml = Files.readString(orm);
         String entity = "<entity class=\"Product\" access=\"VIRTUAL\">";
         assertTrue(xml.contains(entity));
@@ -382,7 +382,7 @@ class EntityKindMatrixTest {
     @MethodSource("rolesAndReadOnlyKinds")
     void aWriteThatWouldChangeAReadOnlyEntityIsRefusedAtStartup(Role role, EntityKind kind) throws IOException {
         Path dir = orderDesk(EntityKind.EXTERNAL);
-        Path orm = dir.resolve("model/eclipselink-orm.xml");
+        Path orm = dir.resolve("model/" + role.entity + ".xml");
         Path yaml = dir.resolve("persidom.yaml");
         String xml = Files.readString(orm);
         String server = Files.readString(yaml);
@@ -391,7 +391,7 @@ class EntityKindMatrixTest {
             case ROOT -> server = server.replace("    OrderLine: [create]\n", "");
             // create_order's items are OrderLine rows; with no lock-through a line has only its own kind.
             case ITEMS -> {
-                xml = xml.replace("<property name=\"mcp.lock-through\" value=\"order\"/>", "");
+                xml = xml.replace("<property name=\"mcp.lock-through\" value=\"order\"/>", ""); // OrderLine.xml
                 server = server.replace("    OrderLine: [create]\n", "");
                 for (String w : List.of("add-order-line", "change-line-quantity", "remove-order-line")) {
                     Files.delete(dir.resolve("writes/" + w + ".yaml"));
