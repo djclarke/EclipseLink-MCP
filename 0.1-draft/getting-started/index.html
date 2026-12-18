@@ -1207,6 +1207,13 @@ and order lines. It has a read-only account, <code>MCP_READER</code>, and an acc
 build or reset only the database:</p>
 <div class="highlight"><pre><span></span><code>mvn<span class="w"> </span>-Psample-db<span class="w"> </span>process-test-resources
 </code></pre></div>
+<p>The runtime is built on EclipseLink 5.0 (Jakarta Persistence 3.2). To try it on EclipseLink 6.0 (Jakarta
+Persistence 4.0), which is still in milestones, build with a profile. <code>eclipselink-6</code> uses the newest milestone, and
+<code>eclipselink-snapshot</code> uses a nightly build of EclipseLink's master branch:</p>
+<div class="highlight"><pre><span></span><code>mvn<span class="w"> </span>-Peclipselink-6<span class="w"> </span>package
+mvn<span class="w"> </span>-Peclipselink-snapshot<span class="w"> </span>package
+</code></pre></div>
+<p>Builds on 6.0 are for trying it out. Releases are built on 5.0 until EclipseLink 6.0 is released.</p>
 <h3 id="from-a-release">From a release<a class="headerlink" href="#from-a-release" title="Permanent link">&para;</a></h3>
 <blockquote>
 <p><strong>Pre-release.</strong> <code>0.1.0-alpha.4</code> is a pre-release of an incubator project. Pre-releases can still change commands
