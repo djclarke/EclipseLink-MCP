@@ -138,14 +138,25 @@ user asks, since the public registry is for servers people install).
 
 ### S26. Load test tool
 
-*Proposed (2026-12-18):* [Gatling](https://gatling.io) for the load harness (roadmap W1 to W7): a Java DSL that fits the
-Maven build, Apache 2.0, HTML reports with percentiles, and simulations kept as code next to the samples. No Eclipse
-project does load testing, so the Eclipse-first rule does not decide it. The alternatives: Apache JMeter (Apache 2.0,
-widely known, but test plans are XML edited in a GUI), Grafana k6 (JavaScript scripts, AGPL-3.0, fits the Grafana
-dashboards), or a small harness of our own on the MCP Java SDK client (exercises the real client, but we would build
-reporting ourselves). Open points: the tool; whether each virtual user gets its own Keycloak user (closer to real
-callers, more realm setup) or virtual users share a few tokens (proposed: a few users per profile, tokens refreshed
-before they expire).
+*Proposed (2026-12-18):* [Gatling](https://gatling.io) or Apache JMeter driven from Java, for the load harness (roadmap
+W1 to W7). No Eclipse project does load testing, so the Eclipse-first rule does not decide it. The harness is a
+test-only module that never ships, so nothing it uses is redistributed. The options:
+
+- **Gatling** (3.17, December 2026): a Java DSL that runs from Maven, an asynchronous engine that simulates thousands
+  of users from one machine, and HTML reports with percentiles. Its engine is Apache 2.0, but the HTML report module
+  (`gatling-charts-highcharts`) is under its own license: free of charge, no modification or reuse, because it bundles
+  Highcharts. Fine to use, but not open source in the OSI sense. Gatling Enterprise is a separate paid product.
+- **Apache JMeter with [JMeter Java DSL](https://abstracta.github.io/jmeter-java-dsl/)** (2.3, October 2026): tests
+  written as Java in JUnit instead of JMeter's XML plans, run from Maven, with JMeter's HTML report. Both are Apache
+  2.0, so every piece is open source. JMeter's own releases are slow (5.6.3, January 2024), and the DSL comes from a
+  company (Abstracta), not the Apache project.
+- **Grafana k6** (JavaScript scripts, AGPL-3.0) or **a small harness of our own** on the MCP Java SDK client (we
+  would build the reporting ourselves).
+
+Open points: which tool (Doug asked on 2026-12-18 whether Gatling is free for open source projects; proposed now:
+JMeter Java DSL, so contributors need nothing that is not open source); whether each virtual user gets its own
+Keycloak user (closer to real callers, more realm setup) or virtual users share a few tokens (proposed: a few users
+per profile, tokens refreshed before they expire).
 
 ### S27. Security events for a SIEM
 
