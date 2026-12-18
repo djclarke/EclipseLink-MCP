@@ -136,6 +136,10 @@ public final class JpqlQuery {
             }
             params.add(new Parameters.Parameter(name, type, !optional.contains(name), def.parameterDescription(name)));
         }
+        // EclipseLink's argument order is not stable between runs, so the tool lists the parameters in the order the
+        // query text first uses them (its input schema and its "required" list must not change from run to run).
+        String text = LITERAL.matcher(def.jpql()).replaceAll("''");
+        params.sort(java.util.Comparator.comparingInt(p -> firstUse(text, p.name())));
         Set<String> declared = new HashSet<>(args);
         for (String o : optional) {
             if (!declared.contains(o)) {
@@ -152,7 +156,13 @@ public final class JpqlQuery {
         return new JpqlQuery(def, session, loader(session), parsed, List.copyOf(params), q -> { });
     }
 
-    private static ClassLoader loader(AbstractSession session) {
+    /** Where {@code :name} first appears in the query text, or the end if it does not. */
+    private static int firstUse(String jpql, String name) {
+        Matcher m = Pattern.compile(":" + Pattern.quote(name) + "(?![A-Za-z0-9_$])").matcher(jpql);
+        return m.find() ? m.start() : Integer.MAX_VALUE;
+    }
+
+        private static ClassLoader loader(AbstractSession session) {
         return session.getDatasourcePlatform().getConversionManager().getLoader();
     }
 

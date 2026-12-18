@@ -1,5 +1,11 @@
 # Contributing to Persidom MCP
 
+## Tests
+
+Every pull request and every push to `main` runs the whole test suite (`mvn verify`, on Eclipse Temurin 21) in the
+[test workflow](.github/workflows/test.yml); a pull request merges only with it green. Run `mvn verify` locally
+first: the tests need no database server.
+
 ## File headers
 
 Every source and config file starts with the project header. The template is
