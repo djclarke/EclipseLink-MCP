@@ -26,7 +26,7 @@ The same files can be built locally, without GitHub, with `etc/release/build-rel
 ## Versions
 
 - Releases use `MAJOR.MINOR.PATCH`, with an optional pre-release suffix `-alpha.N`, `-beta.N` or `-rc.N`: the first
-  is `0.1.0-alpha.1`. The tag is the version with a `v` in front (`v0.1.0-alpha.1`). The release workflow refuses
+  published is `0.1.0-alpha.2` (`0.1.0-alpha.1` was withdrawn for the rename and never published again). The tag is the version with a `v` in front (`v0.1.0-alpha.2`). The release workflow refuses
   any other form.
 - A version with a suffix is marked **pre-release** on GitHub, so it never becomes the repository's "Latest" release.
 - **`main` always keeps a `-SNAPSHOT` version** (now `0.1.0-SNAPSHOT`). The release build sets the version only in
@@ -54,8 +54,10 @@ This is how to rehearse the whole release, including the install journey from a 
 ### 1. Build the draft
 
 1. Make sure `main` has what the release needs, including the user guide pages, and that its last docs run passed.
-2. Under **Actions → release → Run workflow**, pick `main` and enter the version (`0.1.0-alpha.1`). From the
-   command line: `gh workflow run release.yml --ref main -f version=0.1.0-alpha.1`.
+   The download commands in [Getting started](docs/getting-started.md#from-a-release) name the version you are
+   about to release, so the docs frozen at its tag show the right files.
+2. Under **Actions → release → Run workflow**, pick `main` and enter the version (for example `0.1.0-alpha.3`). From
+   the command line: `gh workflow run release.yml --ref main -f version=0.1.0-alpha.3`.
 3. The [release workflow](.github/workflows/release.yml), on Eclipse Temurin 21:
    1. refuses the version if its tag already exists;
    2. runs `etc/release/build-release.sh`, which sets the version, runs `mvn clean verify` (all tests), and builds
@@ -73,9 +75,9 @@ Download the draft's files with your own `gh` sign-in and check them:
 
 ```sh
 mkdir -p /tmp/emcp && cd /tmp/emcp
-gh release download v0.1.0-alpha.1 --repo djclarke/Persidom-MCP --clobber
+gh release download v0.1.0-alpha.3 --repo djclarke/Persidom-MCP --clobber
 sha256sum -c SHA256SUMS                       # macOS: shasum -a 256 -c SHA256SUMS
-java -jar persidom-mcp-server-0.1.0-alpha.1.jar --help
+java -jar persidom-mcp-server-0.1.0-alpha.3.jar --help
 ```
 
 To try it the way users will, use it from a definition repository. The private `chinook-mcp-sample` repository
@@ -95,7 +97,9 @@ When the rehearsal passes:
    **docs** by hand on the tag (**Run workflow**, "Use workflow from" the tag).
 3. The release, its files and its tag are now public and permanent: don't delete or move them. Downloads need no
    sign-in: `https://github.com/djclarke/Persidom-MCP/releases/download/v<version>/<file>`.
-4. After a final release (no suffix), start the next docs draft as described in
+4. Move the definitions that pin a release, such as `persidom-mcp.version` in `chinook-mcp-sample`'s `pom.xml`, to
+   the new version, and check that [Getting started](docs/getting-started.md#from-a-release) names it.
+5. After a final release (no suffix), start the next docs draft as described in
    [CONTRIBUTING.md](CONTRIBUTING.md#the-published-site), and move `main` to the next snapshot if it isn't already.
 
 A draft that is no longer wanted can be deleted under **Releases**; it leaves nothing behind.
@@ -106,8 +110,8 @@ The runtime is not in any Maven repository. A definition repository that runs it
 the downloaded JAR into the local Maven repository once, and then pins the version as usual:
 
 ```sh
-mvn install:install-file -Dfile=persidom-mcp-server-0.1.0-alpha.1.jar \
-    -DgroupId=io.github.djclarke -DartifactId=persidom-mcp-server -Dversion=0.1.0-alpha.1 -Dpackaging=jar
+mvn install:install-file -Dfile=persidom-mcp-server-0.1.0-alpha.2.jar \
+    -DgroupId=io.github.djclarke -DartifactId=persidom-mcp-server -Dversion=0.1.0-alpha.2 -Dpackaging=jar
 ```
 
 ## Not done yet
