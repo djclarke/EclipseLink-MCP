@@ -21,7 +21,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.TreeMap;
 
 import jakarta.persistence.EntityManager;
@@ -29,12 +28,10 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.SharedCacheMode;
 import jakarta.persistence.ValidationMode;
-import jakarta.persistence.spi.ClassTransformer;
 import jakarta.persistence.spi.PersistenceUnitInfo;
-import jakarta.persistence.spi.PersistenceUnitTransactionType;
-import javax.sql.DataSource;
 
 import org.eclipse.persistence.config.PersistenceUnitProperties;
+import org.eclipse.persistence.internal.jpa.deployment.SEPersistenceUnitInfo;
 import org.eclipse.persistence.descriptors.ClassDescriptor;
 import org.eclipse.persistence.descriptors.TablePerMultitenantPolicy;
 import org.eclipse.persistence.dynamic.DynamicClassLoader;
@@ -205,7 +202,7 @@ public final class ModelRuntime implements AutoCloseable {
         List<String> mappingFiles = definition.mappingFiles().stream()
                 .map(f -> root.relativize(f).toString().replace('\\', '/')).toList();
         String mappingFile = root.relativize(definition.mappings()).toString().replace('\\', '/');
-        UnitInfo info = new UnitInfo(definition.descriptor().server().name(), mappingFiles, toUrl(root), dcl);
+        PersistenceUnitInfo info = unitInfo(definition.descriptor().server().name(), mappingFiles, toUrl(root), dcl);
 
         EntityManagerFactory emf;
         try {
@@ -436,29 +433,25 @@ public final class ModelRuntime implements AutoCloseable {
         }
     }
 
-    /** Minimal persistence unit: the model's mapping files, no managed classes, resource-local. */
-    private record UnitInfo(String name, List<String> mappingFiles, URL root, ClassLoader loader)
-            implements PersistenceUnitInfo {
-
-        @Override public String getPersistenceUnitName() { return name; }
-        @Override public String getPersistenceProviderClassName() { return PersistenceProvider.class.getName(); }
-        @Override public String getScopeAnnotationName() { return null; }
-        @Override public List<String> getQualifierAnnotationNames() { return List.of(); }
-        @Override public PersistenceUnitTransactionType getTransactionType() { return PersistenceUnitTransactionType.RESOURCE_LOCAL; }
-        @Override public DataSource getJtaDataSource() { return null; }
-        @Override public DataSource getNonJtaDataSource() { return null; }
-        @Override public List<String> getMappingFileNames() { return mappingFiles; }
-        @Override public List<URL> getJarFileUrls() { return List.of(); }
-        @Override public URL getPersistenceUnitRootUrl() { return root; }
-        @Override public List<String> getManagedClassNames() { return List.of(); }
-        @Override public boolean excludeUnlistedClasses() { return true; }
-        @Override public SharedCacheMode getSharedCacheMode() { return SharedCacheMode.NONE; }
-        @Override public ValidationMode getValidationMode() { return ValidationMode.NONE; }
-        @Override public Properties getProperties() { return new Properties(); }
-        @Override public String getPersistenceXMLSchemaVersion() { return "3.2"; }
-        @Override public ClassLoader getClassLoader() { return loader; }
-        @Override public void addTransformer(ClassTransformer transformer) { }
-        @Override public ClassLoader getNewTempClassLoader() { return loader; }
+    /**
+     * Minimal persistence unit: the model's mapping files, no managed classes, resource-local. Uses EclipseLink's
+     * own {@link SEPersistenceUnitInfo} rather than implementing {@code PersistenceUnitInfo}, because that
+     * interface changes between Jakarta Persistence 3.2 (EclipseLink 5.0) and 4.0 (EclipseLink 6.0).
+     */
+    private static PersistenceUnitInfo unitInfo(String name, List<String> mappingFiles, URL root, ClassLoader loader) {
+        SEPersistenceUnitInfo info = new SEPersistenceUnitInfo();
+        info.setPersistenceUnitName(name);
+        info.setPersistenceProviderClassName(PersistenceProvider.class.getName());
+        info.setTransactionType(jakarta.persistence.PersistenceUnitTransactionType.RESOURCE_LOCAL);
+        info.setMappingFileNames(new java.util.ArrayList<>(mappingFiles));
+        info.setPersistenceUnitRootUrl(root);
+        info.setExcludeUnlistedClasses(true);
+        info.setSharedCacheMode(SharedCacheMode.NONE.name());
+        info.setValidationMode(ValidationMode.NONE.name());
+        info.setPersistenceXMLSchemaVersion("3.2");
+        info.setClassLoader(loader);
+        info.setNewTempClassLoader(loader);
+        return info;
     }
 
     /**

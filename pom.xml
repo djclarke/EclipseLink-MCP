@@ -210,6 +210,14 @@
     </build>
 
     <profiles>
+        <!-- Build and test against an EclipseLink 6.0 milestone (Jakarta Persistence 4.0): mvn -Peclipselink-6 verify.
+             5.0.x stays the default. Override the milestone with -Declipselink.version=... -->
+        <profile>
+            <id>eclipselink-6</id>
+            <properties>
+                <eclipselink.version>6.0.0-M1</eclipselink.version>
+            </properties>
+        </profile>
         <!--
           Builds only the sample "existing" database used by samples/sales-db and the tests, without running
           the tests: mvn -Psample-db process-test-resources
