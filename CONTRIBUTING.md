@@ -6,6 +6,10 @@ Every pull request and every push to `main` runs the whole test suite (`mvn veri
 [test workflow](.github/workflows/test.yml); a pull request merges only with it green. Run `mvn verify` locally
 first: the tests need no database server.
 
+The same workflow also runs the suite on the newest EclipseLink 6.0 milestone (`mvn -Peclipselink-6 verify`). That
+job is advisory: when it fails, open an issue rather than holding the pull request. To try EclipseLink master, run
+`mvn -Peclipselink-snapshot verify`.
+
 ## File headers
 
 Every source and config file starts with the project header. The template is
