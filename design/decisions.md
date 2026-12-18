@@ -120,10 +120,12 @@ the query text is written by the data owner at design time and callers only pass
 ### S25. Named writes live beside their entity in `model/`
 
 *Decided 2026-12-18 (Doug); not built yet ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), roadmap J6).*
-A named write operation stays a YAML file, but it moves from `writes/` into `model/`, named for its root entity and
-its tool with a `_write.yaml` suffix: `model/Order.ship_order_write.yaml` next to `model/Order.xml`. The root entity
-comes from the file name (before the first dot) and the tool name from the rest, without the suffix, so the file
-needs neither `root` nor `name`; if it states them, they must match. The format is otherwise unchanged ([server-definition
+A named write operation stays a YAML file, one per write, but it moves from `writes/` into `model/`, named for its
+root entity plus a short label, with a `_write.yaml` suffix: `model/Customer.contact_write.yaml` next to
+`model/Customer.xml`. The root entity comes from the file name (before the first dot), so the file needs no `root`
+(if it states one, it must match). The tool name is the file's required `name` (`update_customer_contact`): MCP tool
+names are global and agents see them without the entity, so the tool name stays descriptive while the file name stays
+short. The format is otherwise unchanged ([server-definition
 2.7](server-definition.md#27-named-write-operations-writesyaml)), including `condition` in the structured filter
 grammar, which `query_entities` keeps for caller input. `edit rename-entity` renames the entity's write files too.
 The `writes/` folder goes away, so `model/` holds everything that belongs to an entity.

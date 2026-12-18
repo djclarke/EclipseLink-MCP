@@ -211,7 +211,7 @@ from open orders if relevant.
 
 ### 2.7 Named write operations: `writes/*.yaml`
 
-*Decided 2026-12-18 (decision S25): these files move into `model/` as `<Entity>.<tool>_write.yaml` beside the entity's mapping file, with the root and tool name taken from the file name; the format below is unchanged. This section describes what is built today.*
+*Decided 2026-12-18 (decision S25): these files move into `model/` as `<Entity>.<label>_write.yaml` beside the entity's mapping file (`Customer.contact_write.yaml`), with the root taken from the file name and the tool name from `name`; the format below is unchanged. This section describes what is built today.*
 
 A server is **read-only by default** (requirements 4.10). Writes are enabled **per entity**, one business scenario at a time:
 
@@ -420,13 +420,13 @@ Not built: a two-way `many-to-many` (the inverse side, `mapped-by`), writes that
 
 ### 2.12 Named queries and reports in JPQL
 
-*Decided 2026-12-18 (Doug, decision S24); not built yet (roadmap J1 to J6, [#129](https://github.com/djclarke/Persidom-MCP/issues/129)).* Named queries (2.5) and named reports (2.4) become standard JPQL `<named-query>` elements in the mapping file of their root entity (`model/<Entity>.xml`, one file per entity). The `queries/` and `reports/` folders and their YAML grammar are removed. Named writes (2.7) stay YAML and move into `model/` as `<Entity>.<tool>_write.yaml` (decision S25), so the definition's `model/` folder holds each entity's mapping, its named queries and reports, and its writes:
+*Decided 2026-12-18 (Doug, decision S24); not built yet (roadmap J1 to J6, [#129](https://github.com/djclarke/Persidom-MCP/issues/129)).* Named queries (2.5) and named reports (2.4) become standard JPQL `<named-query>` elements in the mapping file of their root entity (`model/<Entity>.xml`, one file per entity). The `queries/` and `reports/` folders and their YAML grammar are removed. Named writes (2.7) stay YAML and move into `model/` as `<Entity>.<label>_write.yaml` (decision S25), so the definition's `model/` folder holds each entity's mapping, its named queries and reports, and its writes:
 
 ```
 model/
 ├── Invoice.xml                           # mapping, named queries and reports, entity graphs
 ├── Customer.xml
-└── Customer.update_customer_contact_write.yaml   # a named write on Customer
+└── Customer.contact_write.yaml            # a named write on Customer; its tool name is `name` inside
 ```
 
 ```xml
