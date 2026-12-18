@@ -62,13 +62,17 @@ The skill reaches you through two channels that carry the same `SKILL.md` files:
 
   ```text
   /plugin marketplace add djclarke/Persidom-MCP
-  /plugin install persidom-mcp@persidom-mcp
+  /plugin install persidom-mcp@persidom
   ```
 
   From a shell, the same is `claude plugin marketplace add djclarke/Persidom-MCP` and
-  `claude plugin install persidom-mcp@persidom-mcp`. The skill is then `/persidom-mcp:configure-server-from-schema`,
-  and Claude Code also starts it when you ask for a server for your database. The plugin follows this repository's
-  `main` branch; its skill downloads the runtime release that `main` names, which is the latest one published.
+  `claude plugin install persidom-mcp@persidom`: the plugin `persidom-mcp` from the marketplace `persidom`. The skill
+  is then `/persidom-mcp:configure-server-from-schema`, and Claude Code also starts it when you ask for a server for
+  your database. The plugin is versioned with the releases: the marketplace pins it to the latest published release's
+  tag and version, so you get that release's skill, which downloads the runtime of the same release.
+  `/plugin update persidom-mcp@persidom` (or `claude plugin update`) moves you to a newer release once it is
+  published. Until the first release after `0.1.0-alpha.2`, which is the first to carry the plugin, the marketplace
+  serves the plugin from `main`.
 
 The skill picks the runtime JAR in this order: `PERSIDOM_MCP_JAR`, if you set it to a JAR you built or downloaded
 yourself; the release in `PERSIDOM_MCP_VERSION`, if you set it; the JAR built in a clone, when the skill is in one;

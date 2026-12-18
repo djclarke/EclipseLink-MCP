@@ -374,20 +374,29 @@ repository would need a token for every download and a move at the first public 
 *Decided 2026-12-18 with roadmap P9 ([#77](https://github.com/djclarke/Persidom-MCP/issues/77)), within
 [decision N](#n-agent-neutral-by-default).* The design-time skills reach users through two channels that package the
 same `skills/` folders: the skills zip on each release, for any agent that supports Agent Skills, and a Claude Code
-plugin, with this repository as its marketplace (`.claude-plugin/marketplace.json`, plugin in `plugin/`, whose
-`skills/` links to the repository's `skills/`).
+plugin. The repository root is both the plugin (`.claude-plugin/plugin.json`, with the default `skills/` folder) and
+its marketplace, named `persidom` (`.claude-plugin/marketplace.json`), so the install is `persidom-mcp@persidom`, and
+the marketplace has room for more plugins later.
 
 - The runtime JAR is found by a script in the skill (`scripts/persidom-runtime.sh`), not by the agent: a JAR the user
   names, then a clone's build, then a release, downloaded once into `~/.persidom-mcp/` and checked against the
   release's `SHA256SUMS`. JDBC drivers come from Maven Central the same way, checked against Central's SHA-1.
 - The release is named in the skill's `runtime-version` file. The release build writes its own version there in the
   skills zip, so a skill from a release always uses that release's runtime. On `main` the file names the last
-  published release, updated after each publish, and that is what the plugin, which follows `main`, uses.
-- The plugin manifest pins no `version`, so Claude Code updates it with `main`'s commits.
+  published release.
+- The plugin is versioned per release (Doug, 2026-12-18, [#125](https://github.com/djclarke/Persidom-MCP/issues/125)):
+  the marketplace entry on `main` names the latest published release as a `github` source pinned to its tag
+  `v<version>`, with that `version`, so an install gets a release build and each release shows as an update. The
+  manifest itself carries no `version`, because `main` keeps a `-SNAPSHOT` version and the tag is an ordinary `main`
+  commit. The tag exists only once a draft is published, so the pin is made after publishing:
+  `etc/release/pin-release.sh <version>`, run by the `pin-release` workflow when a release is published, updates the
+  entry and `runtime-version` and opens a PR. Until the first release that contains the plugin, the entry serves it
+  from `main` (a relative source).
+- The marketplace was named `persidom-mcp` in [#124](https://github.com/djclarke/Persidom-MCP/pull/124) and renamed
+  `persidom` before any release carried it (Doug, 2026-12-18): `persidom-mcp@persidom-mcp` repeated the name.
 
 Why: the logic stays in a script that works by hand and in any agent, the skill stays the single source, and a
-checksum guards every download. Pinning the plugin to each release (a release-tagged marketplace or an archive
-source) can follow once releases are regular.
+checksum guards every download. Pinning to release tags gives plugin users the same tested builds as the zip.
 
 ### S22. Docs draft version name
 
