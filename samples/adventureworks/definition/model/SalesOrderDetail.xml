@@ -19,6 +19,19 @@
 
     <entity access="VIRTUAL" class="SalesOrderDetail">
         <table name="salesorderdetail" schema="sales"/>
+        <named-query name="SalesOrderDetail.topProducts">
+            <description>Units sold and number of order lines per product for orders placed in a date range, most units first.</description>
+            <query><![CDATA[
+                SELECT s.product.name AS product, s.product.productSubcategory.productCategory.name AS category, SUM(s.orderQty) AS units, COUNT(s.salesOrderDetailId) AS lines
+                FROM SalesOrderDetail s
+                WHERE s.salesOrder.orderDate >= :fromDate AND s.salesOrder.orderDate < :toDate AND s.salesOrder.status <> 6
+                GROUP BY s.product.name, s.product.productSubcategory.productCategory.name
+                ORDER BY units DESC
+            ]]></query>
+            <hint name="mcp.title" value="Best-selling products"/>
+            <hint name="mcp.param.fromDate" value="Start of the range, inclusive (YYYY-MM-DDTHH:MM:SS)"/>
+            <hint name="mcp.param.toDate" value="End of the range, exclusive (YYYY-MM-DDTHH:MM:SS)"/>
+        </named-query>
         <property name="mcp.description" value="Individual products associated with a specific sales order. See SalesOrderHeader."/>
         <property name="mcp.lock-through" value="salesOrder"/>
         <property name="mcp.kind" value="writable"/>

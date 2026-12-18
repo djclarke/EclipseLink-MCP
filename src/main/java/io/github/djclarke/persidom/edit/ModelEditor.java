@@ -18,7 +18,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -147,6 +149,32 @@ public final class ModelEditor {
             }
         }
         changes.add("Renamed entity " + from + " to " + to + (refs > 0 ? " (" + refs + " relationship targets updated)" : ""));
+        // Named queries name the entity in their JPQL, and by convention in their own and their graph's names.
+        List<String> queries = new ArrayList<>();
+        for (Element q : namedQueries()) {
+            String name = q.getAttribute("name");
+            boolean changed = setQueryText(q, JpqlRenamer.renameEntity(queryText(q), from, to));
+            if (name.startsWith(from + ".")) {
+                q.setAttribute("name", to + name.substring(from.length()));
+                changed = true;
+            }
+            for (Element h : children(q, "hint")) {
+                if ("mcp.graph".equals(h.getAttribute("name")) && h.getAttribute("value").startsWith(from + ".")) {
+                    h.setAttribute("value", to + h.getAttribute("value").substring(from.length()));
+                }
+            }
+            if (changed) {
+                queries.add(q.getAttribute("name"));
+            }
+        }
+        for (Element g : entityGraphs()) {
+            if (g.getAttribute("name").startsWith(from + ".")) {
+                g.setAttribute("name", to + g.getAttribute("name").substring(from.length()));
+            }
+        }
+        if (!queries.isEmpty()) {
+            changes.add("Updated named queries " + String.join(", ", queries));
+        }
     }
 
     public void renameAttribute(String entity, String from, String to) {
@@ -165,6 +193,73 @@ public final class ModelEditor {
             note = " (mapped-by updated on " + owner(inverse) + "." + inverse.getAttribute("name") + ")";
         }
         changes.add("Renamed " + entity + "." + from + " to " + to + note);
+        // Paths in named queries and entity graphs that reach the attribute.
+        Set<String> names = new java.util.HashSet<>(entityNames());
+        java.util.function.BinaryOperator<String> target = this::targetOf;
+        List<String> queries = new ArrayList<>();
+        for (Element q : namedQueries()) {
+            if (setQueryText(q, JpqlRenamer.renameAttribute(queryText(q), entity, from, to, names, target))) {
+                queries.add(q.getAttribute("name"));
+            }
+        }
+        for (Element g : entityGraphs()) {
+            String root = owner(g);
+            if (renameGraphNodes(g, g, root, entity, from, to)) {
+                queries.add("graph " + g.getAttribute("name"));
+            }
+        }
+        if (!queries.isEmpty()) {
+            changes.add("Updated " + String.join(", ", queries));
+        }
+    }
+
+    /** The entity an attribute leads to, or null when it is not a relationship (or not found). */
+    private String targetOf(String entity, String attribute) {
+        Element e = findEntity(entity);
+        Element a = e == null ? null : findAttribute(e, attribute);
+        return a != null && a.hasAttribute("target-entity") ? simple(a.getAttribute("target-entity")) : null;
+    }
+
+    private boolean renameGraphNodes(Element graph, Element level, String type, String entity, String from,
+                                     String to) {
+        boolean changed = false;
+        for (Element node : children(level, "named-attribute-node")) {
+            String name = node.getAttribute("name");
+            if (type.equals(entity) && name.equals(from)) {
+                node.setAttribute("name", to);
+                changed = true;
+            }
+            String next = targetOf(type, node.getAttribute("name"));
+            if (node.hasAttribute("subgraph") && next != null) {
+                for (Element sub : children(graph, "subgraph")) {
+                    if (sub.getAttribute("name").equals(node.getAttribute("subgraph"))) {
+                        changed |= renameGraphNodes(graph, sub, next, entity, from, to);
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    private static String queryText(Element namedQuery) {
+        Element q = first(namedQuery, "query");
+        return q == null ? "" : q.getTextContent();
+    }
+
+    /** Sets a named query's JPQL, keeping a CDATA section if it had one; false when the text is unchanged. */
+    private static boolean setQueryText(Element namedQuery, String text) {
+        Element q = first(namedQuery, "query");
+        if (q == null || text.equals(q.getTextContent())) {
+            return false;
+        }
+        boolean cdata = false;
+        while (q.getFirstChild() != null) {
+            cdata |= q.getFirstChild().getNodeType() == org.w3c.dom.Node.CDATA_SECTION_NODE;
+            q.removeChild(q.getFirstChild());
+        }
+        q.appendChild(cdata || text.contains("<") || text.contains("&")
+                ? q.getOwnerDocument().createCDATASection(text) : q.getOwnerDocument().createTextNode(text));
+        return true;
     }
 
     /** Removes attributes; an owning relationship with an inverse needs {@code withInverse}. Keys stay. */
@@ -1207,6 +1302,206 @@ public final class ModelEditor {
         } catch (javax.xml.transform.TransformerException e) {
             throw new DefinitionException("Cannot write " + file + ": " + e.getMessage(), e);
         }
+    }
+
+    // ---- named queries and entity graphs (spec 2.12) ------------------------------------------------------------
+
+    /** Elements an {@code <entity>} holds before its named queries, in ORM XML order. */
+    private static final List<String> BEFORE_NAMED_QUERY = List.of("description", "access-methods", "multitenant",
+            "additional-criteria", "customizer", "change-tracking", "table", "secondary-table", "struct",
+            "primary-key-join-column", "primary-key-foreign-key", "no-sql", "cascade-on-delete", "index", "id-class",
+            "primary-key", "inheritance", "discriminator-value", "discriminator-column", "class-extractor",
+            "optimistic-locking", "cache", "cache-interceptor", "cache-index", "fetch-group", "converter",
+            "type-converter", "object-type-converter", "serialized-converter", "struct-converter", "copy-policy",
+            "instantiation-copy-policy", "clone-copy-policy", "serialized-object", "sequence-generator",
+            "table-generator", "uuid-generator", "named-query");
+
+    /** Elements an {@code <entity>} holds before its named entity graphs, in ORM XML order. */
+    private static final List<String> BEFORE_ENTITY_GRAPH;
+
+    static {
+        List<String> l = new ArrayList<>(BEFORE_NAMED_QUERY);
+        l.addAll(List.of("named-native-query", "named-stored-procedure-query", "named-stored-function-query",
+                "named-plsql-stored-procedure-query", "named-plsql-stored-function-query", "oracle-object",
+                "oracle-array", "plsql-record", "plsql-table", "sql-result-set-mapping", "query-redirectors",
+                "exclude-default-listeners", "exclude-superclass-listeners", "entity-listeners", "pre-persist",
+                "post-persist", "pre-remove", "post-remove", "pre-update", "post-update", "post-load", "property",
+                "attribute-override", "association-override", "convert", "named-entity-graph"));
+        BEFORE_ENTITY_GRAPH = List.copyOf(l);
+    }
+
+    /** The names of every named query in the model. */
+    public List<String> namedQueryNames() {
+        List<String> out = new ArrayList<>();
+        for (Element q : namedQueries()) {
+            out.add(q.getAttribute("name"));
+        }
+        return out;
+    }
+
+    private List<Element> namedQueries() {
+        List<Element> out = new ArrayList<>();
+        for (MappingFile f : files) {
+            if (f.deleted) {
+                continue;
+            }
+            out.addAll(children(f.doc.getDocumentElement(), "named-query"));
+            for (Element e : children(f.doc.getDocumentElement(), "entity")) {
+                out.addAll(children(e, "named-query"));
+            }
+        }
+        return out;
+    }
+
+    private List<Element> entityGraphs() {
+        List<Element> out = new ArrayList<>();
+        for (Element e : entities()) {
+            out.addAll(children(e, "named-entity-graph"));
+        }
+        return out;
+    }
+
+    /**
+     * Adds a JPQL named query to an entity (spec 2.12).
+     *
+     * @param lines the query text, one clause per line
+     * @param hints {@code <hint>} elements, name to value, in order
+     */
+    public void addNamedQuery(String entity, String name, List<String> lines, String description,
+                              Map<String, String> hints) {
+        Element e = entity(entity);
+        if (namedQueryNames().contains(name)) {
+            throw new DefinitionException("A named query " + name + " already exists");
+        }
+        Document doc = e.getOwnerDocument();
+        String ns = e.getNamespaceURI();
+        Element q = doc.createElementNS(ns, "named-query");
+        q.setAttribute("name", name);
+        insertInOrder(e, q, BEFORE_NAMED_QUERY);
+        String inner = indentOf(q) + "    ";
+        if (description != null && !description.isBlank()) {
+            Element d = doc.createElementNS(ns, "description");
+            d.setTextContent(description);
+            append(q, d, inner);
+        }
+        Element text = doc.createElementNS(ns, "query");
+        String body;
+        if (lines.size() == 1) {
+            body = lines.get(0);
+        } else {
+            StringBuilder b = new StringBuilder();
+            for (String line : lines) {
+                b.append('\n').append(inner).append("    ").append(line);
+            }
+            body = b.append('\n').append(inner).toString();
+        }
+        // Comparisons read better unescaped: < and > go in a CDATA section rather than as &lt; and &gt;.
+        if (body.contains("<") || body.contains(">") || body.contains("&")) {
+            text.appendChild(doc.createCDATASection(body));
+        } else {
+            text.setTextContent(body);
+        }
+        append(q, text, inner);
+        hints.forEach((k, v) -> {
+            Element h = doc.createElementNS(ns, "hint");
+            h.setAttribute("name", k);
+            h.setAttribute("value", v);
+            append(q, h, inner);
+        });
+        q.appendChild(doc.createTextNode("\n" + indentOf(q)));
+        changes.add("Added named query " + name + " to " + entity);
+    }
+
+    /** Removes a named query, and the entity graph of the same name when no other query uses it. */
+    public void removeNamedQuery(String name) {
+        Element found = null;
+        for (Element q : namedQueries()) {
+            if (name.equals(q.getAttribute("name"))) {
+                found = q;
+            }
+        }
+        if (found == null) {
+            throw new DefinitionException("No named query " + name + "; the model has " + namedQueryNames());
+        }
+        remove(found);
+        changes.add("Removed named query " + name);
+        boolean used = false;
+        for (Element q : namedQueries()) {
+            for (Element h : children(q, "hint")) {
+                used |= "mcp.graph".equals(h.getAttribute("name")) && name.equals(h.getAttribute("value"));
+            }
+        }
+        if (!used) {
+            for (Element g : entityGraphs()) {
+                if (name.equals(g.getAttribute("name"))) {
+                    remove(g);
+                    changes.add("Removed entity graph " + name);
+                }
+            }
+        }
+    }
+
+    /**
+     * Adds a named entity graph to an entity from attribute paths: {@code lines.product.name} becomes the node
+     * {@code lines} with a subgraph, whose node {@code product} has a subgraph with {@code name}.
+     */
+    public void addEntityGraph(String entity, String name, List<String> paths) {
+        Element e = entity(entity);
+        for (Element g : entityGraphs()) {
+            if (name.equals(g.getAttribute("name"))) {
+                throw new DefinitionException("An entity graph " + name + " already exists");
+            }
+        }
+        Map<String, Map<String, Object>> tree = new LinkedHashMap<>();
+        for (String p : paths) {
+            Map<String, Map<String, Object>> level = tree;
+            for (String seg : p.split("\\.")) {
+                @SuppressWarnings("unchecked")
+                Map<String, Map<String, Object>> next = (Map<String, Map<String, Object>>) (Map<?, ?>)
+                        level.computeIfAbsent(seg, k -> new LinkedHashMap<>());
+                level = next;
+            }
+        }
+        Document doc = e.getOwnerDocument();
+        String ns = e.getNamespaceURI();
+        Element g = doc.createElementNS(ns, "named-entity-graph");
+        g.setAttribute("name", name);
+        insertInOrder(e, g, BEFORE_ENTITY_GRAPH);
+        String inner = indentOf(g) + "    ";
+        List<Element> subgraphs = new ArrayList<>();
+        nodes(doc, ns, g, tree, "", inner, subgraphs);
+        for (Element sub : subgraphs) {
+            append(g, sub, inner);
+            sub.appendChild(doc.createTextNode("\n" + inner));
+        }
+        g.appendChild(doc.createTextNode("\n" + indentOf(g)));
+        changes.add("Added entity graph " + name + " to " + entity);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void nodes(Document doc, String ns, Element parent, Map<String, Map<String, Object>> level, String prefix,
+                       String indent, List<Element> subgraphs) {
+        for (Map.Entry<String, Map<String, Object>> n : level.entrySet()) {
+            Element node = doc.createElementNS(ns, "named-attribute-node");
+            node.setAttribute("name", n.getKey());
+            if (!n.getValue().isEmpty()) {
+                String subName = prefix + n.getKey();
+                node.setAttribute("subgraph", subName);
+                Element sub = doc.createElementNS(ns, "subgraph");
+                sub.setAttribute("name", subName);
+                subgraphs.add(sub);
+                // Subgraphs all sit directly in the graph, so their nodes share one indent whatever the depth.
+                nodes(doc, ns, sub, (Map<String, Map<String, Object>>) (Map<?, ?>) n.getValue(), subName + ".",
+                        parent.getLocalName().equals("subgraph") ? indent : indent + "    ", subgraphs);
+            }
+            append(parent, node, indent);
+        }
+    }
+
+    /** Appends {@code child} to {@code parent} on its own line with {@code indent}. */
+    private static void append(Element parent, Element child, String indent) {
+        parent.appendChild(parent.getOwnerDocument().createTextNode("\n" + indent));
+        parent.appendChild(child);
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------

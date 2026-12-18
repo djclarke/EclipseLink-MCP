@@ -88,6 +88,18 @@ public final class DefinitionLoader {
     public static final String OFFLINE_VALUE = "offline-check";
 
     public ServerDefinition load(Path directory) {
+        return load(directory, false);
+    }
+
+    /**
+     * Loads a definition that may still have {@code queries/}, {@code reports/} and {@code writes/} folders, so
+     * {@code migrate} can convert them; their files are not read.
+     */
+    public ServerDefinition loadForMigration(Path directory) {
+        return load(directory, true);
+    }
+
+    private ServerDefinition load(Path directory, boolean oldFoldersAllowed) {
         Path dir = directory.toAbsolutePath().normalize();
         if (!Files.isDirectory(dir)) {
             throw new DefinitionException("Server definition directory not found: " + dir);
@@ -103,20 +115,58 @@ public final class DefinitionLoader {
         Descriptor descriptor = convert(tree, Descriptor.class, descriptorFile);
         validate(descriptor, dir);
 
-        List<ReportDefinition> reports = loadReports(dir.resolve("reports"));
-        List<QueryDefinition> queries = loadQueries(dir.resolve("queries"));
-        List<WriteDefinition> writes = loadWrites(dir.resolve("writes"));
-        return new ServerDefinition(dir, descriptor, reports, queries, writes);
+        if (!oldFoldersAllowed) {
+            refuseOldFolders(dir);
+        }
+        ServerDefinition shell = new ServerDefinition(dir, descriptor, List.of(), List.of());
+        List<NamedQueryDefinition> named = NamedQueryReader.read(shell.mappingFiles());
+        List<WriteDefinition> writes = loadWrites(shell.modelFolder());
+        return new ServerDefinition(dir, descriptor, named, writes);
+    }
+
+    /** Suffix of a named write's file in the model folder: {@code <Entity>.<label>_write.yaml}. */
+    public static final String WRITE_SUFFIX = "_write.yaml";
+
+    /**
+     * Definitions made before named queries and reports became JPQL (decision S24) kept them in {@code queries/} and
+     * {@code reports/}, and writes in {@code writes/}. They are not read any more, so a definition that still has
+     * them fails rather than losing tools without a word.
+     */
+    private static void refuseOldFolders(Path dir) {
+        List<String> found = new ArrayList<>();
+        for (String sub : List.of("queries", "reports", "writes")) {
+            if (!yamlFiles(dir.resolve(sub)).isEmpty()) {
+                found.add(sub + "/");
+            }
+        }
+        if (!found.isEmpty()) {
+            throw new DefinitionException(String.join(", ", found) + " in " + dir + " are no longer read: named queries "
+                    + "and reports are JPQL <named-query> elements in their entity's mapping file, and named writes are "
+                    + "model/<Entity>.<label>" + WRITE_SUFFIX + " files. Run 'persidom migrate --definition " + dir
+                    + "' to convert them.");
+        }
     }
 
     private static final Set<String> BUILT_IN_TOOLS = Set.of("list_entities", "describe_entity", "find_entity",
             "query_entities", "entity_history");
 
-    private List<WriteDefinition> loadWrites(Path writesDir) {
+    private List<WriteDefinition> loadWrites(Path modelFolder) {
         List<WriteDefinition> writes = new ArrayList<>();
         Set<String> names = new HashSet<>();
-        for (Path file : yamlFiles(writesDir)) {
+        for (Path file : yamlFiles(modelFolder)) {
+            String fileName = file.getFileName().toString();
+            if (!fileName.endsWith(WRITE_SUFFIX)) {
+                continue;
+            }
+            int dot = fileName.indexOf('.');
+            require(dot > 0 && dot < fileName.length() - WRITE_SUFFIX.length(),
+                    file + ": a named write's file is named <Entity>.<label>" + WRITE_SUFFIX
+                            + ", such as Customer.contact" + WRITE_SUFFIX);
+            String entity = fileName.substring(0, dot);
             WriteDefinition write = convert(readTree(file), WriteDefinition.class, file);
+            require(write.root() == null || write.root().equals(entity), file + ": root '" + write.root()
+                    + "' differs from the entity in the file name, " + entity + "; remove root (the file name sets it)");
+            write = write.withRoot(entity);
             require(write.name() != null && NAME.matcher(write.name()).matches(),
                     file + ": write operation name must match " + NAME.pattern());
             require(!write.name().startsWith("report_") && !write.name().startsWith("query_")
@@ -125,7 +175,6 @@ public final class DefinitionLoader {
             require(names.add(write.name()), file + ": duplicate write operation name " + write.name());
             require(write.action() != null && WriteDefinition.ACTIONS.contains(write.action()),
                     file + ": action must be one of " + WriteDefinition.ACTIONS);
-            require(write.root() != null, file + ": write operation needs a root entity");
             require(write.locking() == null || "none".equals(write.locking()),
                     file + ": locking can only be 'none' (omit it to use the entity's lock)");
             if ("delete".equals(write.action())) {
@@ -141,23 +190,7 @@ public final class DefinitionLoader {
         return writes;
     }
 
-    private List<QueryDefinition> loadQueries(Path queriesDir) {
-        List<QueryDefinition> queries = new ArrayList<>();
-        Set<String> names = new HashSet<>();
-        for (Path file : yamlFiles(queriesDir)) {
-            QueryDefinition query = convert(readTree(file), QueryDefinition.class, file);
-            require(query.name() != null && NAME.matcher(query.name()).matches(),
-                    file + ": query name must match " + NAME.pattern());
-            require(!query.name().equals("entities"), file + ": query name 'entities' is reserved (query_entities)");
-            require(names.add(query.name()), file + ": duplicate query name " + query.name());
-            require(query.root() != null, file + ": query needs a root entity");
-            require(!query.graph().isEmpty(), file + ": query needs a graph (the attribute paths to return)");
-            queries.add(query);
-        }
-        return queries;
-    }
-
-    private static List<Path> yamlFiles(Path dir) {
+    public static List<Path> yamlFiles(Path dir) {
         if (!Files.isDirectory(dir)) {
             return List.of();
         }
@@ -166,24 +199,6 @@ public final class DefinitionLoader {
         } catch (IOException e) {
             throw new DefinitionException("Cannot list " + dir, e);
         }
-    }
-
-    private List<ReportDefinition> loadReports(Path reportsDir) {
-        List<ReportDefinition> reports = new ArrayList<>();
-        Set<String> names = new HashSet<>();
-        for (Path file : yamlFiles(reportsDir)) {
-            ReportDefinition report = convert(readTree(file), ReportDefinition.class, file);
-            require(report.name() != null && NAME.matcher(report.name()).matches(),
-                    file + ": report name must match " + NAME.pattern());
-            require(names.add(report.name()), file + ": duplicate report name " + report.name());
-            require(report.root() != null, file + ": report needs a root entity");
-            require(!report.select().isEmpty(), file + ": report needs at least one select column");
-            for (ReportDefinition.Column c : report.select()) {
-                require(c.as() != null, file + ": every select column needs 'as'");
-            }
-            reports.add(report);
-        }
-        return reports;
     }
 
     private void validate(Descriptor d, Path dir) {

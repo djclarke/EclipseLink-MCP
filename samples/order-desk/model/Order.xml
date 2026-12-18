@@ -21,8 +21,35 @@
 
     <entity class="Order" access="VIRTUAL">
         <table name="ORDERS"/>
+        <named-query name="Order.openOrders">
+            <description>Open orders for one customer, with their lines. Each order and line carries the version that write tools need.</description>
+            <query>
+                SELECT o FROM Order o
+                WHERE o.status = 'OPEN' AND o.customer.id = :customerId
+                ORDER BY o.orderDate DESC
+            </query>
+            <hint name="mcp.title" value="Open orders"/>
+        </named-query>
         <property name="mcp.description" value="A customer order"/>
         <property name="mcp.kind" value="writable"/>
+        <named-entity-graph name="Order.openOrders">
+            <named-attribute-node name="orderDate"/>
+            <named-attribute-node name="status"/>
+            <named-attribute-node name="total"/>
+            <named-attribute-node name="customer" subgraph="customer"/>
+            <named-attribute-node name="lines" subgraph="lines"/>
+            <subgraph name="customer">
+                <named-attribute-node name="name"/>
+            </subgraph>
+            <subgraph name="lines">
+                <named-attribute-node name="quantity"/>
+                <named-attribute-node name="price"/>
+                <named-attribute-node name="product" subgraph="lines.product"/>
+            </subgraph>
+            <subgraph name="lines.product">
+                <named-attribute-node name="name"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="orderDate" attribute-type="java.time.LocalDate"><column name="ORDER_DATE"/></basic>

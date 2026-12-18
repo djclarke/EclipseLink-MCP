@@ -26,8 +26,24 @@
     <entity class="Customer" access="VIRTUAL">
         <table name="CUSTOMER"/>
         <optimistic-locking type="CHANGED_COLUMNS"/>
+        <named-query name="Customer.customers">
+            <description>List customers, optionally in one region (province), with their name and region. Use it to answer "who are our customers" or to find a customer's id by name. For their orders, use query_entities on Order filtered by customer.id or customer.name.</description>
+            <query>
+                SELECT c FROM Customer c
+                WHERE c.region = :region AND c.name LIKE :nameLike
+                ORDER BY c.name
+            </query>
+            <hint name="mcp.title" value="Customers"/>
+            <hint name="mcp.optional" value="region, nameLike"/>
+            <hint name="mcp.param.region" value="Optional province: Ontario, Quebec, British Columbia or Alberta"/>
+            <hint name="mcp.param.nameLike" value="Optional name pattern, % as wildcard, for example %Robotics%"/>
+        </named-query>
         <property name="mcp.description" value="A business customer"/>
         <property name="mcp.kind" value="writable"/>
+        <named-entity-graph name="Customer.customers">
+            <named-attribute-node name="name"/>
+            <named-attribute-node name="region"/>
+        </named-entity-graph>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="NAME"/></basic>

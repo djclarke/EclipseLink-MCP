@@ -17,7 +17,38 @@
 
     <entity access="VIRTUAL" class="Employee">
         <table name="employee"/>
+        <named-query name="Employee.orgChart">
+            <description>Employees with a given title pattern, each with their manager, their direct reports and the customers they support.</description>
+            <query>
+                SELECT e FROM Employee e
+                WHERE e.title LIKE :title
+                ORDER BY e.lastName
+            </query>
+            <hint name="mcp.title" value="Employees and who they report to"/>
+            <hint name="mcp.param.title" value="Job title or SQL LIKE pattern: '%' for everyone, 'Sales%'"/>
+        </named-query>
         <property name="mcp.description" value="A store employee; sales support agents look after customers"/>
+        <named-entity-graph name="Employee.orgChart">
+            <named-attribute-node name="firstName"/>
+            <named-attribute-node name="lastName"/>
+            <named-attribute-node name="title"/>
+            <named-attribute-node name="reportsTo" subgraph="reportsTo"/>
+            <named-attribute-node name="directReports" subgraph="directReports"/>
+            <named-attribute-node name="customers" subgraph="customers"/>
+            <subgraph name="reportsTo">
+                <named-attribute-node name="firstName"/>
+                <named-attribute-node name="lastName"/>
+            </subgraph>
+            <subgraph name="directReports">
+                <named-attribute-node name="firstName"/>
+                <named-attribute-node name="lastName"/>
+            </subgraph>
+            <subgraph name="customers">
+                <named-attribute-node name="firstName"/>
+                <named-attribute-node name="lastName"/>
+                <named-attribute-node name="country"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="employee_id"/></id>
             <basic attribute-type="String" name="lastName"><column name="last_name"/></basic>

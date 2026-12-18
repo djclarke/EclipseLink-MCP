@@ -17,8 +17,63 @@
 
     <entity access="VIRTUAL" class="Invoice">
         <table name="invoice"/>
+        <named-query name="Invoice.customerInvoices">
+            <description>One customer's invoices, newest first, each with its lines: the track, its album and the price it was sold at.</description>
+            <query>
+                SELECT i FROM Invoice i
+                WHERE i.customer.id = :customer
+                ORDER BY i.invoiceDate DESC
+            </query>
+            <hint name="mcp.title" value="A customer's invoices"/>
+            <hint name="mcp.param.customer" value="The customer's id"/>
+        </named-query>
+        <named-query name="Invoice.salesByCountry">
+            <description>Invoice count and total sales (USD) per billing country for a date range, largest first.</description>
+            <query><![CDATA[
+                SELECT i.billingCountry AS country, COUNT(i.id) AS invoiceCount, SUM(i.total) AS totalSales
+                FROM Invoice i
+                WHERE i.invoiceDate >= :fromDate AND i.invoiceDate < :toDate
+                GROUP BY i.billingCountry
+                ORDER BY totalSales DESC
+            ]]></query>
+            <hint name="mcp.title" value="Sales by country"/>
+            <hint name="mcp.param.fromDate" value="Start, inclusive (YYYY-MM-DDTHH:MM:SS, e.g. 2025-01-01T00:00:00)"/>
+            <hint name="mcp.param.toDate" value="End, exclusive (e.g. 2026-01-01T00:00:00)"/>
+        </named-query>
+        <named-query name="Invoice.salesBySupportRep">
+            <description>Invoice count and total sales (USD) of the customers each sales support agent looks after, for a date range.</description>
+            <query><![CDATA[
+                SELECT i.customer.supportRep.id AS employeeId, i.customer.supportRep.firstName AS firstName, i.customer.supportRep.lastName AS lastName, COUNT(i.id) AS invoiceCount, SUM(i.total) AS totalSales
+                FROM Invoice i
+                WHERE i.invoiceDate >= :fromDate AND i.invoiceDate < :toDate
+                GROUP BY i.customer.supportRep.id, i.customer.supportRep.firstName, i.customer.supportRep.lastName
+                ORDER BY totalSales DESC
+            ]]></query>
+            <hint name="mcp.title" value="Sales by support representative"/>
+            <hint name="mcp.param.fromDate" value="Start, inclusive (e.g. 2025-01-01T00:00:00)"/>
+            <hint name="mcp.param.toDate" value="End, exclusive (e.g. 2026-01-01T00:00:00)"/>
+        </named-query>
         <property name="mcp.description" value="A purchase by a customer, with its lines. Invoices cannot be changed once issued."/>
         <property name="mcp.kind" value="writable"/>
+        <named-entity-graph name="Invoice.customerInvoices">
+            <named-attribute-node name="invoiceDate"/>
+            <named-attribute-node name="total"/>
+            <named-attribute-node name="billingCity"/>
+            <named-attribute-node name="billingCountry"/>
+            <named-attribute-node name="lines" subgraph="lines"/>
+            <subgraph name="lines">
+                <named-attribute-node name="quantity"/>
+                <named-attribute-node name="unitPrice"/>
+                <named-attribute-node name="track" subgraph="lines.track"/>
+            </subgraph>
+            <subgraph name="lines.track">
+                <named-attribute-node name="name"/>
+                <named-attribute-node name="album" subgraph="lines.track.album"/>
+            </subgraph>
+            <subgraph name="lines.track.album">
+                <named-attribute-node name="title"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="invoice_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="java.time.LocalDateTime" name="invoiceDate"><column name="invoice_date"/>

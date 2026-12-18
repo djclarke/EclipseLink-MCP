@@ -21,8 +21,65 @@
 
     <entity class="Order" access="VIRTUAL">
         <table name="ORDERS"/>
+        <named-query name="Order.orderDetails">
+            <description>Orders for one customer region, each with its customer and its lines (product name and category).</description>
+            <query>
+                SELECT o FROM Order o
+                WHERE o.customer.region = :region AND o.status = :status
+                ORDER BY o.orderDate DESC
+            </query>
+            <hint name="mcp.title" value="Order details"/>
+            <hint name="mcp.optional" value="status"/>
+            <hint name="mcp.param.region" value="Customer region: EAST, WEST or NORTH"/>
+            <hint name="mcp.param.status" value="OPEN, SHIPPED or CANCELLED (default: any)"/>
+        </named-query>
+        <named-query name="Order.openOrdersByCustomer">
+            <description>Customers with open orders, with the number and value of those orders, optionally for one region.</description>
+            <query>
+                SELECT o.customer.name AS customer, o.customer.region AS region, COUNT(o.id) AS openOrders, SUM(o.total) AS openValue
+                FROM Order o
+                WHERE o.status = 'OPEN' AND o.customer.region = :region
+                GROUP BY o.customer.name, o.customer.region
+                ORDER BY openValue DESC
+            </query>
+            <hint name="mcp.title" value="Open orders by customer"/>
+            <hint name="mcp.optional" value="region"/>
+            <hint name="mcp.param.region" value="Optional region filter: EAST, WEST or NORTH"/>
+        </named-query>
+        <named-query name="Order.salesByRegion">
+            <description>Total order value and order count per customer region for a date range, excluding cancelled orders.</description>
+            <query><![CDATA[
+                SELECT o.customer.region AS region, COUNT(o.id) AS orderCount, SUM(o.total) AS totalValue
+                FROM Order o
+                WHERE o.orderDate >= :fromDate AND o.orderDate < :toDate AND o.status <> 'CANCELLED'
+                GROUP BY o.customer.region
+                ORDER BY totalValue DESC
+            ]]></query>
+            <hint name="mcp.title" value="Sales by region"/>
+            <hint name="mcp.param.fromDate" value="Start of the range, inclusive (YYYY-MM-DD)"/>
+            <hint name="mcp.param.toDate" value="End of the range, exclusive (YYYY-MM-DD)"/>
+        </named-query>
         <property name="mcp.description" value="A customer order"/>
         <property name="mcp.kind" value="writable"/>
+        <named-entity-graph name="Order.orderDetails">
+            <named-attribute-node name="orderDate"/>
+            <named-attribute-node name="status"/>
+            <named-attribute-node name="total"/>
+            <named-attribute-node name="customer" subgraph="customer"/>
+            <named-attribute-node name="lines" subgraph="lines"/>
+            <subgraph name="customer">
+                <named-attribute-node name="name"/>
+            </subgraph>
+            <subgraph name="lines">
+                <named-attribute-node name="quantity"/>
+                <named-attribute-node name="price"/>
+                <named-attribute-node name="product" subgraph="lines.product"/>
+            </subgraph>
+            <subgraph name="lines.product">
+                <named-attribute-node name="name"/>
+                <named-attribute-node name="category"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="orderDate" attribute-type="java.time.LocalDate"><column name="ORDER_DATE"/></basic>

@@ -66,10 +66,20 @@ edit set-kind Genre,MediaType reference
 if edit set-kind Employee reference; then exit 1; fi    # refused: employees refer to customers, which change
 edit set-kind Artist,Album,Track,Customer,Employee,Invoice,InvoiceLine external
 
-step "4. Named queries and reports"
-mkdir -p "$OUT/queries" "$OUT/reports"
-cp "$HERE"/files/queries/*.yaml "$OUT/queries/"
-cp "$HERE"/files/reports/*.yaml "$OUT/reports/"
+step "4. Named queries and reports: JPQL in each entity's mapping file"
+edit add-query Invoice customerPurchases \
+  "SELECT i FROM Invoice i WHERE i.customer.lastName = :lastName ORDER BY i.invoiceDate DESC" \
+  --description "Invoices of customers with this last name, newest first, with the tracks and albums bought." \
+  --hint "mcp.title=A customer's purchases" --hint "mcp.param.lastName=Customer's last name, e.g. Almeida" \
+  --graph "invoiceDate, total, customer.firstName, customer.lastName, customer.email, lines.quantity, lines.unitPrice, lines.track.name, lines.track.album.title"
+edit add-query InvoiceLine salesByGenre \
+  "SELECT l.track.genre.name AS genre, SUM(l.quantity) AS copiesSold, SUM(l.unitPrice) AS revenue FROM InvoiceLine l WHERE l.invoice.invoiceDate >= :fromDate AND l.invoice.invoiceDate < :toDate GROUP BY l.track.genre.name ORDER BY copiesSold DESC" \
+  --description "Copies sold and revenue per genre for a date range, best selling first." \
+  --hint "mcp.title=Sales by genre" --hint "mcp.param.fromDate=Start, inclusive" --hint "mcp.param.toDate=End, exclusive"
+edit add-query Invoice salesByCountry \
+  "SELECT i.billingCountry AS country, COUNT(i.invoiceId) AS invoices, SUM(i.total) AS sales FROM Invoice i WHERE i.invoiceDate >= :fromDate AND i.invoiceDate < :toDate GROUP BY i.billingCountry ORDER BY sales DESC" \
+  --description "Invoices and sales per billing country for a date range, largest first." \
+  --hint "mcp.title=Sales by country" --hint "mcp.param.fromDate=Start, inclusive" --hint "mcp.param.toDate=End, exclusive"
 run --definition "$OUT" --validate
 call report_sales_by_genre '{"fromDate":"2025-01-01T00:00:00","toDate":"2026-01-01T00:00:00","pageSize":3}'
 call query_customer_purchases '{"lastName":"Almeida","pageSize":1}'
@@ -78,8 +88,7 @@ if [ "${1:-}" = "--with-writes" ]; then
   step "5. Optional: let agents update a customer's contact details"
   edit lock-changed Customer
   edit set-kind Customer writable
-  mkdir -p "$OUT/writes"
-  cp "$HERE"/files/writes/*.yaml "$OUT/writes/"
+  cp "$HERE"/files/Customer.contact_write.yaml "$OUT/model/"
   printf 'tools:\n  writes:\n    Customer: [update]\n' >> "$OUT/persidom.yaml"
   run --definition "$OUT" --validate
   call find_entity '{"entity":"Customer","id":2}'

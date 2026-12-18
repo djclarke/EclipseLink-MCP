@@ -257,6 +257,6 @@ class MetricsTest {
                 x.model(), x.tools(), x.limits(), x.transport(), x.logging(), x.audit(),
                 monitoring == null ? x.monitoring() : monitoring);
         assertNotNull(changed.monitoring());
-        return new ServerDefinition(d.directory(), changed, d.reports(), d.queries(), d.writes());
+        return new ServerDefinition(d.directory(), changed, d.namedQueries(), d.writes());
     }
 }

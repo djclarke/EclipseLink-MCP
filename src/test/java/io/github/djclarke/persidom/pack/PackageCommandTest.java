@@ -168,7 +168,7 @@ class PackageCommandTest {
             assertEquals("META-INF/MANIFEST.MF", zip.entries().nextElement().getName());
             assertTrue(zip.getEntry("io/github/djclarke/persidom/Main.class") != null);
             assertTrue(zip.getEntry("persidom-package/definition/persidom.yaml") != null);
-            assertTrue(zip.getEntry("persidom-package/definition/writes/create-order.yaml") != null);
+            assertTrue(zip.getEntry("persidom-package/definition/model/Order.create_write.yaml") != null);
             assertTrue(zip.getEntry("persidom-package/drivers/hsqldb-2.7.4.jar") != null);
             assertTrue(zip.getEntry("persidom-package/NOTICE.md") != null);
             JsonNode meta = JSON.readTree(zip.getInputStream(zip.getEntry("persidom-package/package.json")));

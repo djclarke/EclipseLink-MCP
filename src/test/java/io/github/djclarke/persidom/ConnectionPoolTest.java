@@ -170,6 +170,6 @@ class ConnectionPoolTest {
         Descriptor changed = new Descriptor(x.apiVersion(), x.server(),
                 new Descriptor.Connection(c.url(), c.user(), c.password(), c.drivers(), pool), x.model(), x.tools(),
                 x.limits(), x.transport(), x.logging(), x.audit());
-        return new ServerDefinition(d.directory(), changed, d.reports(), d.queries(), d.writes());
+        return new ServerDefinition(d.directory(), changed, d.namedQueries(), d.writes());
     }
 }

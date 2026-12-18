@@ -49,11 +49,10 @@ import io.github.djclarke.persidom.audit.Fingerprint;
 import io.github.djclarke.persidom.audit.Redactor;
 import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.Descriptor;
+import io.github.djclarke.persidom.definition.NamedQueryDefinition;
 import io.github.djclarke.persidom.definition.WriteDefinition;
 import io.github.djclarke.persidom.write.Lock;
 import io.github.djclarke.persidom.write.NamedWrite;
-import io.github.djclarke.persidom.definition.QueryDefinition;
-import io.github.djclarke.persidom.definition.ReportDefinition;
 import io.github.djclarke.persidom.json.EntityJson;
 import io.github.djclarke.persidom.model.ConnectionGate;
 import io.github.djclarke.persidom.model.EntityKind;
@@ -68,6 +67,7 @@ import io.github.djclarke.persidom.query.EntityHistory;
 import io.github.djclarke.persidom.query.Filters;
 import io.github.djclarke.persidom.query.LoadGraph;
 import io.github.djclarke.persidom.query.Mappings;
+import io.github.djclarke.persidom.query.JpqlQuery;
 import io.github.djclarke.persidom.query.NamedQuery;
 import io.github.djclarke.persidom.query.NamedReport;
 
@@ -168,11 +168,19 @@ public final class ToolService {
             return current == null ? null : current.context.requestId();
         });
 
-        for (ReportDefinition r : model.definition().reports()) {
-            reports.put(r.toolName(), NamedReport.compile(r, model));
-        }
-        for (QueryDefinition q : model.definition().queries()) {
-            queries.put(q.toolName(), NamedQuery.compile(q, model));
+        for (NamedQueryDefinition def : model.definition().namedQueries()) {
+            JpqlQuery jpql = JpqlQuery.compile(def, model);
+            if (NamedQuery.selectsEntity(jpql)) {
+                NamedQuery q = NamedQuery.compile(jpql, model);
+                if (queries.put(q.toolName(), q) != null) {
+                    throw new DefinitionException(def.where() + "a second query is named " + q.toolName());
+                }
+            } else {
+                NamedReport r = NamedReport.compile(jpql, model);
+                if (reports.put(r.toolName(), r) != null) {
+                    throw new DefinitionException(def.where() + "a second report is named " + r.toolName());
+                }
+            }
         }
         for (ClassDescriptor entity : model.entities().values()) {
             Lock lock = Lock.of(entity); // validates every entity's lock, used or not (spec 6, 5b)
@@ -259,22 +267,23 @@ public final class ToolService {
         }
         if (enabled.reports()) {
             for (NamedReport r : reports.values()) {
-                ReportDefinition def = r.definition();
-                add(new Tool(def.toolName(), def.title(),
+                NamedQueryDefinition def = r.definition();
+                add(new Tool(r.toolName(), def.title() == null ? r.name() : def.title(),
                         (def.description() == null ? "" : def.description() + " ")
                                 + "Columns: " + String.join(", ", r.columns().stream().map(NamedReport.OutputColumn::name).toList()) + ".",
                         r.inputSchema(limits.maxPageSize()), args -> runReport(r, args)));
-                redactors.put(def.toolName(), Redactor::parameters);
+                redactors.put(r.toolName(), Redactor::parameters);
             }
         }
         if (enabled.queries()) {
             for (NamedQuery q : queries.values()) {
-                QueryDefinition def = q.definition();
-                add(new Tool(def.toolName(), def.title() == null ? def.name() : def.title(),
+                NamedQueryDefinition def = q.definition();
+                add(new Tool(q.toolName(), def.title() == null ? q.name() : def.title(),
                         (def.description() == null ? "" : def.description() + " ")
-                                + "Returns " + def.root() + " items with: " + String.join(", ", def.graph()) + ".",
+                                + "Returns " + q.root().getAlias() + " items with: " + (q.graphPaths().isEmpty()
+                                ? "its attributes and to-one references" : String.join(", ", q.graphPaths())) + ".",
                         q.inputSchema(limits.maxPageSize()), args -> runQuery(q, args)));
-                redactors.put(def.toolName(), Redactor::parameters);
+                redactors.put(q.toolName(), Redactor::parameters);
             }
         }
         EntityKind.check(model.entities().values());
@@ -999,7 +1008,7 @@ public final class ToolService {
         try {
             List<Map<String, Object>> rows = report.run(em, args, offset, pageSize + 1);
             Map<String, Object> out = new LinkedHashMap<>();
-            out.put("report", report.definition().name());
+            out.put("report", report.name());
             List<Object> columns = new ArrayList<>();
             for (NamedReport.OutputColumn c : report.columns()) {
                 columns.add(Map.of("name", c.name(), "type", c.schema().get("type")));
@@ -1026,7 +1035,7 @@ public final class ToolService {
                 items.add(json.render(found.get(i), query.root(), query.graph(), 0));
             }
             Map<String, Object> out = new LinkedHashMap<>();
-            out.put("query", query.definition().name());
+            out.put("query", query.name());
             out.put("entity", query.root().getAlias());
             out.put("items", items);
             if (found.size() > pageSize) {

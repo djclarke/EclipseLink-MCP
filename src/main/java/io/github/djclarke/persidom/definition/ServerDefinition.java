@@ -15,22 +15,23 @@ package io.github.djclarke.persidom.definition;
 import java.nio.file.Path;
 import java.util.List;
 
-public record ServerDefinition(Path directory, Descriptor descriptor, List<ReportDefinition> reports,
-                               List<QueryDefinition> queries, List<WriteDefinition> writes) {
+public record ServerDefinition(Path directory, Descriptor descriptor, List<NamedQueryDefinition> namedQueries,
+                               List<WriteDefinition> writes) {
 
     public ServerDefinition {
-        queries = queries == null ? List.of() : queries;
+        namedQueries = namedQueries == null ? List.of() : namedQueries;
         writes = writes == null ? List.of() : writes;
-    }
-
-    public ServerDefinition(Path directory, Descriptor descriptor, List<ReportDefinition> reports,
-                            List<QueryDefinition> queries) {
-        this(directory, descriptor, reports, queries, List.of());
     }
 
     /** {@code model.mappings}: the model folder, with one ORM XML file per entity, or a single ORM XML file. */
     public Path mappings() {
         return directory.resolve(descriptor.model().mappings()).normalize();
+    }
+
+    /** The folder that holds the model's files: {@code model.mappings}, or the folder of a single mapping file. */
+    public Path modelFolder() {
+        Path m = mappings();
+        return java.nio.file.Files.isDirectory(m) ? m : m.getParent();
     }
 
     /** The model's ORM XML files, in the order EclipseLink reads them. */

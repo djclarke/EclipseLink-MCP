@@ -2,7 +2,7 @@
 
 The [sales-db](../sales-db) model for [Persidom MCP](../../README.md), with writes enabled for orders and customers. The descriptor's
 `tools.writes` allows `Order: [create, update]` and `Customer: [create, update]`, so the operations in
-`writes/` with those entities and actions become tools and the rest stay hidden. See [../README.md](../README.md#order-desk).
+`model/*_write.yaml` with those entities and actions become tools and the rest stay hidden. See [../README.md](../README.md#order-desk).
 
 | Tool | Action | Entity | Lock | Exposed |
 |---|---|---|---|---|

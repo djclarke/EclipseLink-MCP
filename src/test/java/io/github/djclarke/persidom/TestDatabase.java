@@ -105,6 +105,26 @@ public final class TestDatabase {
         }
     }
 
+    /** A copy of a definition folder in a new temporary directory, for tests that change its files. */
+    public static Path copyOf(Path definition) {
+        try {
+            Path to = java.nio.file.Files.createTempDirectory("definition");
+            try (java.util.stream.Stream<Path> files = java.nio.file.Files.walk(definition)) {
+                for (Path p : files.toList()) {
+                    Path target = to.resolve(definition.relativize(p).toString());
+                    if (java.nio.file.Files.isDirectory(p)) {
+                        java.nio.file.Files.createDirectories(target);
+                    } else {
+                        java.nio.file.Files.copy(p, target);
+                    }
+                }
+            }
+            return to;
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     public static ServerDefinition sampleDefinition() {
         return new DefinitionLoader(environment()).load(SAMPLE_DEFINITION);
     }

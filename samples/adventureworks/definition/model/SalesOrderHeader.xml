@@ -19,8 +19,85 @@
 
     <entity access="VIRTUAL" class="SalesOrderHeader">
         <table name="salesorderheader" schema="sales"/>
+        <named-query name="SalesOrderHeader.openOrders">
+            <description>Orders still in process (status 1) or approved (2), newest first, with their customer's store and their lines. Each order carries the revisionNumber that write tools need.</description>
+            <query>
+                SELECT s FROM SalesOrderHeader s
+                WHERE s.status IN (1, 2) AND s.customer.customerId = :customerId
+                ORDER BY s.orderDate DESC
+            </query>
+            <hint name="mcp.title" value="Open sales orders"/>
+            <hint name="mcp.optional" value="customerId"/>
+            <hint name="mcp.param.customerId" value="Only this customer's orders (default: all)"/>
+        </named-query>
+        <named-query name="SalesOrderHeader.salesByChannel">
+            <description>Orders and total due split between online orders (onlineOrderFlag true: individual customers on the web) and store orders placed through a sales person (false), for a date range, optionally one territory. Excludes cancelled orders.</description>
+            <query><![CDATA[
+                SELECT s.onlineOrderFlag AS online, COUNT(s.salesOrderId) AS orderCount, SUM(s.totalDue) AS totalDue
+                FROM SalesOrderHeader s
+                WHERE s.orderDate >= :fromDate AND s.orderDate < :toDate AND s.status <> 6 AND s.territory.name = :territory
+                GROUP BY s.onlineOrderFlag
+                ORDER BY totalDue DESC
+            ]]></query>
+            <hint name="mcp.title" value="Sales by channel"/>
+            <hint name="mcp.optional" value="territory"/>
+            <hint name="mcp.param.fromDate" value="Start of the range, inclusive (YYYY-MM-DDTHH:MM:SS)"/>
+            <hint name="mcp.param.toDate" value="End of the range, exclusive (YYYY-MM-DDTHH:MM:SS)"/>
+            <hint name="mcp.param.territory" value="Territory name, such as France (default: all territories)"/>
+        </named-query>
+        <named-query name="SalesOrderHeader.salesByTerritory">
+            <description>Order count and total due per sales territory and territory group for a date range, excluding cancelled orders.</description>
+            <query><![CDATA[
+                SELECT s.territory.group AS territoryGroup, s.territory.name AS territory, COUNT(s.salesOrderId) AS orderCount, SUM(s.totalDue) AS totalDue
+                FROM SalesOrderHeader s
+                WHERE s.orderDate >= :fromDate AND s.orderDate < :toDate AND s.status <> 6
+                GROUP BY s.territory.group, s.territory.name
+                ORDER BY totalDue DESC
+            ]]></query>
+            <hint name="mcp.title" value="Sales by territory"/>
+            <hint name="mcp.param.fromDate" value="Start of the range, inclusive (YYYY-MM-DDTHH:MM:SS)"/>
+            <hint name="mcp.param.toDate" value="End of the range, exclusive (YYYY-MM-DDTHH:MM:SS)"/>
+        </named-query>
+        <named-query name="SalesOrderHeader.storeSales">
+            <description>Store (reseller) orders per store and its sales person for a date range in one territory, largest total first. Compare two ranges to see which stores ordered less or stopped ordering. Excludes cancelled orders.</description>
+            <query><![CDATA[
+                SELECT s.customer.store.name AS store, s.customer.customerId AS customerId, s.salesPerson.businessEntityId AS salesPersonId, COUNT(s.salesOrderId) AS orderCount, SUM(s.totalDue) AS totalDue
+                FROM SalesOrderHeader s
+                WHERE s.orderDate >= :fromDate AND s.orderDate < :toDate AND s.status <> 6 AND s.onlineOrderFlag = FALSE AND s.territory.name = :territory
+                GROUP BY s.customer.store.name, s.customer.customerId, s.salesPerson.businessEntityId
+                ORDER BY totalDue DESC
+            ]]></query>
+            <hint name="mcp.title" value="Sales per store"/>
+            <hint name="mcp.param.fromDate" value="Start of the range, inclusive (YYYY-MM-DDTHH:MM:SS)"/>
+            <hint name="mcp.param.toDate" value="End of the range, exclusive (YYYY-MM-DDTHH:MM:SS)"/>
+            <hint name="mcp.param.territory" value="Territory name, such as France"/>
+        </named-query>
         <property name="mcp.description" value="General sales order information."/>
         <property name="mcp.kind" value="writable"/>
+        <named-entity-graph name="SalesOrderHeader.openOrders">
+            <named-attribute-node name="orderDate"/>
+            <named-attribute-node name="dueDate"/>
+            <named-attribute-node name="status"/>
+            <named-attribute-node name="subTotal"/>
+            <named-attribute-node name="totalDue"/>
+            <named-attribute-node name="revisionNumber"/>
+            <named-attribute-node name="customer" subgraph="customer"/>
+            <named-attribute-node name="lines" subgraph="lines"/>
+            <subgraph name="customer">
+                <named-attribute-node name="store" subgraph="customer.store"/>
+            </subgraph>
+            <subgraph name="customer.store">
+                <named-attribute-node name="name"/>
+            </subgraph>
+            <subgraph name="lines">
+                <named-attribute-node name="orderQty"/>
+                <named-attribute-node name="unitPrice"/>
+                <named-attribute-node name="product" subgraph="lines.product"/>
+            </subgraph>
+            <subgraph name="lines.product">
+                <named-attribute-node name="name"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id attribute-type="Integer" name="salesOrderId"><column name="salesorderid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key."/>

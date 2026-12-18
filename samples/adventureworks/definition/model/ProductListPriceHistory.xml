@@ -19,8 +19,26 @@
 
     <entity access="VIRTUAL" class="ProductListPriceHistory">
         <table name="productlistpricehistory" schema="production"/>
+        <named-query name="ProductListPriceHistory.listPriceHistory">
+            <description>The list prices a product has had, each with the dates it applied from and until (no end date: the current price). Answers questions such as what a product cost on a given date.</description>
+            <query>
+                SELECT p FROM ProductListPriceHistory p
+                WHERE p.productId = :productId
+                ORDER BY p.startDate
+            </query>
+            <hint name="mcp.title" value="A product's list price history"/>
+        </named-query>
         <property name="mcp.description" value="Changes in the list price of a product over time."/>
         <property name="mcp.kind" value="external"/>
+        <named-entity-graph name="ProductListPriceHistory.listPriceHistory">
+            <named-attribute-node name="startDate"/>
+            <named-attribute-node name="endDate"/>
+            <named-attribute-node name="listPrice"/>
+            <named-attribute-node name="product" subgraph="product"/>
+            <subgraph name="product">
+                <named-attribute-node name="name"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id attribute-type="Integer" name="productId"><column name="productid"/>
                 <property name="mcp.description" value="Product identification number. Foreign key to Product.ProductID"/>

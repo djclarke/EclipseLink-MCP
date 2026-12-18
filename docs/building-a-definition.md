@@ -312,13 +312,16 @@ java -jar persidom-mcp-server.jar edit --definition defs/sales rename-entity Ord
 Every edit is **validated and atomic**. The change is written, then the whole definition is started against the
 database, queries, reports and write operations included. If anything fails, every file is restored and the error
 is printed, so a definition is never left broken. An edit writes only the mapping files it changes, so a review shows
-exactly which entities it touched. One consequence is that you can't rename or remove an attribute a
-report uses until you update the report, so simplify the model before writing reports.
+exactly which entities it touched. Renames carry through to the JPQL of [named queries and
+reports](queries-and-reports.md), but not to write files, so you can't rename or remove an attribute a write uses
+until you update the write: simplify the model before writing writes.
 
 | Operation | What it does |
 |---|---|
-| `rename-entity <Entity> <New>` | Renames an entity and its file (`model/<New>.xml`), and updates relationships and the `root:` of queries, reports and writes |
-| `rename-attribute <Entity> <attr> <new>` | Renames an attribute |
+| `rename-entity <Entity> <New>` | Renames an entity, its file (`model/<New>.xml`) and its write files, and updates relationships and the JPQL and names of named queries |
+| `rename-attribute <Entity> <attr> <new>` | Renames an attribute, and the paths in named queries and entity graphs that reach it |
+| `add-query <Entity> <name> <JPQL> [--description <text>] [--hint <name>=<value>]... [--graph <path>,...]` | Adds a JPQL [named query or report](queries-and-reports.md#adding-one) to the entity's file |
+| `remove-query <name>` | Removes a named query, and its entity graph |
 | `remove-attribute <Entity> <attr>... [--with-inverse]` | Hides attributes from agents. Keys can't be removed |
 | `add-inverse <Entity> <relationship> [<name>]` | Adds the one-to-many collection of a many-to-one on its target (`add-inverse Orders customer` gives `Customer.orders`) |
 | `owned <Entity> <collection> [none]` | Makes a collection's rows belong to the entity, so they're deleted with it (or, with `none`, not) |
@@ -407,7 +410,7 @@ operation.
 
 ## The descriptor
 
-`persidom.yaml` is the one file you edit by hand besides queries, reports and writes. `init` writes a
+`persidom.yaml` is the one file you edit by hand besides named queries and write files. `init` writes a
 working one. The settings you are most likely to change:
 
 ```yaml

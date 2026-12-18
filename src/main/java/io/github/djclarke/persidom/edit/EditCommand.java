@@ -21,7 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -74,6 +73,9 @@ public final class EditCommand {
         out.println("  set-kind <Entity>[,<Entity>...] reference|external|writable [--ttl 30m|1h|1d]   who changes its rows, and caching");
         out.println("  multitenant <Entity>[,<Entity>...] single-table <COLUMN> | table-per-tenant schema|prefix|suffix | none");
         out.println("                                     whose rows belong to a tenant, and how tenants are kept apart");
+        out.println("  add-query <Entity> <name> <JPQL> [--description <text>] [--hint <name>=<value>]... [--graph <path>,...]");
+        out.println("                                     add a JPQL named query: a query_ tool, or a report_ tool for a scalar select");
+        out.println("  remove-query <name>                remove a named query (and its entity graph of the same name)");
         out.println("  key <Entity> [identity | sequence <name> [allocation <n>] | table <TABLE> [allocation <n>] | uuid | caller]");
         out.println("                                     how a create gets the key; with no strategy, shows it and what the database says");
         out.println("The definition is validated against the database after the change; on failure nothing changes.");
@@ -85,6 +87,9 @@ public final class EditCommand {
         Path drivers = null;
         boolean withInverse = false;
         String ttl = null;
+        String description = null;
+        String graph = null;
+        Map<String, String> hints = new LinkedHashMap<>();
         List<String> op = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -92,6 +97,17 @@ public final class EditCommand {
                 case "--drivers" -> drivers = i + 1 < args.length ? Path.of(args[++i]) : null;
                 case "--with-inverse" -> withInverse = true;
                 case "--ttl" -> ttl = i + 1 < args.length ? args[++i] : "";
+                case "--description" -> description = i + 1 < args.length ? args[++i] : "";
+                case "--graph" -> graph = i + 1 < args.length ? args[++i] : "";
+                case "--hint" -> {
+                    String h = i + 1 < args.length ? args[++i] : "";
+                    int eq = h.indexOf('=');
+                    if (eq <= 0) {
+                        err.println("--hint takes <name>=<value>, such as mcp.title=\"Open orders\"");
+                        return 2;
+                    }
+                    hints.put(h.substring(0, eq), h.substring(eq + 1));
+                }
                 case "--help", "-h" -> {
                     usage(out);
                     return 0;
@@ -109,7 +125,7 @@ public final class EditCommand {
         try {
             ServerDefinition before = new DefinitionLoader(environment).load(dir);
             orm = before.mappings();
-            snapshot(before.mappingFiles(), dir, snapshot);
+            snapshot(before.mappingFiles(), before.modelFolder(), snapshot);
 
             ModelEditor editor = ModelEditor.read(orm);
             String name = op.get(0);
@@ -125,6 +141,21 @@ public final class EditCommand {
                 case "rename-entity" -> {
                     arity(name, a, 2);
                     editor.renameEntity(a.get(0), a.get(1));
+                }
+                case "add-query" -> {
+                    arity(name, a, 3);
+                    String queryName = a.get(1).contains(".") ? a.get(1) : a.get(0) + "." + a.get(1);
+                    Map<String, String> h = new LinkedHashMap<>(hints);
+                    if (graph != null && !graph.isBlank()) {
+                        editor.addEntityGraph(a.get(0), queryName,
+                                List.of(graph.split("\\s*,\\s*")));
+                    }
+                    editor.addNamedQuery(a.get(0), queryName, List.of(a.get(2).strip().split("\\s*\\R\\s*")),
+                            description, h);
+                }
+                case "remove-query" -> {
+                    arity(name, a, 1);
+                    editor.removeNamedQuery(a.get(0));
                 }
                 case "rename-attribute" -> {
                     arity(name, a, 3);
@@ -234,7 +265,7 @@ public final class EditCommand {
             }
             List<String> changes = new ArrayList<>(editor.changes());
             if (name.equals("rename-entity")) {
-                changes.addAll(renameRoots(snapshot, a.get(0), a.get(1)));
+                changes.addAll(renameWrites(snapshot, a.get(0), a.get(1)));
             }
 
             // Validate the whole definition against the database; restore everything on failure.
@@ -342,52 +373,67 @@ public final class EditCommand {
         }
     }
 
-    /** The ORM files and every report, query and write operation file, so a failed edit can be undone. */
-    private static void snapshot(List<Path> mappingFiles, Path dir, Map<Path, String> snapshot) {
+    /** The ORM files and every named write file, so a failed edit can be undone. */
+    private static void snapshot(List<Path> mappingFiles, Path modelFolder, Map<Path, String> snapshot) {
         try {
             for (Path f : mappingFiles) {
                 snapshot.put(f, Files.readString(f));
             }
-            for (String sub : List.of("reports", "queries", "writes")) {
-                Path d = dir.resolve(sub);
-                if (Files.isDirectory(d)) {
-                    try (Stream<Path> files = Files.list(d)) {
-                        for (Path f : files.filter(p -> p.toString().matches(".*\\.ya?ml$")).sorted().toList()) {
-                            snapshot.put(f, Files.readString(f));
-                        }
-                    }
-                }
+            for (Path f : writeFiles(modelFolder)) {
+                snapshot.put(f, Files.readString(f));
             }
         } catch (IOException e) {
             throw new DefinitionException("Cannot read the definition: " + e.getMessage(), e);
         }
     }
 
-    /** Updates {@code root:} in report and query files after an entity rename. */
-    private static List<String> renameRoots(Map<Path, String> snapshot, String from, String to) {
+    private static List<Path> writeFiles(Path modelFolder) {
+        if (modelFolder == null || !Files.isDirectory(modelFolder)) {
+            return List.of();
+        }
+        try (Stream<Path> files = Files.list(modelFolder)) {
+            return files.filter(p -> p.getFileName().toString().endsWith(DefinitionLoader.WRITE_SUFFIX)).sorted()
+                    .toList();
+        } catch (IOException e) {
+            throw new DefinitionException("Cannot read " + modelFolder + ": " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Renames {@code <From>.<label>_write.yaml} files after an entity rename, since the file name gives a write's
+     * root entity, and drops a {@code root:} line that names the old entity.
+     */
+    private static List<String> renameWrites(Map<Path, String> snapshot, String from, String to) {
         List<String> changes = new ArrayList<>();
-        Pattern root = Pattern.compile("(?m)^(root:[ \\t]*[\"']?)" + Pattern.quote(from) + "([\"']?[ \\t]*(#.*)?)$");
+        Pattern root = Pattern.compile("(?m)^root:[ \\t]*[\"']?" + Pattern.quote(from) + "[\"']?[ \\t]*(#.*)?\\R?");
         for (Map.Entry<Path, String> e : snapshot.entrySet()) {
-            if (!e.getKey().toString().matches(".*\\.ya?ml$")) {
+            String file = e.getKey().getFileName().toString();
+            if (!file.endsWith(DefinitionLoader.WRITE_SUFFIX) || !file.startsWith(from + ".")) {
                 continue;
             }
-            Matcher m = root.matcher(e.getValue());
-            if (m.find()) {
-                try {
-                    Files.writeString(e.getKey(), m.replaceAll("$1" + Matcher.quoteReplacement(to) + "$2"));
-                } catch (IOException x) {
-                    throw new DefinitionException("Cannot write " + e.getKey(), x);
+            Path renamed = e.getKey().resolveSibling(to + file.substring(from.length()));
+            try {
+                if (Files.exists(renamed)) {
+                    throw new DefinitionException("Cannot rename " + file + " to " + renamed.getFileName()
+                            + ": that file already exists");
                 }
-                changes.add("Updated root in " + e.getKey().getParent().getFileName() + "/" + e.getKey().getFileName());
+                Files.writeString(renamed, root.matcher(e.getValue()).replaceAll(""));
+                Files.delete(e.getKey());
+            } catch (IOException x) {
+                throw new DefinitionException("Cannot rename " + e.getKey() + ": " + x.getMessage(), x);
             }
+            changes.add("Renamed " + e.getKey().getParent().getFileName() + "/" + file + " to "
+                    + renamed.getFileName());
         }
         return changes;
     }
 
     private void restore(Map<Path, String> snapshot, Path mappings) {
-        // A renamed entity's file is new: remove it, as its old file comes back.
+        // A renamed entity's files are new: remove them, as their old files come back.
         if (mappings != null && Files.isDirectory(mappings)) {
-            for (Path f : MappingFiles.list(mappings)) {
+            List<Path> current = new ArrayList<>(MappingFiles.list(mappings));
+            current.addAll(writeFiles(mappings));
+            for (Path f : current) {
                 if (!snapshot.containsKey(f)) {
                     try {
                         Files.delete(f);

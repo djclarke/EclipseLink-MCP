@@ -196,15 +196,14 @@ class KeyGenerationTest {
         for (String e : new String[] {"Token", "Note", "Batch", "Ticket", "IdRow"}) {
             assertEquals(0, edit("set-kind", e, "writable"), err);
         }
-        Files.createDirectories(dir.resolve("writes"));
-        Files.writeString(dir.resolve("writes/create-token.yaml"), "name: create_token\naction: create\nroot: Token\n"
+        Files.writeString(dir.resolve("model/Token.create_write.yaml"), "name: create_token\naction: create\n"
                 + "set: { name: { required: true } }\n");
-        Files.writeString(dir.resolve("writes/create-note.yaml"), "name: create_note\naction: create\nroot: Note\n"
+        Files.writeString(dir.resolve("model/Note.create_write.yaml"), "name: create_note\naction: create\n"
                 + "set: { text: { required: true } }\n");
-        Files.writeString(dir.resolve("writes/create-batch.yaml"), "name: create_batch\naction: create\nroot: Batch\n"
+        Files.writeString(dir.resolve("model/Batch.create_write.yaml"), "name: create_batch\naction: create\n"
                 + "set: { name: { required: true } }\n");
-        Files.writeString(dir.resolve("writes/create-ticket.yaml"), "name: create_ticket\naction: create\n"
-                + "root: Ticket\nset: { name: { required: true } }\n");
+        Files.writeString(dir.resolve("model/Ticket.create_write.yaml"), "name: create_ticket\naction: create\n"
+                + "set: { name: { required: true } }\n");
         Path descriptor = dir.resolve("persidom.yaml");
         Files.writeString(descriptor, Files.readString(descriptor) + "tools:\n  writes:\n    Token: [create]\n"
                 + "    Note: [create]\n    Batch: [create]\n    Ticket: [create]\n");
@@ -220,8 +219,7 @@ class KeyGenerationTest {
     void startupRefusesACreateThatWouldReuseKeys() throws Exception {
         assertEquals(0, edit("key", "Batch", "sequence", "BATCH_SEQ"), err);
         assertEquals(0, edit("set-kind", "Batch", "writable"), err);
-        Files.createDirectories(dir.resolve("writes"));
-        Files.writeString(dir.resolve("writes/create-batch.yaml"), "name: create_batch\naction: create\nroot: Batch\n"
+        Files.writeString(dir.resolve("model/Batch.create_write.yaml"), "name: create_batch\naction: create\n"
                 + "set: { name: { required: true } }\n");
         sql("ALTER SEQUENCE BATCH_SEQ INCREMENT BY 1"); // a DBA changes the sequence after the edit
         DefinitionException e = assertThrows(DefinitionException.class, () -> {

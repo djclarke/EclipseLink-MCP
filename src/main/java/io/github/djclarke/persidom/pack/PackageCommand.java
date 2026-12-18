@@ -422,8 +422,8 @@ public final class PackageCommand {
                         new Descriptor.Connection(validateAgainst, c.user(), c.password(), c.drivers(), c.pool()),
                         d.model(), d.tools(), d.limits(), d.transport(), d.logging(), d.audit(),
                         new Descriptor.Monitoring(null, null, null, d.monitoring().slowQueryMillis()), d.tenancy());
-                ServerDefinition withUrl = new ServerDefinition(real.directory(), against, real.reports(),
-                        real.queries(), real.writes());
+                ServerDefinition withUrl = new ServerDefinition(real.directory(), against, real.namedQueries(),
+                        real.writes());
                 try (ModelRuntime model = ModelRuntime.start(withUrl, driversDir)) {
                     new ToolService(model, false, true);
                 }

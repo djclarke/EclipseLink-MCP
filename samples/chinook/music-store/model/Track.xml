@@ -17,6 +17,29 @@
 
     <entity access="VIRTUAL" class="Track">
         <table name="track"/>
+        <named-query name="Track.albumSummary">
+            <description>Per album: number of tracks, total and average length (milliseconds) and total size (bytes), most tracks first. Optionally for one genre.</description>
+            <query>
+                SELECT t.album.id AS albumId, t.album.title AS title, t.album.artist.name AS artist, COUNT(t.id) AS trackCount, SUM(t.milliseconds) AS totalMilliseconds, AVG(t.milliseconds) AS averageMilliseconds, SUM(t.bytes) AS totalBytes
+                FROM Track t
+                WHERE t.genre.name = :genre
+                GROUP BY t.album.id, t.album.title, t.album.artist.name
+                ORDER BY trackCount DESC, title
+            </query>
+            <hint name="mcp.title" value="Album summary"/>
+            <hint name="mcp.optional" value="genre"/>
+            <hint name="mcp.param.genre" value="Only tracks of this genre, e.g. Rock (default: all)"/>
+        </named-query>
+        <named-query name="Track.topArtists">
+            <description>Number of tracks and albums per artist in the catalog, most tracks first. Use pageSize for a top N.</description>
+            <query>
+                SELECT t.album.artist.id AS artistId, t.album.artist.name AS artist, COUNT(t.id) AS trackCount
+                FROM Track t
+                GROUP BY t.album.artist.id, t.album.artist.name
+                ORDER BY trackCount DESC, artist
+            </query>
+            <hint name="mcp.title" value="Artists with the most tracks"/>
+        </named-query>
         <property name="mcp.description" value="A track (song or video) that the store sells, on an album"/>
         <property name="mcp.kind" value="writable"/>
         <attributes>

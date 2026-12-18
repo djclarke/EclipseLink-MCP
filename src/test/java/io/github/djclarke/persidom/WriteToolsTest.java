@@ -112,8 +112,7 @@ class WriteToolsTest {
         Descriptor off = new Descriptor(x.apiVersion(), x.server(), x.connection(), x.model(),
                 new Descriptor.Tools(null, null, null, null, null, null, Map.of()), x.limits(), x.transport(),
                 x.logging());
-        try (ModelRuntime m = ModelRuntime.start(new ServerDefinition(d.directory(), off, d.reports(), d.queries(),
-                d.writes()))) {
+        try (ModelRuntime m = ModelRuntime.start(new ServerDefinition(d.directory(), off, d.namedQueries(), d.writes()))) {
             ToolService readOnly = new ToolService(m);
             assertTrue(readOnly.tools().stream().allMatch(t -> t.kind() == ToolService.Kind.READ));
             ToolException e = assertThrows(ToolException.class, () -> readOnly.call("update_order", Map.of()));
@@ -148,7 +147,7 @@ class WriteToolsTest {
         Descriptor changed = new Descriptor(x.apiVersion(), x.server(), x.connection(), x.model(),
                 new Descriptor.Tools(null, null, null, null, null, null, entities), x.limits(), x.transport(),
                 x.logging());
-        return ModelRuntime.start(new ServerDefinition(d.directory(), changed, d.reports(), d.queries(), d.writes()));
+        return ModelRuntime.start(new ServerDefinition(d.directory(), changed, d.namedQueries(), d.writes()));
     }
 
     private static final List<String> ALL = List.of("create", "update", "delete");
@@ -195,7 +194,7 @@ class WriteToolsTest {
         int version = xml.indexOf("<version ", product);
         int end = xml.indexOf("</version>", version) + "</version>".length();
         Files.writeString(orm, xml.substring(0, version) + xml.substring(end));
-        Files.delete(dir.resolve("writes/reprice-product.yaml")); // itself invalid now: an update needs a lock
+        Files.delete(dir.resolve("model/Product.reprice_write.yaml")); // itself invalid now: an update needs a lock
         DefinitionException unlocked = assertThrows(DefinitionException.class, () -> {
             try (ModelRuntime m = withWritable(dir, Map.of("Product", List.of("update")))) {
                 new ToolService(m);
@@ -212,10 +211,9 @@ class WriteToolsTest {
         // Doug's rule: an order owns its lines (private-owned), and refers to its customer and products.
         TestDatabase.execute(env, "GRANT DELETE ON ORDERS TO MCP_ORDER_DESK");
         Path dir = copyOrderDesk();
-        Files.writeString(dir.resolve("writes/delete-order.yaml"), """
+        Files.writeString(dir.resolve("model/Order.delete_write.yaml"), """
                 name: delete_order
                 action: delete
-                root: Order
                 condition: { path: status, op: eq, value: CANCELLED }
                 """);
         try (ModelRuntime m = withWritable(dir, Map.of("Order", List.of("delete")))) {
@@ -586,7 +584,7 @@ class WriteToolsTest {
     @Test
     void aCopiedAttributeThatIsAlsoSetIsADefaultWithinItsBounds() throws IOException {
         Path dir = copyOrderDesk();
-        Path write = dir.resolve("writes/add-order-line.yaml");
+        Path write = dir.resolve("model/OrderLine.add_write.yaml");
         Files.writeString(write, Files.readString(write).replace(
                 "  quantity: { required: true, description: \"Units, 1 or more\" }\n",
                 "  quantity: { required: true, description: \"Units, 1 or more\" }\n"
@@ -771,15 +769,13 @@ class WriteToolsTest {
     @Test
     void missingGrantsAndConstraintsAreReportedWithoutSql() throws IOException {
         Path dir = copyOrderDesk();
-        Files.writeString(dir.resolve("writes/delete-customer.yaml"), """
+        Files.writeString(dir.resolve("model/Customer.delete_write.yaml"), """
                 name: delete_customer
                 action: delete
-                root: Customer
                 """);
-        Files.writeString(dir.resolve("writes/add-line-loosely.yaml"), """
+        Files.writeString(dir.resolve("model/OrderLine.loose_write.yaml"), """
                 name: add_line_loosely
                 action: create
-                root: OrderLine
                 set: { order: { required: true }, product: { required: true }, quantity: {}, price: {} }
                 """);
         try (ModelRuntime m = withWritable(dir, Map.of("OrderLine", ALL, "Customer", ALL))) {
@@ -825,7 +821,10 @@ class WriteToolsTest {
 
     private void assertInvalid(String yaml, String expected) throws IOException {
         Path dir = copyOrderDesk();
-        Files.writeString(dir.resolve("writes/zz-invalid.yaml"), yaml);
+        java.util.regex.Matcher root = java.util.regex.Pattern.compile("root: (\\w+)").matcher(yaml);
+        // The file name gives the root; a root that differs is an error of its own, so keep them equal here.
+        Files.writeString(dir.resolve("model/" + (root.find() ? root.group(1) : "Order") + ".zz_invalid_write.yaml"),
+                yaml);
         DefinitionException e = assertThrows(DefinitionException.class, () -> {
             try (ModelRuntime m = ModelRuntime.start(new DefinitionLoader(env).load(dir))) {
                 new ToolService(m);
@@ -836,8 +835,14 @@ class WriteToolsTest {
 
     @Test
     void theOrderDeskModelIsTheSalesDbModel() throws IOException {
-        assertEquals(TestModels.read(Path.of("samples/sales-db")),
-                TestModels.read(TestDatabase.ORDER_DESK_DEFINITION));
+        // Each sample has its own named queries; the mappings themselves are the same.
+        assertEquals(withoutNamedQueries(TestModels.read(Path.of("samples/sales-db"))),
+                withoutNamedQueries(TestModels.read(TestDatabase.ORDER_DESK_DEFINITION)));
+    }
+
+    private static String withoutNamedQueries(String xml) {
+        return xml.replaceAll("(?s)\\s*<named-query .*?</named-query>", "")
+                .replaceAll("(?s)\\s*<named-entity-graph .*?</named-entity-graph>", "");
     }
 
     private Path copyOrderDesk() throws IOException {

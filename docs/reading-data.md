@@ -63,7 +63,7 @@ related data is loaded in one statement per relationship for the whole page, nev
 
 ## Filters
 
-Filters are the same in `query_entities`, named queries, named reports and write conditions. A filter is a leaf
+Filters are the same in `query_entities` and write conditions (named queries and reports use JPQL instead). A filter is a leaf
 `{ "path", "op", "value" }`, or `and`, `or` and `not` nodes over other filters.
 
 | Operator | Meaning | Value |

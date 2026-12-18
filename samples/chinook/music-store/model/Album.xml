@@ -17,8 +17,40 @@
 
     <entity access="VIRTUAL" class="Album">
         <table name="album"/>
+        <named-query name="Album.albumTracks">
+            <description>Albums by artists whose name matches a pattern, each with its artist and its tracks (genre, media type, length and price).</description>
+            <query>
+                SELECT a FROM Album a
+                WHERE a.artist.name LIKE :artist
+                ORDER BY a.title
+            </query>
+            <hint name="mcp.title" value="Albums with their tracks"/>
+            <hint name="mcp.param.artist" value="Artist name or SQL LIKE pattern: 'AC/DC', 'Led%', '%Orchestra%'"/>
+        </named-query>
         <property name="mcp.description" value="An album released by an artist, with its tracks"/>
         <property name="mcp.kind" value="writable"/>
+        <named-entity-graph name="Album.albumTracks">
+            <named-attribute-node name="title"/>
+            <named-attribute-node name="artist" subgraph="artist"/>
+            <named-attribute-node name="tracks" subgraph="tracks"/>
+            <subgraph name="artist">
+                <named-attribute-node name="name"/>
+            </subgraph>
+            <subgraph name="tracks">
+                <named-attribute-node name="name"/>
+                <named-attribute-node name="composer"/>
+                <named-attribute-node name="milliseconds"/>
+                <named-attribute-node name="unitPrice"/>
+                <named-attribute-node name="genre" subgraph="tracks.genre"/>
+                <named-attribute-node name="mediaType" subgraph="tracks.mediaType"/>
+            </subgraph>
+            <subgraph name="tracks.genre">
+                <named-attribute-node name="name"/>
+            </subgraph>
+            <subgraph name="tracks.mediaType">
+                <named-attribute-node name="name"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="album_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="String" name="title"><column name="title"/></basic>

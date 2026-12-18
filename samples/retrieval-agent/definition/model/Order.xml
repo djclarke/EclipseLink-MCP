@@ -25,6 +25,20 @@
 
     <entity class="Order" access="VIRTUAL">
         <table name="ORDERS"/>
+        <named-query name="Order.lateOrders">
+            <description>Customers with late orders whose promised date falls in a date range, with how many were late. An order is late when it shipped after its promised date, or is still OPEN and its promised date is before asOf (today). Cancelled orders are never late. Use query_entities on Order for the individual orders.</description>
+            <query><![CDATA[
+                SELECT o.customer.name AS customer, o.customer.region AS region, COUNT(o.id) AS lateOrders
+                FROM Order o
+                WHERE o.promisedDate >= :fromDate AND o.promisedDate < :toDate AND o.status <> 'CANCELLED' AND (o.shippedLate = TRUE OR (o.status = 'OPEN' AND o.promisedDate < :asOf))
+                GROUP BY o.customer.name, o.customer.region
+                ORDER BY lateOrders DESC, customer
+            ]]></query>
+            <hint name="mcp.title" value="Late orders by customer"/>
+            <hint name="mcp.param.fromDate" value="First promised date to include (YYYY-MM-DD)"/>
+            <hint name="mcp.param.toDate" value="End of the promised date range, exclusive (YYYY-MM-DD)"/>
+            <hint name="mcp.param.asOf" value="Today's date (YYYY-MM-DD): open orders promised before it are late"/>
+        </named-query>
         <property name="mcp.description"
                   value="A customer order. It is late when it shipped after promisedDate (shippedLate), or is still OPEN and promisedDate has passed. Use report_late_orders, which applies both rules"/>
         <attributes>

@@ -219,8 +219,8 @@ against the database and undone if it breaks anything. The model in
 DRIVERS=target/chinook/drivers sh samples/chinook/shape-music-store.sh    # writes target/chinook/music-store
 ```
 
-**4. Reports, queries and writes.** The YAML files in [music-store](music-store) under `reports/`, `queries/` and
-`writes/`, and `tools.writes` in its descriptor.
+**4. Reports, queries and writes.** The JPQL named queries in the [music-store](music-store) mapping files, the
+`model/*_write.yaml` write files, and `tools.writes` in its descriptor.
 
 ## Run it
 

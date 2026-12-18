@@ -154,11 +154,12 @@ public final class McpServerFactory {
                     () -> Json.writePretty(tools.describe(d))));
         }
         for (NamedReport r : tools.reports()) {
-            resources.add(resource("persidom://report/" + r.definition().name(), "report-" + r.definition().name(),
-                    r.definition().title(), "application/json", "Parameters and columns of " + r.definition().title(),
+            String reportTitle = r.definition().title() == null ? r.name() : r.definition().title();
+            resources.add(resource("persidom://report/" + r.name(), "report-" + r.name(),
+                    reportTitle, "application/json", "Parameters and columns of " + reportTitle,
                     () -> Json.writePretty(Map.of(
-                            "name", r.definition().name(),
-                            "tool", r.definition().toolName(),
+                            "name", r.name(),
+                            "tool", r.toolName(),
                             "description", String.valueOf(r.definition().description()),
                             "inputSchema", r.inputSchema(model.definition().descriptor().limits().maxPageSize()),
                             "columns", r.columns().stream().map(c -> Map.of("name", c.name(), "schema", c.schema()))
@@ -166,16 +167,16 @@ public final class McpServerFactory {
         }
 
         for (NamedQuery q : tools.queries()) {
-            String title = q.definition().title() == null ? q.definition().name() : q.definition().title();
-            resources.add(resource("persidom://query/" + q.definition().name(), "query-" + q.definition().name(),
+            String title = q.definition().title() == null ? q.name() : q.definition().title();
+            resources.add(resource("persidom://query/" + q.name(), "query-" + q.name(),
                     title, "application/json", "Parameters and graph of " + title,
                     () -> Json.writePretty(Map.of(
-                            "name", q.definition().name(),
-                            "tool", q.definition().toolName(),
+                            "name", q.name(),
+                            "tool", q.toolName(),
                             "description", String.valueOf(q.definition().description()),
                             "root", q.root().getAlias(),
                             "inputSchema", q.inputSchema(model.definition().descriptor().limits().maxPageSize()),
-                            "graph", q.definition().graph()))));
+                            "graph", q.graphPaths()))));
         }
         return resources;
     }
@@ -229,12 +230,12 @@ public final class McpServerFactory {
             names.add(d.getAlias() + (desc == null ? "" : " (" + desc + ")"));
         }
         sb.append(String.join(", ", names)).append(".\n");
-        List<String> reports = tools.reports().stream().map(r -> r.definition().toolName()).toList();
+        List<String> reports = tools.reports().stream().map(NamedReport::toolName).toList();
         if (!reports.isEmpty()) {
             sb.append("Report tools: ").append(String.join(", ", reports))
                     .append(". Prefer these for totals and summaries.\n");
         }
-        List<String> queries = tools.queries().stream().map(q -> q.definition().toolName()).toList();
+        List<String> queries = tools.queries().stream().map(NamedQuery::toolName).toList();
         if (!queries.isEmpty()) {
             sb.append("Named query tools: ").append(String.join(", ", queries))
                     .append(". Prefer these when one fits: they return related data in one call.\n");
@@ -279,16 +280,16 @@ public final class McpServerFactory {
         if (!tools.reports().isEmpty()) {
             sb.append("## Reports\n\n");
             for (NamedReport r : tools.reports()) {
-                sb.append("- `").append(r.definition().toolName()).append("`: ")
+                sb.append("- `").append(r.toolName()).append("`: ")
                         .append(String.valueOf(r.definition().description())).append('\n');
             }
         }
         if (!tools.queries().isEmpty()) {
             sb.append("\n## Named queries\n\n");
             for (NamedQuery q : tools.queries()) {
-                sb.append("- `").append(q.definition().toolName()).append("`: ")
+                sb.append("- `").append(q.toolName()).append("`: ")
                         .append(String.valueOf(q.definition().description())).append(" Graph: ")
-                        .append(String.join(", ", q.definition().graph())).append('\n');
+                        .append(q.graphPaths().isEmpty() ? "default shape" : String.join(", ", q.graphPaths())).append('\n');
             }
         }
         return sb.toString();

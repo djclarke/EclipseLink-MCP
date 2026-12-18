@@ -116,10 +116,11 @@ are locked, kept in history and recorded like any other change.
 
 ### S24. Named queries and reports are JPQL in the entity's mapping file
 
-*Decided 2026-12-18 (Doug); not built yet ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), roadmap
-J1 to J6).* A named query or named report is a standard `<named-query>` in its root entity's mapping file
+*Decided 2026-12-18 (Doug); built 2026-12-18 ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), roadmap
+J1 to J4 and J6).* A named query or named report is a standard `<named-query>` in its root entity's mapping file
 (`model/<Entity>.xml`), written in JPQL. A query that selects an entity becomes `query_<name>`, with its JSON shape
-and load plan from a `<named-entity-graph>` named by the standard `jakarta.persistence.loadgraph` hint. A query with
+and load plan from the `<named-entity-graph>` of the same name (or one an `mcp.graph` hint names; EclipseLink 5.0.2
+refuses a graph name in the standard `jakarta.persistence.loadgraph` hint at login, found while building it). A query with
 a scalar or aggregate select becomes `report_<name>`, with its `AS` result variables as column names. What only MCP
 needs (a title, parameter descriptions, optional parameters, a tool-name override) goes in `mcp.*` hints on the
 query, like the `mcp.*` properties on entities. **Every named query in the model is exposed as a tool**: putting a query in a mapping file is the conscious decision to publish it, and `--validate` lists each one with its tool name for review. There is no opt-out for now (roadmap J5). The `queries/` and `reports/` folders and their YAML grammar go away.
