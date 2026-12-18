@@ -15,6 +15,10 @@
 The Markdown in docs/ links to them relatively, which works when it is read on GitHub. On the site those files
 are not pages, so this hook points such links at the same file on GitHub, at the ref being published: DOCS_REF
 (a tag such as v1.0-alpha for a versioned build), or main.
+
+It also fills in {{ release }}, the release the pages name in download commands: the tag's version for a release's
+docs, otherwise the last published release, which main records in the skill's runtime-version file (pin-release).
+DOCS_RELEASE overrides it, to republish a release's docs from another ref.
 """
 
 import os
@@ -24,6 +28,18 @@ import re
 REPO = "https://github.com/djclarke/Persidom-MCP"
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LINK = re.compile(r"(\]\()([^)\s#]+)(#[^)\s]*)?(\))")
+RUNTIME_VERSION = os.path.join(ROOT, "skills", "configure-server-from-schema", "runtime-version")
+
+
+def release():
+    if os.environ.get("DOCS_RELEASE"):
+        return os.environ["DOCS_RELEASE"]
+    ref = os.environ.get("DOCS_REF") or ""
+    if re.match(r"^v\d", ref):
+        return ref[1:]
+    with open(RUNTIME_VERSION, encoding="utf-8") as f:
+        lines = [line.strip() for line in f if line.strip() and not line.startswith("#")]
+    return lines[-1]
 
 
 def on_page_markdown(markdown, page, config, files):
@@ -40,4 +56,4 @@ def on_page_markdown(markdown, page, config, files):
         kind = "tree" if os.path.isdir(os.path.join(ROOT, path)) else "blob"
         return f"{m.group(1)}{REPO}/{kind}/{ref}/{path}{m.group(3) or ''}{m.group(4)}"
 
-    return LINK.sub(rewrite, markdown)
+    return LINK.sub(rewrite, markdown).replace("{{ release }}", release())

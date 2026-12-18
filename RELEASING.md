@@ -54,8 +54,8 @@ This is how to rehearse the whole release, including the install journey from a 
 ### 1. Build the draft
 
 1. Make sure `main` has what the release needs, including the user guide pages, and that its last docs run passed.
-   The download commands in [Getting started](docs/getting-started.md#from-a-release) name the version you are
-   about to release, so the docs frozen at its tag show the right files.
+   Pages that name a release write `{{ release }}`, which the docs build fills in: the tag's version in the docs
+   frozen at a tag, and the last published release (the skill's `runtime-version` on `main`) in the draft docs.
 2. Under **Actions → release → Run workflow**, pick `main` and enter the version (for example `0.1.0-alpha.3`). From
    the command line: `gh workflow run release.yml --ref main -f version=0.1.0-alpha.3`.
 3. The [release workflow](.github/workflows/release.yml), on Eclipse Temurin 21:
@@ -100,7 +100,9 @@ When the rehearsal passes:
 3. The release, its files and its tag are now public and permanent: don't delete or move them. Downloads need no
    sign-in: `https://github.com/djclarke/Persidom-MCP/releases/download/v<version>/<file>`.
 4. Move the definitions that pin a release, such as `persidom-mcp.version` in `chinook-mcp-sample`'s `pom.xml`, to
-   the new version, and check that [Getting started](docs/getting-started.md#from-a-release) names it.
+   the new version. To fix a published release's docs, fix them on `main` and run **docs** on `main` with
+   **release** set to the version: it republishes that version's docs from `main` (and keeps it `latest` unless you
+   untick **latest**). Links in them still point at the release's tag.
 5. Merge the PR that the [pin-release workflow](.github/workflows/pin-release.yml) opens when the release is
    published. It runs `etc/release/pin-release.sh <version>`, which pins the Claude Code plugin's marketplace entry
    to the tag `v<version>` with that version, and sets the skill's `runtime-version` to it, the runtime release the

@@ -74,3 +74,22 @@ stay the full reference. Settled design decisions and their reasons are in
 - In each sample README, the first mention of "Persidom MCP" links to the [root README](README.md).
 - The main flow in a sample README is PostgreSQL-only. H2 notes go in that sample's `h2/` README.
 - A sample that changes a stock base schema (version columns, identity keys, added columns) documents every change.
+
+## Releases
+
+[RELEASING.md](RELEASING.md) is the full process; these are the parts an agent most often needs.
+
+- **Who does what.** A committer runs the release workflow and publishes the draft. An agent in a cloud session
+  can't create, edit, publish or delete releases or tags (the GitHub API refuses), so it prepares and checks, and
+  asks the committer for those steps. Never push a `v*` tag by hand.
+- **Before.** `main` has the change, its user guide pages and green CI. Pick the next version
+  (`0.1.0-alpha.N`, never reuse one). Pages name a release only as `{{ release }}`, which the docs build fills in,
+  so no docs edit is needed for a release.
+- **Cut.** Release workflow on `main` with the version, which makes a draft; rehearse with the draft; publish it.
+- **After publishing, check:** the release and its `v<version>` tag exist; the JAR downloads from
+  `https://github.com/djclarke/Persidom-MCP/releases/download/v<version>/` and matches `SHA256SUMS`; the docs run
+  for the tag passed and `latest` on `gh-pages` (`versions.json`) is the new version; the pin-release PR
+  (`release/pin-v<version>`) is open or merged.
+- **Then:** move definitions that pin a release, such as `chinook-mcp-sample`'s `persidom-mcp.version` (and its
+  README), to the new version, and check them with the published JAR. A wrong published docs page is fixed on `main`
+  and republished with the docs workflow's **release** input (RELEASING.md, Publish step 4).
