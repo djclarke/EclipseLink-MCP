@@ -631,6 +631,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-kind-writes-into-the-mapping-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a kind writes into the mapping file
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What a kind writes into the mapping file">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tuning-the-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuning the settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#definitions-made-with-010-alpha4-and-earlier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Definitions made with 0.1.0-alpha.4 and earlier
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#making-an-entity-writable-takes-two-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1044,6 +1083,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#what-a-kind-writes-into-the-mapping-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a kind writes into the mapping file
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What a kind writes into the mapping file">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tuning-the-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tuning the settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#definitions-made-with-010-alpha4-and-earlier" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Definitions made with 0.1.0-alpha.4 and earlier
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#making-an-entity-writable-takes-two-steps" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1174,15 +1252,71 @@ java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<
 java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;<span class="w"> </span>set-kind<span class="w"> </span>Order<span class="w"> </span>writable
 </code></pre></div>
 <ul>
-<li><code>--ttl</code> takes a number and a unit: <code>30s</code>, <code>30m</code>, <code>1h</code>, <code>1d</code>. It applies to <code>reference</code> only.</li>
+<li><code>--ttl</code> takes a number and a unit: <code>30s</code>, <code>30m</code>, <code>1h</code>, <code>1d</code>, up to 24 days. It applies to <code>reference</code> only.</li>
 <li>Several entities can change in one edit, comma separated: <code>set-kind ProductCategory,ProductSubcategory reference</code>. Entities that refer to each other must become <code>reference</code> together.</li>
 <li>Every edit is validated against the database. If it breaks a rule below, nothing changes and the message says what to do.</li>
 </ul>
-<p>The command records the kind in the model file as a property of the entity:</p>
-<div class="highlight"><pre><span></span><code><span class="nt">&lt;entity</span><span class="w"> </span><span class="na">class=</span><span class="s">"Product"</span><span class="w"> </span><span class="na">access=</span><span class="s">"VIRTUAL"</span><span class="nt">&gt;</span>
+<h2 id="what-a-kind-writes-into-the-mapping-file">What a kind writes into the mapping file<a class="headerlink" href="#what-a-kind-writes-into-the-mapping-file" title="Permanent link">&para;</a></h2>
+<p>A kind is an EclipseLink configuration you can read. <code>set-kind</code> records the kind as a property of the entity, and
+writes the EclipseLink settings that make it work right beside it, in the entity's mapping file
+(<code>model/&lt;Entity&gt;.xml</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th><code>read-only</code> on <code>&lt;entity&gt;</code></th>
+<th><code>&lt;cache&gt;</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reference</code></td>
+<td><code>read-only="true"</code></td>
+<td><code>&lt;cache isolation="SHARED" type="FULL"/&gt;</code>, with <code>&lt;expiry&gt;</code> in milliseconds from <code>--ttl</code></td>
+</tr>
+<tr>
+<td><code>external</code></td>
+<td><code>read-only="true"</code></td>
+<td><code>&lt;cache isolation="ISOLATED"/&gt;</code></td>
+</tr>
+<tr>
+<td><code>writable</code></td>
+<td>none</td>
+<td><code>&lt;cache isolation="ISOLATED"/&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p>For example, <code>set-kind SpecialOffer reference --ttl 1h</code> gives:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;entity</span><span class="w"> </span><span class="na">class=</span><span class="s">"SpecialOffer"</span><span class="w"> </span><span class="na">access=</span><span class="s">"VIRTUAL"</span><span class="w"> </span><span class="na">read-only=</span><span class="s">"true"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;table</span><span class="w"> </span><span class="na">name=</span><span class="s">"specialoffer"</span><span class="w"> </span><span class="na">schema=</span><span class="s">"sales"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;cache</span><span class="w"> </span><span class="na">isolation=</span><span class="s">"SHARED"</span><span class="w"> </span><span class="na">type=</span><span class="s">"FULL"</span><span class="nt">&gt;&lt;expiry&gt;</span>3600000<span class="nt">&lt;/expiry&gt;&lt;/cache&gt;</span>
 <span class="w">    </span><span class="nt">&lt;property</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.kind"</span><span class="w"> </span><span class="na">value=</span><span class="s">"reference"</span><span class="nt">/&gt;</span>
-<span class="w">    </span><span class="nt">&lt;property</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.cache-ttl"</span><span class="w"> </span><span class="na">value=</span><span class="s">"1h"</span><span class="nt">/&gt;</span>
 </code></pre></div>
+<p><code>init</code> writes every entity this way as <code>external</code>, so a new definition is complete from the start.</p>
+<h3 id="tuning-the-settings">Tuning the settings<a class="headerlink" href="#tuning-the-settings" title="Permanent link">&para;</a></h3>
+<p>The file is the configuration, so you can change it by hand. The kind fixes two things only: whether the entity is
+read-only, and whether its cache is shared (<code>SHARED</code> for <code>reference</code>, <code>ISOLATED</code> for the others). Anything else is
+yours to set. For a <code>reference</code> entity, that means its cache <a href="https://eclipse.dev/eclipselink/documentation/latest/jpa/extensions/jpa-extensions.html#cache">type and size</a>,
+an <code>&lt;expiry&gt;</code> in milliseconds, or an <code>&lt;expiry-time-of-day&gt;</code> such as a nightly refresh:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;cache</span><span class="w"> </span><span class="na">isolation=</span><span class="s">"SHARED"</span><span class="w"> </span><span class="na">type=</span><span class="s">"SOFT"</span><span class="w"> </span><span class="na">size=</span><span class="s">"500"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;expiry-time-of-day</span><span class="w"> </span><span class="na">hour=</span><span class="s">"3"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;/cache&gt;</span>
+</code></pre></div>
+<p>When the server starts, it checks each mapping against its kind. A setting that breaks the kind is refused, and the
+message names the entity, what is wrong and the command that puts it right:</p>
+<div class="highlight"><pre><span></span><code>Customer is writable, but its mapping has &lt;cache isolation="SHARED"&gt;, where it needs ISOLATED.
+Fix Customer's mapping file, or run edit set-kind Customer writable to write the kind's settings
+</code></pre></div>
+<p>Running <code>set-kind</code> again rewrites the kind's settings. For a <code>reference</code> entity it keeps the cache type and size you
+chose and replaces the expiry with <code>--ttl</code> (or removes it, without <code>--ttl</code>).</p>
+<h3 id="definitions-made-with-010-alpha4-and-earlier">Definitions made with 0.1.0-alpha.4 and earlier<a class="headerlink" href="#definitions-made-with-010-alpha4-and-earlier" title="Permanent link">&para;</a></h3>
+<p>Earlier definitions kept only the <code>mcp.kind</code> property (and <code>mcp.cache-ttl</code> for a time to live), and the server
+applied the settings itself. Those definitions still run: an entity whose mapping has neither <code>read-only</code> nor
+<code>&lt;cache&gt;</code> gets its kind's settings at startup, and the server warns. To write the settings into the files, run once:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>migrate<span class="w"> </span>--definition<span class="w"> </span>&lt;dir&gt;
+</code></pre></div>
+<p><code>migrate</code> adds <code>read-only</code>, <code>&lt;cache&gt;</code> and an explicit <code>mcp.kind</code> to each such entity, turns <code>mcp.cache-ttl</code> into
+<code>&lt;expiry&gt;</code>, and leaves the rest of each file as it was. A hand-written mapping file gets the same treatment.</p>
 <p>To see what is set, run the server with <code>--validate</code>. It lists every entity with its kind, such as <code>Customer (writable), Product (external), Country (reference, ttl 1h)</code>. Agents see the same in <code>describe_entity</code>'s <code>kind</code>.</p>
 <h2 id="making-an-entity-writable-takes-two-steps">Making an entity writable takes two steps<a class="headerlink" href="#making-an-entity-writable-takes-two-steps" title="Permanent link">&para;</a></h2>
 <p>Servers are read-only by default, and a write needs two separate choices:</p>
@@ -1197,7 +1331,7 @@ java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<
 <li>the rows it creates along with it, such as an order's lines in <code>create_order</code>;</li>
 <li>the entity it is locked through, such as the order whose version <code>add_order_line</code> checks and increments.</li>
 </ul>
-<p>An entity locked through a writable one (an order line through its order) is writable automatically, so you rarely need to set a line's kind yourself.</p>
+<p>An entity locked through a writable one (an order line through its order) is writable too. <code>set-kind Order writable</code> makes its lines writable in the same edit, and <code>set-kind Order external</code> takes them back to <code>external</code>, so you rarely need to set a line's kind yourself.</p>
 <h2 id="rules-and-what-the-errors-mean">Rules, and what the errors mean<a class="headerlink" href="#rules-and-what-the-errors-mean" title="Permanent link">&para;</a></h2>
 <p>The server checks these when it starts, and <code>edit</code> checks them before it saves a change.</p>
 <table>
@@ -1232,7 +1366,12 @@ java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<
 <tr>
 <td>Only a <code>reference</code> entity has a time to live</td>
 <td>Nothing else is cached</td>
-<td><code>only a reference entity has a cache time to live</code>. Remove <code>--ttl</code> or make the entity <code>reference</code></td>
+<td><code>only a reference entity has a cache time to live</code>, or <code>a cache expiry, which only a reference entity has</code>. Remove <code>--ttl</code> or the <code>&lt;expiry&gt;</code>, or make the entity <code>reference</code></td>
+</tr>
+<tr>
+<td>The mapping's <code>read-only</code> and <code>&lt;cache isolation&gt;</code> match the kind</td>
+<td>They are what the kind means</td>
+<td><code>Product is external, but its mapping has no read-only="true"</code>. Fix the file, or run the <code>set-kind</code> command the message gives</td>
 </tr>
 <tr>
 <td>A <code>reference</code> entity cannot be multitenant</td>
