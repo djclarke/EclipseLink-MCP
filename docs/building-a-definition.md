@@ -46,7 +46,7 @@ The skill reaches you through two channels that carry the same `SKILL.md` files:
   table below, either in your project or in your home folder:
 
   ```sh
-  v=0.1.0-alpha.3      # the release you want, from the Releases page
+  v={{ release }}      # the release you want, from the Releases page
   curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v$v/persidom-mcp-skills-$v.zip
   curl -LO https://github.com/djclarke/Persidom-MCP/releases/download/v$v/SHA256SUMS
   sha256sum -c --ignore-missing SHA256SUMS      # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
