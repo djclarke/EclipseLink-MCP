@@ -249,8 +249,8 @@ no new stack. It sends requests at a fixed rate whatever the server's speed, whi
 hostile-traffic runs. The alternatives: Gatling (engine Apache 2.0, but its HTML report module has its own license
 that forbids modification or reuse, so it is not open source); Apache JMeter through JMeter Java DSL (all Apache 2.0,
 but a second stack, and JMeter's releases are slow); Grafana k6 (AGPL-3.0, JavaScript). The Eclipse Foundation's own
-load testing project, TPTP, was archived years ago. Still open: whether each virtual user gets its own Keycloak user or
-virtual users share a few tokens (proposed: a few users per profile, tokens refreshed before they expire).
+load testing project, TPTP, was archived years ago. Virtual users share a few Keycloak users per workload profile, with tokens refreshed
+before they expire, rather than one Keycloak user each (Doug, 2026-12-18: shared is fine for load testing).
 
 ### Q13a. Multi-caller database identity
 
