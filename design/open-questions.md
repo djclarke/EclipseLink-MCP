@@ -136,40 +136,6 @@ publish (proposed: no, it only writes the file and the CI template (D4) may run 
 without the user's step); and whether the Chinook sample should be listed as a demo entry (proposed: no until a real
 user asks, since the public registry is for servers people install).
 
-### S26. Load test tool
-
-*Proposed (2026-12-18):* the tool for the load harness (roadmap W1 to W7). The harness is a test-only module that
-never ships, so nothing it uses is redistributed. The options:
-
-- **Jetty Load Generator** ([jetty-project/jetty-load-generator](https://github.com/jetty-project/jetty-load-generator),
-  4.1.16, December 2026; EPL-2.0 or Apache 2.0), from the Eclipse Jetty team and built on Jetty's `HttpClient`, the
-  same Jetty the runtime already uses. It sends requests at a fixed rate whatever the server's speed, which suits
-  throughput, CI smoke runs and hostile traffic (W4, W6), and records response times in HdrHistogram. It has no HTML
-  report (Grafana and the server's own metrics, M8, already show a run) and models a request as a web page with its
-  resources, not an agent whose next call depends on the last answer, so the agent profiles (W2) would be a small
-  layer of our own: each agent a loop on Jetty `HttpClient` that gets its token, follows a `SCENARIOS.md` sequence and
-  records into the same histograms. It lives under the `jetty-project` organization on GitHub, not in the Eclipse
-  Foundation's own project list. The only Eclipse Foundation load testing project, the Test and Performance Tools
-  Platform (TPTP), was archived years ago. Eclipse Memory Analyzer and Eclipse Jifa (heap dumps, GC logs) fit the
-  soak test (W5) whichever tool drives the load.
-- **Gatling** (3.17, December 2026): a Java DSL that runs from Maven, an asynchronous engine that simulates thousands
-  of users from one machine, and HTML reports with percentiles. Its engine is Apache 2.0, but the HTML report module
-  (`gatling-charts-highcharts`) is under its own license: free of charge, no modification or reuse, because it bundles
-  Highcharts. Fine to use, but not open source in the OSI sense. Gatling Enterprise is a separate paid product.
-- **Apache JMeter with [JMeter Java DSL](https://abstracta.github.io/jmeter-java-dsl/)** (2.3, October 2026): tests
-  written as Java in JUnit instead of JMeter's XML plans, run from Maven, with JMeter's HTML report. Both are Apache
-  2.0, so every piece is open source. JMeter's own releases are slow (5.6.3, January 2024), and the DSL comes from a
-  company (Abstracta), not the Apache project.
-- **Grafana k6** (JavaScript scripts, AGPL-3.0) or **a small harness of our own** on the MCP Java SDK client (we
-  would build the reporting ourselves).
-
-Open points: which tool (Doug asked on 2026-12-18 whether Gatling is free for open source projects; asked again
-whether anything in the Eclipse ecosystem fits; proposed now: Jetty Load Generator with a small agent layer on Jetty
-`HttpClient`, which is Eclipse-first, fully open source and adds no new stack; JMeter Java DSL is the fallback if the
-agent layer grows into a framework of its own); whether each virtual user gets its own
-Keycloak user (closer to real callers, more realm setup) or virtual users share a few tokens (proposed: a few users
-per profile, tokens refreshed before they expire).
-
 ### S27. Security events for a SIEM
 
 *Proposed (2026-12-18):* refused requests become security event lines on the audit stream (roadmap X1 to X8), and a
