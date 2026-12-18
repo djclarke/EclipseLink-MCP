@@ -210,6 +210,30 @@
     </build>
 
     <profiles>
+        <!-- Build and test against an EclipseLink 6.0 milestone (Jakarta Persistence 4.0): mvn -Peclipselink-6 verify.
+             5.0.x stays the default. Override the milestone with -Declipselink.version=... -->
+        <profile>
+            <id>eclipselink-6</id>
+            <properties>
+                <eclipselink.version>6.0.0-M1</eclipselink.version>
+            </properties>
+        </profile>
+        <!-- Build and test against EclipseLink master: mvn -Peclipselink-snapshot verify. Snapshots come from the
+             Maven Central snapshot repository and change daily, so a result holds only for the day it ran. -->
+        <profile>
+            <id>eclipselink-snapshot</id>
+            <properties>
+                <eclipselink.version>6.0.0-SNAPSHOT</eclipselink.version>
+            </properties>
+            <repositories>
+                <repository>
+                    <id>central-snapshots</id>
+                    <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+                    <releases><enabled>false</enabled></releases>
+                    <snapshots><enabled>true</enabled></snapshots>
+                </repository>
+            </repositories>
+        </profile>
         <!--
           Builds only the sample "existing" database used by samples/sales-db and the tests, without running
           the tests: mvn -Psample-db process-test-resources

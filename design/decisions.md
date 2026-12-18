@@ -27,6 +27,13 @@ LangChain4j is mainly client-side and is not used.
 
 *Decided 2026-11-23.* The latest 5.0.x release (5.0.2 in the POC), not 6.0.0-SNAPSHOT.
 
+*Added 2026-12-18 ([#139](https://github.com/djclarke/Persidom-MCP/issues/139)).* 5.0.x stays the default until
+EclipseLink 6.0 is released, but the runtime also builds and tests on 6.0 (Jakarta Persistence 4.0): Maven profiles
+`eclipselink-6` (newest milestone, 6.0.0-M1) and `eclipselink-snapshot` (master), and an advisory CI job on the
+milestone. The only change 6.0 needed was to stop implementing `PersistenceUnitInfo` ourselves (JPA 4 changes the
+interface) and use EclipseLink's `SEPersistenceUnitInfo`, which suits both. Roadmap
+[E1 to E4](roadmap.md#eclipselink-versions).
+
 ### Q4. Transport for milestone 1
 
 *Decided 2026-11-23.* stdio first; streamable HTTP and OAuth in a later milestone. That milestone is now built (see S11).

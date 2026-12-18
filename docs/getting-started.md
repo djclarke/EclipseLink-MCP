@@ -41,6 +41,17 @@ build or reset only the database:
 mvn -Psample-db process-test-resources
 ```
 
+The runtime is built on EclipseLink 5.0 (Jakarta Persistence 3.2). To try it on EclipseLink 6.0 (Jakarta
+Persistence 4.0), which is still in milestones, build with a profile. `eclipselink-6` uses the newest milestone, and
+`eclipselink-snapshot` uses a nightly build of EclipseLink's master branch:
+
+```sh
+mvn -Peclipselink-6 package
+mvn -Peclipselink-snapshot package
+```
+
+Builds on 6.0 are for trying it out. Releases are built on 5.0 until EclipseLink 6.0 is released.
+
 ### From a release
 
 > **Pre-release.** `{{ release }}` is a pre-release of an incubator project. Pre-releases can still change commands

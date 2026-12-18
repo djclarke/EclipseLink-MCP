@@ -46,3 +46,25 @@ jobs:
           name: surefire-reports
           path: target/surefire-reports/
           retention-days: 7
+
+  # Advisory: the same suite on the newest EclipseLink 6.0 milestone (Jakarta Persistence 4.0), profile
+  # eclipselink-6 in pom.xml. A failure here is a finding to look into, not a blocked merge (#139).
+  verify-eclipselink-6:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: mvn verify on EclipseLink 6.0
+        run: mvn -B -ntp -Peclipselink-6 verify
+      - name: Keep the test reports when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-eclipselink-6
+          path: target/surefire-reports/
+          retention-days: 7

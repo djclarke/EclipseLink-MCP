@@ -25,6 +25,7 @@ Items agreed for later milestones, so they are not lost. Each one links to the s
   [C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)),
   [L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)),
   [M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
+  [E1](#eclipselink-versions) ([#139](https://github.com/djclarke/Persidom-MCP/issues/139)),
   and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68))
   and [S8](#samples-see-samplesreadmemd) ([#119](https://github.com/djclarke/Persidom-MCP/issues/119)).
 
@@ -292,6 +293,18 @@ requests decide which comes first. Oracle features are validated in CI on Oracle
 | O0 | ⏳ | Oracle CI through [Oracle Test Pilot](https://testpilot.oracle.com/) | Before O1 | Oracle's free program for open-source GitHub projects: existing GitHub Actions tests run against Oracle Base Database Service 19c, 21c and 26ai (including 26ai RAC) and Autonomous AI Database 19c and 26ai, on runners Oracle provides. Projects are nominated, then reviewed and onboarded; Hibernate ORM, Micronaut Data, Quarkus and Django use it. Steps: an Oracle test profile (the driver fetched in CI, never shipped, 3.3) that runs the type contract, kinds, multitenancy and write tests on Oracle Database 23ai Free locally, then nominate the repository and run the same profile through Test Pilot on every supported version. It validates portable features on Oracle first, and each O item adds its own tests there. |
 | O6 | ⏳ | Oracle-specific types (`XMLType`, spatial `SDO_GEOMETRY`) | On request | The type contract (4.2) is fixed, so each would need a decided JSON shape. |
 | O7 | ⏳ | Oracle RAC failover: Oracle UCP as an external `DataSource` (instead of EclipseLink's internal pool) with FAN and Fast Connection Failover, and Application Continuity (or Transparent Application Continuity) to replay in-flight work on a surviving instance | On request | Must keep the `BUSY` admission gate (M1) in front of UCP and size it from UCP's limits, and must show that a replayed write cannot apply twice or slip past optimistic locking: each write is one local transaction, so replay either completes it once or returns an error, and the `CONFLICT` guidance (4.9) still holds. Builds on M4 (external `DataSource`) and the portable reconnect settings (M11). Tested on 26ai RAC through O0. UCP and the driver are fetched, never shipped (3.3). Proposed 2026-12-16. |
+
+## EclipseLink versions
+
+The runtime is built on EclipseLink 5.0.x (Jakarta Persistence 3.2) by default ([decision Q3](decisions.md#q3-eclipselink-version)),
+and also builds and tests on EclipseLink 6.0 milestones and master snapshots (Jakarta Persistence 4.0).
+
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| E1 | 🔜 | Build and test on EclipseLink 6.0: Maven profiles `eclipselink-6` (newest milestone) and `eclipselink-snapshot` (master), and an advisory CI job on the milestone ([#139](https://github.com/djclarke/Persidom-MCP/issues/139)) | Next | The whole suite passes on 5.0.2, 6.0.0-M1, and 6.0.0-M1 with Jakarta Persistence API 4.0.0-M8. Bump the profile's version with each new milestone. |
+| E2 | ⏳ | Default moves to EclipseLink 6.0 | Later | At 6.0's GA release. Then drop the 5.0 workarounds 6.0 no longer needs, one by one with a test each. |
+| E3 | ⏳ | Accept the standard `jakarta.persistence.loadgraph` hint naming a graph on a named query, besides `mcp.graph` | After E2 | EclipseLink 5.0.2 refuses a graph name in that hint at login; 6.0 resolves it. |
+| E4 | ⏳ | Use what Jakarta Persistence 4.0 adds where it helps the MCP, for example `TypedQuery.getResultCount()` for result counts and `EntityAgent` for stateless reads | After E2 | See the wiki page on EclipseLink 6.0 and Jakarta Persistence 4.0 features. |
 
 ## Java versions
 
