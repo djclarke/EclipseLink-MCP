@@ -1333,7 +1333,7 @@ features that work on every database. It is on the <a href="https://github.com/d
 (O1) with the other Oracle-specific features. If you need it, <a href="https://github.com/djclarke/Persidom-MCP/issues">open an issue</a> saying so; requests decide which
 comes first. A model that already has a VPD mapping is refused at startup, with a message, rather than half-supported.</p>
 <h2 id="what-edit-multitenant-writes">What <code>edit multitenant</code> writes<a class="headerlink" href="#what-edit-multitenant-writes" title="Permanent link">&para;</a></h2>
-<p><code>edit</code> writes EclipseLink's <code>&lt;multitenant&gt;</code> element into the entity's mapping in <code>model/eclipselink-orm.xml</code>, and
+<p><code>edit</code> writes EclipseLink's <code>&lt;multitenant&gt;</code> element into the entity's mapping file, <code>model/&lt;Entity&gt;.xml</code>, and
 checks it against the database before saving. For a tenant column:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">&lt;entity</span><span class="w"> </span><span class="na">class=</span><span class="s">"Order"</span><span class="w"> </span><span class="na">access=</span><span class="s">"VIRTUAL"</span><span class="nt">&gt;</span>
 <span class="w">    </span><span class="nt">&lt;multitenant</span><span class="w"> </span><span class="na">type=</span><span class="s">"SINGLE_TABLE"</span><span class="nt">&gt;</span>

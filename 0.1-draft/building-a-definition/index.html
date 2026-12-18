@@ -517,6 +517,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-model-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The model folder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#relationships" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1146,6 +1157,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-model-folder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The model folder
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#relationships" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1449,13 +1471,14 @@ generated definition keeps a copy, so you can regenerate it later.</p>
 <h3 id="what-you-get">What you get<a class="headerlink" href="#what-you-get" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>defs/sales/
 ├── persidom.yaml     # connection as ${env:...} references, default tools and limits
-├── model/eclipselink-orm.xml
+├── model/            # one EclipseLink ORM XML file per entity: Customer.xml, Orders.xml, ...
 ├── selection.yaml           # the selection used
 └── README.md                # tables, relationships, environment variables and warnings
 </code></pre></div>
 <ul>
-<li>One entity per table. <code>ORDER_LINE</code> becomes <code>OrderLine</code>, and columns become <code>lowerCamel</code> attributes. Names are not
-  singularized, so <code>ORDERS</code> becomes <code>Orders</code> until you rename it.</li>
+<li>One entity per table, each in its own mapping file, <code>model/&lt;Entity&gt;.xml</code>. <code>ORDER_LINE</code> becomes <code>OrderLine</code> in
+  <code>model/OrderLine.xml</code>, and columns become <code>lowerCamel</code> attributes. Names are not singularized, so <code>ORDERS</code> becomes
+  <code>Orders</code> until you rename it. See <a href="#the-model-folder">The model folder</a>.</li>
 <li>Foreign keys between selected tables become relationships, as described in <a href="#relationships">Relationships</a> below.
   A foreign key to an unselected table stays a plain attribute (<code>productId</code>).</li>
 <li>Integer columns named <code>VERSION</code>, <code>ROW_VERSION</code>, <code>OPT_LOCK</code>, <code>OPTLOCK</code>, <code>LOCK_VERSION</code> or <code>OBJ_VERSION</code> become
@@ -1465,6 +1488,24 @@ generated definition keeps a copy, so you can regenerate it later.</p>
 <li>Table and column comments become descriptions that agents see.</li>
 <li>Columns of types the server can't represent (<code>uuid</code>, <code>xml</code> and similar) are skipped with a warning in the README.</li>
 </ul>
+<h3 id="the-model-folder">The model folder<a class="headerlink" href="#the-model-folder" title="Permanent link">&para;</a></h3>
+<p>The mappings are standard EclipseLink ORM XML, one file per entity, so a change to an entity shows up in a review as
+a change to its own file:</p>
+<div class="highlight"><pre><span></span><code>model/
+├── Customer.xml     # &lt;entity-mappings&gt; with its &lt;package&gt; and one &lt;entity class="Customer"&gt;
+├── OrderLine.xml
+├── Orders.xml
+└── Product.xml
+</code></pre></div>
+<p>The descriptor points at the folder (<code>model: { mappings: model }</code>), and the server reads every <code>.xml</code> file in it, in
+name order. Nothing lists the files, so a file you add is read, and a file you delete is gone from the model.
+Relationships between entities in different files work as usual, through <code>target-entity</code>.</p>
+<p>Each file repeats the <code>&lt;package&gt;</code> line, the only setting the entities share. If you need metadata that several
+entities share, such as a sequence generator or a converter, put it in a file of its own in the folder, such as
+<code>model/persistence-unit.xml</code>, and it is read with the rest.</p>
+<p>A definition from an earlier release, with every entity in one file (<code>mappings: model/eclipselink-orm.xml</code>), still
+works, and <code>edit</code> keeps it in one file. To split it, run <code>init</code> again with <code>--selection selection.yaml --force</code> and
+repeat your edits, or move each <code>&lt;entity&gt;</code> into its own file by hand.</p>
 <h3 id="relationships">Relationships<a class="headerlink" href="#relationships" title="Permanent link">&para;</a></h3>
 <p>Every foreign key becomes a relationship on the table that holds it, named after its column without the <code>_ID</code>
 suffix (<code>CUSTOMER_ID</code> becomes <code>customer</code>). It is <strong>one-to-one</strong> when the foreign key's columns are unique (a <code>UNIQUE</code>
@@ -1579,7 +1620,8 @@ when that rules a collection out, and <code>edit</code> refuses it.</p>
 </code></pre></div>
 <p>Every edit is <strong>validated and atomic</strong>. The change is written, then the whole definition is started against the
 database, queries, reports and write operations included. If anything fails, every file is restored and the error
-is printed, so a definition is never left broken. One consequence is that you can't rename or remove an attribute a
+is printed, so a definition is never left broken. An edit writes only the mapping files it changes, so a review shows
+exactly which entities it touched. One consequence is that you can't rename or remove an attribute a
 report uses until you update the report, so simplify the model before writing reports.</p>
 <table>
 <thead>
@@ -1591,7 +1633,7 @@ report uses until you update the report, so simplify the model before writing re
 <tbody>
 <tr>
 <td><code>rename-entity &lt;Entity&gt; &lt;New&gt;</code></td>
-<td>Renames an entity, and updates relationships and the <code>root:</code> of queries, reports and writes</td>
+<td>Renames an entity and its file (<code>model/&lt;New&gt;.xml</code>), and updates relationships and the <code>root:</code> of queries, reports and writes</td>
 </tr>
 <tr>
 <td><code>rename-attribute &lt;Entity&gt; &lt;attr&gt; &lt;new&gt;</code></td>
@@ -1623,7 +1665,7 @@ report uses until you update the report, so simplify the model before writing re
 </tr>
 <tr>
 <td><code>remove-entity &lt;Entity&gt;</code></td>
-<td>Drops an entity. References to it become key attributes</td>
+<td>Drops an entity and deletes its file. References to it become key attributes</td>
 </tr>
 <tr>
 <td><code>describe &lt;Entity&gt;[.&lt;attr&gt;] &lt;text&gt;</code></td>
