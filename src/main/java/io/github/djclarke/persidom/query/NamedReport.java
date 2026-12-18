@@ -13,7 +13,6 @@
 package io.github.djclarke.persidom.query;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,122 +23,140 @@ import jakarta.persistence.EntityManager;
 
 import org.eclipse.persistence.descriptors.ClassDescriptor;
 import org.eclipse.persistence.expressions.Expression;
-import org.eclipse.persistence.expressions.ExpressionBuilder;
-import org.eclipse.persistence.jpa.JpaHelper;
+import org.eclipse.persistence.expressions.ExpressionOperator;
+import org.eclipse.persistence.internal.expressions.FunctionExpression;
+import org.eclipse.persistence.internal.expressions.QueryKeyExpression;
+import org.eclipse.persistence.internal.queries.ReportItem;
+import org.eclipse.persistence.mappings.DatabaseMapping;
 import org.eclipse.persistence.queries.ReportQuery;
 import org.eclipse.persistence.queries.ReportQueryResult;
+import org.eclipse.persistence.sessions.DatabaseRecord;
 
 import io.github.djclarke.persidom.definition.DefinitionException;
-import io.github.djclarke.persidom.definition.ReportDefinition;
+import io.github.djclarke.persidom.definition.NamedQueryDefinition;
 import io.github.djclarke.persidom.json.EntityJson;
 import io.github.djclarke.persidom.model.ModelRuntime;
-import io.github.djclarke.persidom.tools.ToolException;
 
 /**
- * A named report checked against the model at startup and run as an EclipseLink {@link ReportQuery}: one SQL
- * statement returning only the selected values, no entities and no cache use. Callers supply parameter values
- * and paging only (requirements 4.5).
+ * A JPQL named query that selects values ({@code SELECT c.region AS region, SUM(o.total) AS total ...}), served as
+ * {@code report_<name>} (design/server-definition.md 2.12). Each select item is a column, named by its {@code AS}
+ * result variable; rows never load entities into the cache.
  */
 public final class NamedReport {
 
-    private static final Set<String> AGGREGATES = Set.of("count", "sum", "avg", "min", "max");
-
-    private final ReportDefinition definition;
-    private final ClassDescriptor root;
-    private final Set<String> outerJoins;
+    private final JpqlQuery jpql;
     private final List<OutputColumn> columns;
 
-    /** One result column: name, JSON Schema type, and the attribute path it reads. */
-    public record OutputColumn(String name, Map<String, Object> schema, AttributePath path, String aggregate) {
+    /** One result column: name and JSON Schema type. */
+    public record OutputColumn(String name, Map<String, Object> schema) {
     }
 
-    private NamedReport(ReportDefinition definition, ClassDescriptor root, Set<String> outerJoins,
-                        List<OutputColumn> columns) {
-        this.definition = definition;
-        this.root = root;
-        this.outerJoins = outerJoins;
+    private NamedReport(JpqlQuery jpql, List<OutputColumn> columns) {
+        this.jpql = jpql;
         this.columns = columns;
     }
 
-    /** Validates the report against the model (requirements FR-22). */
-    public static NamedReport compile(ReportDefinition def, ModelRuntime model) {
-        String where = "Report '" + def.name() + "': ";
-        ClassDescriptor root = model.entity(def.root());
-        if (root == null) {
-            throw new DefinitionException(where + "unknown root entity '" + def.root() + "'");
+    public static NamedReport compile(JpqlQuery q, ModelRuntime model) {
+        NamedQueryDefinition def = q.definition();
+        ReportQuery parsed = (ReportQuery) q.parsed();
+        ClassDescriptor root = q.session().getDescriptor(parsed.getReferenceClass());
+        if (root != null && def.entity() != null && !def.entity().equals(root.getAlias())) {
+            throw new DefinitionException(def.where() + "reads FROM " + root.getAlias() + " but is in "
+                    + def.entity() + "'s mapping file; move it to " + root.getAlias() + "'s");
         }
-        try {
-            Set<String> outer = new HashSet<>();
-            for (Map.Entry<String, String> j : def.joins().entrySet()) {
-                AttributePath p = AttributePath.resolve(root, j.getKey());
-                if (p.isBasic()) {
-                    throw new DefinitionException(where + "join '" + j.getKey() + "' is not a relationship");
-                }
-                if ("outer".equalsIgnoreCase(j.getValue())) {
-                    outer.add(j.getKey());
-                } else if (!"inner".equalsIgnoreCase(j.getValue())) {
-                    throw new DefinitionException(where + "join type must be inner or outer, not " + j.getValue());
-                }
+        JpqlQuery customized = q.customized(query -> { });
+        ReportQuery probe = (ReportQuery) customized.variant(Set.of()).clone();
+        probe.checkPrepare(q.session(), new DatabaseRecord());
+        List<OutputColumn> columns = new ArrayList<>();
+        Set<String> names = new HashSet<>();
+        for (ReportItem item : probe.getItems()) {
+            String name = item.getName();
+            if (name == null || name.isBlank() || !names.add(name)) {
+                throw new DefinitionException(def.where() + "every select item needs its own name: add AS <name>");
             }
-
-            List<OutputColumn> columns = new ArrayList<>();
-            Set<String> names = new HashSet<>();
-            for (ReportDefinition.Column c : def.select()) {
-                if (!names.add(c.as())) {
-                    throw new DefinitionException(where + "duplicate column name '" + c.as() + "'");
-                }
-                String agg = c.aggregate();
-                if (agg != null && !AGGREGATES.contains(agg)) {
-                    throw new DefinitionException(where + "unknown aggregate '" + agg + "'; use " + AGGREGATES);
-                }
-                if (c.path() == null) {
-                    throw new DefinitionException(where + "column '" + c.as() + "' needs a path");
-                }
-                AttributePath p = AttributePath.resolve(root, c.path());
-                if (!p.isBasic()) {
-                    throw new DefinitionException(where + "column '" + c.as() + "' path '" + c.path()
-                            + "' is a relationship; select one of its attributes");
-                }
-                Map<String, Object> schema = switch (agg == null ? "" : agg) {
-                    case "count" -> Map.of("type", "integer");
-                    case "avg" -> Map.of("type", "number");
-                    // A sum keeps its operand's kind: integers, exact decimals (strings) or floating point.
-                    case "sum" -> {
-                        Map<String, Object> base = Mappings.jsonSchema(p.type());
-                        yield base.get("type").equals("integer") || "decimal".equals(base.get("format"))
-                                ? base : Map.of("type", "number");
-                    }
-                    default -> Mappings.jsonSchema(p.last());
-                };
-                columns.add(new OutputColumn(c.as(), schema, p, agg));
+            if (item.getDescriptor() != null && !(item.getAttributeExpression() instanceof FunctionExpression)
+                    && !(mappingOf(item.getAttributeExpression(), root) instanceof DatabaseMapping m
+                            && m.isDirectToFieldMapping())) {
+                throw new DefinitionException(def.where() + "select item '" + name + "' is an entity; a report returns "
+                        + "values, and a named query returns one entity: SELECT o FROM ...");
             }
-
-            for (String g : def.groupBy()) {
-                if (!AttributePath.resolve(root, g).isBasic()) {
-                    throw new DefinitionException(where + "groupBy '" + g + "' must be a basic attribute");
-                }
-            }
-            for (ReportDefinition.Ordering o : def.orderBy()) {
-                if (columns.stream().noneMatch(col -> col.name().equals(o.by()))) {
-                    throw new DefinitionException(where + "orderBy '" + o.by() + "' must name a select column");
-                }
-            }
-            Parameters.checkTypes(def.parameters(), where);
-
-            NamedReport report = new NamedReport(def, root, outer, List.copyOf(columns));
-            // Build the full query once with placeholder values, checking the filter and that every declared
-            // parameter is used.
-            Parameters.UsageCheck check = Parameters.usageCheck(def.parameters(), where);
-            report.buildQuery(check);
-            check.assertAllUsed();
-            return report;
-        } catch (ToolException e) {
-            throw new DefinitionException(where + e.getMessage(), e);
+            columns.add(new OutputColumn(name, schema(item, root)));
         }
+        return new NamedReport(customized, List.copyOf(columns));
     }
 
-    public ReportDefinition definition() {
-        return definition;
+    private static Map<String, Object> schema(ReportItem item, ClassDescriptor root) {
+        Expression e = item.getAttributeExpression();
+        if (e instanceof FunctionExpression fe) {
+            int op = fe.getOperator().getSelector();
+            if (op == ExpressionOperator.Count) {
+                return Map.of("type", "integer");
+            }
+            if (op == ExpressionOperator.Average) {
+                return Map.of("type", "number");
+            }
+            Map<String, Object> base = baseSchema(fe.getBaseExpression(), item, root);
+            if (op == ExpressionOperator.Sum) {
+                // A sum keeps its operand's kind: integers, exact decimals (strings) or floating point.
+                return "integer".equals(base.get("type")) || "decimal".equals(base.get("format"))
+                        ? base : Map.of("type", "number");
+            }
+            if (op == ExpressionOperator.Minimum || op == ExpressionOperator.Maximum) {
+                return base;
+            }
+        }
+        DatabaseMapping m = mappingOf(e, root);
+        if (m != null && m.isDirectToFieldMapping()) {
+            return Mappings.jsonSchema(m);
+        }
+        return item.getResultType() == null ? Map.of("type", "string") : Mappings.jsonSchema(item.getResultType());
+    }
+
+    private static Map<String, Object> baseSchema(Expression base, ReportItem item, ClassDescriptor root) {
+        DatabaseMapping m = mappingOf(base, root);
+        if (m != null && m.isDirectToFieldMapping()) {
+            return Mappings.jsonSchema(m);
+        }
+        return item.getResultType() == null ? Map.of("type", "string") : Mappings.jsonSchema(item.getResultType());
+    }
+
+    /**
+     * The mapping a path expression such as {@code o.customer.region} ends at, found by attribute names from the
+     * root rather than through the expression, whose builder belongs to another copy of the query.
+     */
+    private static DatabaseMapping mappingOf(Expression e, ClassDescriptor root) {
+        List<String> names = new ArrayList<>();
+        while (e instanceof QueryKeyExpression qk) {
+            names.add(0, qk.getName());
+            e = qk.getBaseExpression();
+        }
+        if (root == null || names.isEmpty()) {
+            return null;
+        }
+        ClassDescriptor d = root;
+        DatabaseMapping m = null;
+        for (String n : names) {
+            m = d == null ? null : d.getMappingForAttributeName(n);
+            if (m == null) {
+                return null;
+            }
+            d = m.getReferenceDescriptor();
+        }
+        return m;
+    }
+
+    public NamedQueryDefinition definition() {
+        return jpql.definition();
+    }
+
+    /** The tool's name, {@code report_<name>}. */
+    public String toolName() {
+        return "report_" + name();
+    }
+
+    /** The name without its prefix, as results and audit records show it. */
+    public String name() {
+        return jpql.definition().toolBase();
     }
 
     public List<OutputColumn> columns() {
@@ -148,13 +165,12 @@ public final class NamedReport {
 
     /** JSON Schema for the tool input: the report's parameters plus paging. */
     public Map<String, Object> inputSchema(int maxPageSize) {
-        return Parameters.inputSchema(definition.parameters(), maxPageSize);
+        return jpql.inputSchema(maxPageSize);
     }
 
     /** Runs the report. Returns rows of named columns; one extra row is fetched to detect another page. */
     public List<Map<String, Object>> run(EntityManager em, Map<String, Object> args, int offset, int limit) {
-        ReportQuery query = buildQuery(Parameters.fromArgs(definition.parameters(), args, "report"));
-        List<?> raw = JpaHelper.createQuery(query, em).setFirstResult(offset).setMaxResults(limit).getResultList();
+        List<?> raw = jpql.bind(em, args, offset, limit, "report").getResultList();
         List<Map<String, Object>> rows = new ArrayList<>();
         for (Object r : raw) {
             Object[] values = r instanceof ReportQueryResult rqr ? rqr.getResults().toArray()
@@ -166,39 +182,5 @@ public final class NamedReport {
             rows.add(row);
         }
         return rows;
-    }
-
-    private ReportQuery buildQuery(Filters.ParameterValues params) {
-        ExpressionBuilder eb = new ExpressionBuilder();
-        ReportQuery q = new ReportQuery(root.getJavaClass(), eb);
-        Map<String, Expression> byName = new HashMap<>();
-        for (OutputColumn c : columns) {
-            Expression e = c.path().toExpression(eb, outerJoins);
-            if (c.aggregate() == null) {
-                q.addAttribute(c.name(), e);
-            } else {
-                switch (c.aggregate()) {
-                    case "count" -> { e = e.count(); q.addAttribute(c.name(), e, Long.class); }
-                    case "sum" -> { e = e.sum(); q.addAttribute(c.name(), e); }
-                    case "avg" -> { e = e.average(); q.addAttribute(c.name(), e, Double.class); }
-                    case "min" -> { e = e.minimum(); q.addAttribute(c.name(), e); }
-                    case "max" -> { e = e.maximum(); q.addAttribute(c.name(), e); }
-                    default -> throw new IllegalStateException(c.aggregate());
-                }
-            }
-            byName.put(c.name(), e);
-        }
-        for (String g : definition.groupBy()) {
-            q.addGrouping(AttributePath.resolve(root, g).toExpression(eb, outerJoins));
-        }
-        for (ReportDefinition.Ordering o : definition.orderBy()) {
-            Expression e = byName.get(o.by());
-            q.addOrdering(o.descending() ? e.descending() : e.ascending());
-        }
-        Expression where = Filters.toExpression(definition.filter(), root, eb, outerJoins, params, new ArrayList<>());
-        if (where != null) {
-            q.setSelectionCriteria(where);
-        }
-        return q;
     }
 }

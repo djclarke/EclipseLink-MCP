@@ -26,7 +26,7 @@ https://github.com/user-attachments/assets/6c63fc26-521a-4503-87ec-b8636354c66b
 |---|---|
 | [../db/setup-postgresql.sh](../db/setup-postgresql.sh) `--stock` | Loads Chinook 1.4.5 unchanged, plus two accounts from [../db/stock-accounts-postgresql.sql](../db/stock-accounts-postgresql.sql) |
 | [rehearse.sh](rehearse.sh) | Runs every command of the demo in order, without Claude, to check your machine and see each output |
-| [files](files) | The queries, reports and write operation the skill writes with you in acts 6 and 8, for the rehearsal |
+| [files](files) | The write operation the skill writes with you in act 8, for the rehearsal (the act 6 queries are `edit add-query` commands in `rehearse.sh`) |
 
 ## Before the demo
 
@@ -197,8 +197,21 @@ and when in doubt `external` is always correct.
 **Say:** "Support needs a customer's purchases with the tracks and albums, and managers want sales by genre and by
 country for a period."
 
-The skill writes three YAML files, the ones in [files](files): `query_customer_purchases`,
-`report_sales_by_genre` and `report_sales_by_country`. It validates them, then calls them:
+The skill adds three JPQL named queries to the entities' mapping files with `edit add-query`, each validated
+against the database as it goes in: `Invoice.customerPurchases` (the tool `query_customer_purchases`),
+`InvoiceLine.salesByGenre` (`report_sales_by_genre`) and `Invoice.salesByCountry` (`report_sales_by_country`).
+The commands are in step 4 of [rehearse.sh](rehearse.sh). The first one:
+
+```sh
+edit add-query Invoice customerPurchases \
+  "SELECT i FROM Invoice i WHERE i.customer.lastName = :lastName ORDER BY i.invoiceDate DESC" \
+  --hint "mcp.title=A customer's purchases" \
+  --graph "invoiceDate, total, customer.firstName, customer.lastName, lines.quantity, lines.track.name, lines.track.album.title"
+```
+
+A query that selects an entity becomes a `query_` tool; one that selects values (`SELECT l.track.genre.name AS
+genre, SUM(l.quantity) AS copiesSold ...`) becomes a `report_` tool whose columns are the `AS` names. Then it calls
+them:
 
 ```sh
 call report_sales_by_genre '{"fromDate":"2025-01-01T00:00:00","toDate":"2026-01-01T00:00:00","pageSize":3}'
@@ -212,11 +225,11 @@ call report_sales_by_genre '{"fromDate":"2025-01-01T00:00:00","toDate":"2026-01-
 
 **Point out:**
 
-- Stock Chinook keeps dates in `timestamp` columns, so the date parameters are `timestamp`s
-  (`2025-01-01T00:00:00`). If a parameter is declared `date` instead, `--validate` says so and names the type to use.
-- A query's `graph` is both the JSON shape and the load plan: `--validate` shows
-  `customer_purchases (batch: customer, lines, lines.track, lines.track.album)`, one statement per level for a whole
-  page, never one per row.
+- Parameter types come from the JPQL: Chinook keeps dates in `timestamp` columns, so `:fromDate` is a timestamp
+  (`2025-01-01T00:00:00`) because it is compared with `invoiceDate`.
+- A query's entity graph (`--graph`, saved as a `<named-entity-graph>` beside the query) is both the JSON shape and
+  the load plan: `--validate` shows `query_customer_purchases (Invoice.customerPurchases; batch: customer, lines, lines.track,
+  lines.track.album)`, one statement per level for a whole page, never one per row.
 - A report is one SQL statement that returns rows. Agents never write SQL, and the server never runs any it didn't
   generate from the model.
 
@@ -259,7 +272,7 @@ edit lock-changed Customer
 edit set-kind Customer writable
 ```
 
-The skill writes [update-customer-contact.yaml](files/writes/update-customer-contact.yaml) and adds
+The skill writes [model/Customer.contact_write.yaml](files/Customer.contact_write.yaml), next to `Customer.xml`, and adds
 `tools.writes: { Customer: [update] }` to the descriptor. `--validate` now shows
 `Customer [update] (lock: changed attributes)`. The previews are dry runs, rolled back:
 

@@ -17,6 +17,34 @@
 
     <entity access="VIRTUAL" class="InvoiceLine">
         <table name="invoice_line"/>
+        <named-query name="InvoiceLine.bestSellingArtists">
+            <description>Copies sold per artist for a date range, optionally one genre, best selling first. Use pageSize for a top N. report_top_artists counts tracks in the catalog; this counts what customers bought.</description>
+            <query><![CDATA[
+                SELECT i.track.album.artist.id AS artistId, i.track.album.artist.name AS artist, SUM(i.quantity) AS copiesSold
+                FROM InvoiceLine i
+                WHERE i.invoice.invoiceDate >= :fromDate AND i.invoice.invoiceDate < :toDate AND i.track.genre.name = :genre
+                GROUP BY i.track.album.artist.id, i.track.album.artist.name
+                ORDER BY copiesSold DESC, artist
+            ]]></query>
+            <hint name="mcp.title" value="Best-selling artists"/>
+            <hint name="mcp.optional" value="genre"/>
+            <hint name="mcp.param.fromDate" value="Start, inclusive (e.g. 2025-01-01T00:00:00)"/>
+            <hint name="mcp.param.toDate" value="End, exclusive (e.g. 2026-01-01T00:00:00)"/>
+            <hint name="mcp.param.genre" value="Only tracks of this genre, e.g. Rock (default: all)"/>
+        </named-query>
+        <named-query name="InvoiceLine.salesByGenre">
+            <description>Copies sold and invoice lines per track genre for a date range, best selling first.</description>
+            <query><![CDATA[
+                SELECT i.track.genre.name AS genre, SUM(i.quantity) AS copiesSold, COUNT(i.id) AS lineCount
+                FROM InvoiceLine i
+                WHERE i.invoice.invoiceDate >= :fromDate AND i.invoice.invoiceDate < :toDate
+                GROUP BY i.track.genre.name
+                ORDER BY copiesSold DESC
+            ]]></query>
+            <hint name="mcp.title" value="Sales by genre"/>
+            <hint name="mcp.param.fromDate" value="Start, inclusive (e.g. 2025-01-01T00:00:00)"/>
+            <hint name="mcp.param.toDate" value="End, exclusive (e.g. 2026-01-01T00:00:00)"/>
+        </named-query>
         <property name="mcp.description" value="One track bought on an invoice, at the price it was sold at"/>
         <property name="mcp.kind" value="writable"/>
         <attributes>

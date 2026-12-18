@@ -17,8 +17,34 @@
 
     <entity access="VIRTUAL" class="Playlist">
         <table name="playlist"/>
+        <named-query name="Playlist.playlistTracks">
+            <description>Playlists whose name matches a pattern, with their version (needed to add, move or remove tracks) and their tracks in playing order: each track's position (0 for the first), name, album and when it was added.</description>
+            <query>
+                SELECT p FROM Playlist p
+                WHERE p.name LIKE :name
+                ORDER BY p.name
+            </query>
+            <hint name="mcp.title" value="A playlist with its tracks"/>
+            <hint name="mcp.param.name" value="Playlist name or SQL LIKE pattern, e.g. 'Grunge' or '90%'"/>
+        </named-query>
         <property name="mcp.description" value="A named list of tracks"/>
         <property name="mcp.kind" value="writable"/>
+        <named-entity-graph name="Playlist.playlistTracks">
+            <named-attribute-node name="name"/>
+            <named-attribute-node name="tracks" subgraph="tracks"/>
+            <subgraph name="tracks">
+                <named-attribute-node name="position"/>
+                <named-attribute-node name="addedAt"/>
+                <named-attribute-node name="track" subgraph="tracks.track"/>
+            </subgraph>
+            <subgraph name="tracks.track">
+                <named-attribute-node name="name"/>
+                <named-attribute-node name="album" subgraph="tracks.track.album"/>
+            </subgraph>
+            <subgraph name="tracks.track.album">
+                <named-attribute-node name="title"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id attribute-type="Integer" name="id"><column name="playlist_id"/><generated-value strategy="IDENTITY"/></id>
             <basic attribute-type="String" name="name"><column name="name"/></basic>

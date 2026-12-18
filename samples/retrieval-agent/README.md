@@ -106,7 +106,7 @@ both more accurate and safer than text-to-SQL:
   quarter is a calendar quarter are in the definition: in attribute descriptions
   ([model/Order.xml](definition/model/Order.xml) and the other entity files), in the server's instructions
   ([persidom.yaml](definition/persidom.yaml)), and in named reports that apply the rule
-  ([late-orders.yaml](definition/reports/late-orders.yaml)). Every agent that uses the server gets the same answer.
+  (`Order.lateOrders` in [model/Order.xml](definition/model/Order.xml)). Every agent that uses the server gets the same answer.
 - **Bounded and audited.** Filters are structured and there is no way to send SQL. The server pages and caps
   every result and logs an audit record for every call.
 - **Writes only where you choose.** This sample is about retrieval, so the scripted demo starts the server with
@@ -253,7 +253,7 @@ rename one (`update_customer`, name only). They were added with the configuratio
 your own database:
 
 1. **Which actions:** `Customer: [create, update]` in `tools.writes`, no delete, and two operations in
-   [definition/writes/](definition/writes).
+   `definition/model/Customer.create_write.yaml` and `Customer.update_write.yaml`.
 2. **Which lock:** CUSTOMER has no version column, like many legacy tables, and no parent to lock through. So
    `edit lock-changed Customer` gave it changed-attributes locking (EclipseLink's
    `<optimistic-locking type="CHANGED_COLUMNS"/>` in the mappings).

@@ -117,11 +117,9 @@ class EditCommandTest {
 
     @Test
     void callPreviewsWritesAsADryRun() throws Exception {
-        Files.createDirectories(dir.resolve("writes"));
-        Files.writeString(dir.resolve("writes/rename-customer.yaml"), """
+        Files.writeString(dir.resolve("model/Customer.rename_write.yaml"), """
                 name: rename_customer
                 action: update
-                root: Customer
                 set: { name: { required: true } }
                 """);
         // A generated entity is external (read only) until it is made writable, so even a dry run is refused.
@@ -178,20 +176,47 @@ class EditCommandTest {
 
     @Test
     void renameEntityUpdatesTargetsAndQueryRoots() throws Exception {
-        Files.createDirectories(dir.resolve("queries"));
-        Files.writeString(dir.resolve("queries/recent.yaml"), """
-                name: recent
-                root: Orders   # the generated name
-                graph: [total, customer.name]
+        assertEquals(0, edit("add-query", "Orders", "recent", "SELECT o FROM Orders o ORDER BY o.id DESC",
+                "--graph", "total, customer.name"), err);
+        assertTrue(out.contains("Added named query Orders.recent to Orders"), out);
+        assertEquals(0, edit("set-kind", "Orders", "writable"), err);
+        Files.writeString(dir.resolve("model/Orders.note_write.yaml"), """
+                name: note_order
+                action: update
+                root: Orders
+                set: { total: {} }
                 """);
         assertEquals(0, edit("rename-entity", "Orders", "Order"), err);
         assertTrue(out.contains("Renamed entity Orders to Order (1 relationship targets updated)"), out);
-        assertTrue(out.contains("Updated root in queries/recent.yaml"), out);
+        assertTrue(out.contains("Updated named queries Order.recent"), out);
+        assertTrue(out.contains("Renamed model/Orders.note_write.yaml to Order.note_write.yaml"), out);
         assertTrue(out.contains("Renamed model/Orders.xml to Order.xml"), out);
         assertTrue(Files.exists(dir.resolve("model/Order.xml")) && !Files.exists(dir.resolve("model/Orders.xml")));
-        assertTrue(Files.readString(dir.resolve("queries/recent.yaml")).contains("root: Order   # the generated name"));
+        String order = Files.readString(dir.resolve("model/Order.xml"));
+        assertTrue(order.contains("<named-query name=\"Order.recent\">")
+                && order.contains("SELECT o FROM Order o ORDER BY o.id DESC")
+                && order.contains("<named-entity-graph name=\"Order.recent\">"), order);
+        assertFalse(Files.readString(dir.resolve("model/Order.note_write.yaml")).contains("root:"));
         assertEquals(0, call("query_recent", "{\"pageSize\": 1}"));
         assertTrue(out.contains("\"entity\" : \"Order\""), out);
+    }
+
+    @Test
+    void renameAttributeUpdatesNamedQueriesAndGraphs() throws Exception {
+        assertEquals(0, edit("add-query", "Orders", "byRegion",
+                "SELECT o FROM Orders o JOIN o.customer c WHERE c.region = :region AND o.customer.region <> 'region'",
+                "--graph", "total, customer.region", "--hint", "mcp.title=Orders in a region"), err);
+        assertEquals(0, edit("add-query", "Customer", "regions",
+                "SELECT c.region AS region, COUNT(c) AS customers FROM Customer c GROUP BY c.region"), err);
+        assertEquals(0, edit("rename-attribute", "Customer", "region", "area"), err);
+        assertTrue(out.contains("Updated Customer.regions, Orders.byRegion, graph Orders.byRegion"), out);
+        String orders = Files.readString(dir.resolve("model/Orders.xml"));
+        assertTrue(orders.contains("WHERE c.area = :region AND o.customer.area <> 'region'"), orders);
+        assertTrue(orders.contains("<named-attribute-node name=\"area\"/>"), orders);
+        assertTrue(Files.readString(dir.resolve("model/Customer.xml"))
+                .contains("SELECT c.area AS region, COUNT(c) AS customers"));
+        assertEquals(0, edit("remove-query", "Orders.byRegion"), err);
+        assertTrue(out.contains("Removed named query Orders.byRegion") && out.contains("Removed entity graph"), out);
     }
 
     @Test
@@ -346,28 +371,34 @@ class EditCommandTest {
 
     @Test
     void aChangeThatBreaksTheDefinitionIsRolledBack() throws Exception {
-        Files.createDirectories(dir.resolve("reports"));
-        Files.writeString(dir.resolve("reports/by-region.yaml"), """
-                name: by_region
-                root: Orders
-                select:
-                  - { path: customer.region, as: region }
-                  - { aggregate: count, path: id, as: orders }
-                groupBy: [customer.region]
+        // A write names attributes in YAML, which an edit does not rewrite, so renaming one breaks the write.
+        assertEquals(0, edit("set-kind", "Customer", "writable"), err);
+        Files.writeString(dir.resolve("model/Customer.move_write.yaml"), """
+                name: move_customer
+                action: update
+                set: { region: { required: true } }
                 """);
         String before = TestModels.read(orm);
         assertEquals(1, edit("rename-attribute", "Customer", "region", "area"));
-        assertTrue(err.contains("Edit not applied") && err.contains("by_region") && err.contains("region"), err);
+        assertTrue(err.contains("Edit not applied") && err.contains("move_customer") && err.contains("region"), err);
         assertEquals(before, TestModels.read(orm), "the ORM file is restored");
         assertEquals(1, edit("rename-entity", "Orders", "1Order"));
         assertEquals(before, TestModels.read(orm));
 
-        // A renamed entity's file is renamed back: a flow-style report root is not updated, so validation fails.
-        Files.writeString(dir.resolve("reports/by-region.yaml"), "{ name: by_region, root: Orders, "
-                + "select: [{ aggregate: count, path: id, as: orders }] }\n");
+        // The descriptor names entities too, and an edit does not rewrite it: the rename fails validation, and the
+        // renamed entity's files are renamed back.
+        assertEquals(0, edit("add-query", "Orders", "recent", "SELECT o FROM Orders o"), err);
+        Files.writeString(dir.resolve("model/Orders.note_write.yaml"), "name: note_order\naction: update\n"
+                + "set: { total: {} }\n");
+        Path descriptor = dir.resolve("persidom.yaml");
+        Files.writeString(descriptor, Files.readString(descriptor) + "tools:\n  writes:\n    Orders: [update]\n");
+        assertEquals(0, edit("set-kind", "Orders", "writable"), err);
+        before = TestModels.read(orm);
         assertEquals(1, edit("rename-entity", "Orders", "Order"));
         assertTrue(err.contains("Edit not applied"), err);
         assertEquals(before, TestModels.read(orm), "Orders.xml is back and Order.xml is gone");
+        assertTrue(Files.exists(dir.resolve("model/Orders.note_write.yaml"))
+                && !Files.exists(dir.resolve("model/Order.note_write.yaml")));
     }
 
     @Test

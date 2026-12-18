@@ -18,7 +18,7 @@ Persidom MCP is an incubator project: the definition format can still change. Wh
 ## Ground rules
 
 - **Never write or edit the mapping files in `model/` (one `<Entity>.xml` per entity) by hand.** `init` generates them, and `edit` changes them: it writes only the files it changes, and renames or deletes an entity's file with the entity. Each `edit` validates the whole definition against the database and restores every file if the change breaks anything. If an operation you need does not exist, tell the user, and do not edit the XML as text.
-- **Reports and queries are YAML you write** (`reports/*.yaml`, `queries/*.yaml`). After writing one, always validate it (step 7).
+- **Named queries and reports are JPQL you write, added with `edit add-query`** (steps 6 and 7), which puts the `<named-query>` in the entity's mapping file and validates it. Every named query in the model becomes a tool. Named writes are YAML files you write in `model/`, `<Entity>.<label>_write.yaml` (step 8).
 - **Never handle the password.** Do not ask for it in chat, and never put it in a file or a command line. The user exports it in their own shell, and you pass only the variable's name with `--password-env`.
 - **Never select a whole database** unless the user asks for every table, and the database is small. Select precisely (step 2).
 - **One change at a time:** run it, show the result, and agree the next change.
@@ -80,7 +80,7 @@ Walk the user through the model one entity at a time, and propose simplification
 
 | Situation | Operation |
 |---|---|
-| Plural or cryptic table names (`Orders`, `TblCust`) | `rename-entity Orders Order` (also updates `root:` in reports and queries) |
+| Plural or cryptic table names (`Orders`, `TblCust`) | `rename-entity Orders Order` (also updates the JPQL of named queries and renames write files) |
 | Column names agents will not understand | `rename-attribute Customer custNm name` |
 | A collection agents need with its parent, that `init` did not map (a customer's orders) | `add-inverse Order customer` (see "Relationships" below) |
 | A collection that turns out not to be needed | `remove-attribute Order orderLines` |
@@ -127,7 +127,7 @@ Collections and the rest of the design:
 - **Entity kinds and tenancy (step 5).** A `reference` entity can hold only `reference` entities, and a shared entity cannot hold tenant entities. `relationships` says so, and `edit` refuses the collection; keep it one way.
 - **Writes (step 8).** Creating an order with its lines in one call (`items`) needs the collection (`Order.lines`). Locking a line through its order (`lock-through`) needs only the to-one. A `delete` of the parent deletes its owned rows in the same transaction, so they must be `writable` too (a line locked through its order already is); without ownership, the database refuses to delete a parent that still has children.
 
-Do the model edits before writing reports and queries. A report that uses an attribute blocks renaming or removing it, until you update the report's YAML.
+Do the model edits before writing queries, reports and writes. Renames carry through to named queries, but a write that uses an attribute blocks renaming or removing it until you update the write's YAML.
 
 ## 5. Tenancy and entity kinds
 
@@ -172,57 +172,39 @@ When unsure, choose `external`: it is always correct, and `reference` is only fa
 
 ## 6. Named queries: entities with the right amount of the graph
 
-When agents need related data together ("orders with their customer and lines"), define a named query. Its `graph` lists the attribute paths to load and return. That makes it both the load plan (one batch statement per relationship level per page) and the JSON shape. Spec 2.5 has the format.
+When agents need related data together ("orders with their customer and lines"), add a named query: JPQL that selects one entity, with an entity graph of the attribute paths to load and return. The graph is both the load plan (one batch statement per relationship level per page) and the JSON shape. Spec 2.12 has the format; the user guide page is `docs/queries-and-reports.md`.
 
-```yaml
-# queries/order-details.yaml
-name: order_details
-title: Order details
-description: "Orders for one region, with customer and lines."
-root: Order
-filter:
-  and:
-    - { path: customer.region, op: eq, param: region }
-    - { path: status, op: eq, param: status }   # optional param: dropped when not given
-orderBy: [{ by: orderDate, dir: desc }]
-parameters:
-  region: { type: string, required: true, description: "EAST, WEST or NORTH" }
-  status: { type: string }
-graph: [orderDate, status, total, customer.name, lines.quantity, lines.product.name]
+```sh
+java -jar $JAR edit --definition defs/sales add-query Order orderDetails \
+  "SELECT o FROM Order o WHERE o.customer.region = :region AND o.status = :status ORDER BY o.orderDate DESC" \
+  --description "Orders for one region, with customer and lines." \
+  --hint "mcp.title=Order details" --hint "mcp.optional=status" \
+  --hint "mcp.param.region=EAST, WEST or NORTH" --hint "mcp.param.status=OPEN, SHIPPED or CANCELLED (default: any)" \
+  --graph "orderDate, status, total, customer.name, lines.quantity, lines.product.name"
 ```
 
-Keep graphs as small as the use case allows. Different use cases get different queries over the same entities. Do not add mappings for them.
+- The query is named `<Entity>.<camelCaseName>`; the tool is `query_` plus the name in snake case (`query_order_details`). Write the JPQL with the model's entity and attribute names, which `describe_entity` shows, not table or column names.
+- Parameters are `:name`. Their types come from what they are compared with, so don't declare them. Every parameter is required unless `mcp.optional` lists it; an optional one that isn't passed drops the comparisons that use it.
+- `mcp.param.<name>` describes a parameter for agents, `mcp.title` titles the tool, and `--description` is the tool's description.
+- Only `SELECT`. No native SQL (`FUNCTION`, `SQL`, `COLUMN`...), no positional parameters (`?1`).
+
+Keep graphs as small as the use case allows. Different use cases get different queries over the same entities. Do not add mappings for them. Every named query is exposed as a tool, so add only the ones agents should call; `edit remove-query Order.orderDetails` takes one out.
 
 ## 7. Named reports: flat, aggregated answers
 
-When the question is a total, a count or a list of values across tables ("sales by region"), define a named report instead (spec 2.4). It runs as one SQL statement and returns rows.
+When the question is a total, a count or a list of values across tables ("sales by region"), add a named report: JPQL that selects values, each with an `AS` name that becomes its column. It runs as one SQL statement and returns rows; the tool is `report_<name>`.
 
-```yaml
-# reports/sales-by-region.yaml
-name: sales_by_region
-title: Sales by region
-description: "Order count and value per customer region for a date range."
-root: Order
-select:
-  - { path: customer.region, as: region }
-  - { aggregate: count, path: id, as: orderCount }
-  - { aggregate: sum, path: total, as: totalValue }
-filter:
-  and:
-    - { path: orderDate, op: ge, param: fromDate }
-    - { path: orderDate, op: lt, param: toDate }
-groupBy: [customer.region]
-orderBy: [{ by: totalValue, dir: desc }]
-parameters:
-  fromDate: { type: date, required: true, description: "Inclusive (YYYY-MM-DD)" }
-  toDate: { type: date, required: true, description: "Exclusive (YYYY-MM-DD)" }
+```sh
+java -jar $JAR edit --definition defs/sales add-query Order salesByRegion \
+  "SELECT o.customer.region AS region, COUNT(o.id) AS orderCount, SUM(o.total) AS totalValue FROM Order o WHERE o.orderDate >= :fromDate AND o.orderDate < :toDate GROUP BY o.customer.region ORDER BY totalValue DESC" \
+  --description "Order count and value per customer region for a date range." \
+  --hint "mcp.title=Sales by region" \
+  --hint "mcp.param.fromDate=Start of the range, inclusive" --hint "mcp.param.toDate=End of the range, exclusive"
 ```
 
-Parameter types are `string`, `integer`, `decimal`, `date`, `timestamp` (no zone), `timestamptz` (with offset) and `boolean`. Match the column, which `describe_entity` shows: many databases keep dates in `TIMESTAMP` columns (`local-date-time`), so a date range over one takes `timestamp` parameters, and the description should give an example such as `2025-01-01T00:00:00`. Validation names the type to use when they differ. Decimals come back as strings and dates as ISO-8601, by a fixed contract with no options (spec 4.2.1). When you show results, explain that to the user rather than offering to change it.
+Paths such as `o.customer.region` are inner joins; use `LEFT JOIN o.customer c` to keep rows with no customer. Many databases keep dates in `TIMESTAMP` columns (`local-date-time` in `describe_entity`), so a date range over one takes `2025-01-01T00:00:00`; the tool's description shows agents an example. Decimals come back as strings and dates as ISO-8601, by a fixed contract with no options (spec 4.2.1). When you show results, explain that to the user rather than offering to change it.
 
-Quote YAML values that contain `:` or start with a special character. Names match `[a-z][a-z0-9_]*`, and a query cannot be named `entities`.
-
-Validate each new file, then show its output with realistic parameters:
+`edit add-query` validates each query against the database; if it fails, nothing changes and the message names the query and the problem (an unknown path, a parameter hint for a parameter the query doesn't use, a missing `AS`). Then show the output with realistic parameters:
 
 ```sh
 java -jar $JAR --definition defs/sales --validate
@@ -230,7 +212,7 @@ java -jar $JAR call --definition defs/sales report_sales_by_region '{"fromDate":
 java -jar $JAR call --definition defs/sales query_order_details '{"region":"EAST","pageSize":2}'
 ```
 
-If validation fails, the message names the file and the problem: an unknown path, a param that is declared but unused, or a missing `as`. Fix the YAML and validate again.
+A definition made for an earlier release, with `queries/`, `reports/` or `writes/` folders, doesn't start; `java -jar $JAR migrate --definition <dir>` converts it once.
 
 ## 8. Write scenarios (only when the user asks)
 
@@ -244,7 +226,7 @@ A server stays read-only unless its descriptor's `tools.writes` names an entity 
 | `update` | "Should agents change existing rows? Which attributes?" | off |
 | `delete` | "Should agents remove rows?" Point out that it cannot be undone, and that a status change (`status: CANCELLED`) is often what the user means | off, and recommend leaving it off |
 
-Then decide the operations in `writes/`:
+Then decide the operations, one YAML file each in `model/`, named `<Entity>.<label>_write.yaml`. The file name sets the entity the write starts from (its root), so there is no `root:` key; the label is short and only for people, and `name:` inside is the tool name:
 
 - **create** is usually one `create_<entity>` operation over the attributes a new row needs.
 - **update** is usually one `update_<entity>` operation listing every attribute agents may change, all optional, so a call changes only what it passes. Leave out the key and the version (they identify the row and cannot be set), to-many relationships, values copied as snapshots, and attributes that should change only through a state change.
@@ -288,12 +270,11 @@ Never pick a sequence, table or allocation size on the user's behalf without say
 **d. Write the operations.** One file per operation, named for it. Keep `set` to what the agent must decide, put constant values in `fixed`, add a `condition` for the state the row must be in, and use `allowed` to restrict a value to a list. Use `copy` for values the row should keep as they were when it was written, such as a product's price on an order line, so later changes to the source do not alter it.
 
 ```yaml
-# writes/update-customer.yaml
+# model/Customer.update_write.yaml
 name: update_customer
 title: Update a customer
 description: "Change a customer's details. Pass only the fields to change: a field left out stays as it is, and null clears an optional one."
 action: update
-root: Customer
 set:                              # everything agents may change; not id or version
   name: { description: "Company or person name" }
   region: { allowed: [EAST, WEST, NORTH] }
@@ -302,10 +283,9 @@ set:                              # everything agents may change; not id or vers
 ```
 
 ```yaml
-# writes/create-order.yaml  (an order with its lines, in one transaction)
+# model/Order.create_write.yaml  (an order with its lines, in one transaction)
 name: create_order
 action: create
-root: Order
 set:
   customer: { required: true }
 fixed: { status: OPEN, orderDate: $today, createdAt: $now }   # $today / $now: the server's clock
@@ -318,12 +298,11 @@ items:
 ```
 
 ```yaml
-# writes/ship-order.yaml
+# model/Order.ship_write.yaml
 name: ship_order
 title: Ship an order
 description: "Mark an open order shipped, with the time it shipped."
 action: update                    # create | update | delete
-root: Order
 set:
   shippedAt: { required: true, description: "When it shipped, ISO-8601 with its offset" }
 fixed:
@@ -332,10 +311,9 @@ condition: { path: status, op: eq, value: OPEN }
 ```
 
 ```yaml
-# writes/add-order-line.yaml  (OrderLine is locked through order: the tool asks for orderVersion)
+# model/OrderLine.add_write.yaml  (OrderLine is locked through order: the tool asks for orderVersion)
 name: add_order_line
 action: create
-root: OrderLine
 set:
   order: { required: true }       # a to-one relationship takes the target's key
   product: { required: true }

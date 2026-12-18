@@ -70,11 +70,35 @@ class MultitenancyTest {
     void copyOrderDesk(boolean withTenancy) {
         dir = tmp.resolve("order-desk");
         copy(TestDatabase.ORDER_DESK_DEFINITION, dir);
-        // The named reports of sales-db, which aggregate orders by customer and region.
-        copy(TestDatabase.SAMPLE_DEFINITION.resolve("reports"), dir.resolve("reports"));
+        // The named queries and reports of sales-db, which aggregate orders by customer and region.
+        try {
+            String salesDb = Files.readString(TestDatabase.SAMPLE_DEFINITION.resolve("model/Order.xml"));
+            Path orm = dir.resolve("model/Order.xml");
+            String xml = Files.readString(orm);
+            xml = insertBefore(xml, "<named-query ", blocks(salesDb, "named-query"));
+            xml = insertBefore(xml, "<named-entity-graph ", blocks(salesDb, "named-entity-graph"));
+            Files.writeString(orm, xml);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         if (withTenancy) {
             append(dir.resolve("persidom.yaml"), "\ntenancy:\n  tenant: ${env:TENANT_ID}\n");
         }
+    }
+
+    private static String blocks(String xml, String element) {
+        StringBuilder all = new StringBuilder();
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(?s)<" + element + " .*?</" + element + ">\\s*").matcher(xml);
+        while (m.find()) {
+            all.append(m.group());
+        }
+        return all.toString();
+    }
+
+    private static String insertBefore(String xml, String marker, String text) {
+        int at = xml.indexOf(marker);
+        return xml.substring(0, at) + text + xml.substring(at);
     }
 
     Function<String, String> env(String tenant) {

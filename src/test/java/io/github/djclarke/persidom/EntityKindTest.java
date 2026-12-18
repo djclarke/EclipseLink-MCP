@@ -179,8 +179,8 @@ class EntityKindTest {
         property("OrderLine", "mcp.kind", null);
         property("OrderLine", "mcp.lock-through", null);
         dropFromServerFile("    OrderLine: [create]\n");
-        for (String w : new String[] {"add-order-line", "change-line-quantity", "remove-order-line"}) {
-            Files.delete(dir.resolve("writes/" + w + ".yaml"));
+        for (String w : new String[] {"OrderLine.add_write", "OrderLine.change_quantity_write", "OrderLine.remove_write"}) {
+            Files.delete(dir.resolve("model/" + w + ".yaml"));
         }
         try (ModelRuntime model = start()) {
             DefinitionException e = assertThrows(DefinitionException.class, () -> new ToolService(model));

@@ -19,8 +19,34 @@
 
     <entity access="VIRTUAL" class="BusinessEntityAddress">
         <table name="businessentityaddress" schema="person"/>
+        <named-query name="BusinessEntityAddress.customerAddresses">
+            <description>The addresses of a store or person, with their type (Main Office, Shipping, Billing, ...). For a store customer pass Customer.store.businessEntityId; use the addressId as billToAddress or shipToAddress.</description>
+            <query>
+                SELECT b FROM BusinessEntityAddress b
+                WHERE b.businessEntityId = :businessEntityId
+            </query>
+            <hint name="mcp.title" value="A store's addresses"/>
+            <hint name="mcp.param.businessEntityId" value="The store's (or person's) businessEntityId"/>
+        </named-query>
         <property name="mcp.description" value="Cross-reference table mapping customers, vendors, and employees to their addresses."/>
         <property name="mcp.kind" value="external"/>
+        <named-entity-graph name="BusinessEntityAddress.customerAddresses">
+            <named-attribute-node name="addressType" subgraph="addressType"/>
+            <named-attribute-node name="address" subgraph="address"/>
+            <subgraph name="addressType">
+                <named-attribute-node name="name"/>
+            </subgraph>
+            <subgraph name="address">
+                <named-attribute-node name="addressLine1"/>
+                <named-attribute-node name="addressLine2"/>
+                <named-attribute-node name="city"/>
+                <named-attribute-node name="postalCode"/>
+                <named-attribute-node name="stateProvince" subgraph="address.stateProvince"/>
+            </subgraph>
+            <subgraph name="address.stateProvince">
+                <named-attribute-node name="name"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id attribute-type="Integer" name="businessEntityId"><column name="businessentityid"/>
                 <property name="mcp.description" value="Primary key. Foreign key to BusinessEntity.BusinessEntityID."/>

@@ -81,10 +81,9 @@ can review in git, with no code and no passwords.
 ```
 sales-db/
 ├── persidom.yaml        # descriptor: connection, tools, limits, transport
-├── model/*.xml                 # the tables, as EclipseLink dynamic entities: one file per entity
-├── queries/*.yaml              # named queries (optional)
-├── reports/*.yaml              # named reports (optional)
-└── writes/*.yaml               # named write operations (optional, off unless enabled)
+└── model/
+    ├── <Entity>.xml            # each table as an EclipseLink dynamic entity, with its JPQL named queries and reports
+    └── <Entity>.<label>_write.yaml   # named write operations (optional, off unless enabled)
 ```
 
 The definition and the runtime are versioned separately. The descriptor's `apiVersion: persidom/v1` names the

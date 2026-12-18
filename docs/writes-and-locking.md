@@ -15,7 +15,7 @@ Three things must all be true before agents see a write tool:
 1. **The entity is `writable`.** `edit set-kind Order writable` marks it as a table this server may change, which
    also keeps it out of any cache. See [Entity kinds](entity-kinds.md#making-an-entity-writable-takes-two-steps).
 2. **The descriptor allows the action** on that entity, under `tools.writes` (below).
-3. **A file in `writes/`** defines the operation, and its `root` and `action` are allowed.
+3. **A write file in `model/`** defines the operation, and its entity and `action` are allowed.
 
 ```yaml
 tools:
@@ -41,12 +41,15 @@ can't quietly break. Beyond that:
 
 ## Writing an operation
 
+Each named write is one YAML file in the `model/` folder, next to its entity's mapping file, named
+`<Entity>.<label>_write.yaml`. The file name gives the entity the write starts from (its root); the label is just
+for you, and the tool name is the `name` inside. `model/Order.update_write.yaml`:
+
 ```yaml
 name: update_order                  # the tool name
 title: Change an order's status
 description: Ship or cancel an open order. Only the status changes.
 action: update                      # create | update | delete
-root: Order
 set:                                # what the caller supplies
   status: { required: true, allowed: [SHIPPED, CANCELLED] }
   shippedAt: { description: "When it shipped, ISO-8601 with its offset" }

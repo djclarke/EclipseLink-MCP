@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,7 @@ import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.DefinitionLoader;
 import io.github.djclarke.persidom.definition.MappingFiles;
 import io.github.djclarke.persidom.definition.ServerDefinition;
+import io.github.djclarke.persidom.edit.ModelEditor;
 import io.github.djclarke.persidom.model.ModelRuntime;
 import io.github.djclarke.persidom.tools.ToolService;
 
@@ -43,7 +45,7 @@ class DefinitionLoaderTest {
         assertEquals("sales-db", def.descriptor().server().name());
         assertEquals(TestDatabase.URL, def.descriptor().connection().url());
         assertEquals("MCP_READER", def.descriptor().connection().user());
-        assertEquals(2, def.reports().size());
+        assertEquals(3, def.namedQueries().size());
     }
 
     @Test
@@ -87,19 +89,17 @@ class DefinitionLoaderTest {
         }
         Files.copy(TestDatabase.SAMPLE_DEFINITION.resolve("persidom.yaml"),
                 dir.resolve("persidom.yaml"));
-        Path reports = Files.createDirectories(dir.resolve("reports"));
-        Files.writeString(reports.resolve("bad.yaml"), """
-                name: bad
-                root: Order
-                select:
-                  - { path: customer.salary, as: limit }
-                """);
+        ModelEditor editor = ModelEditor.read(model);
+        editor.addNamedQuery("Order", "Order.bad", List.of("SELECT o.customer.salary AS cap FROM Order o"), null,
+                Map.of());
+        editor.write();
         ServerDefinition def = new DefinitionLoader(TestDatabase.environment()).load(dir);
-        try (ModelRuntime runtime = ModelRuntime.start(def)) {
-            DefinitionException e = assertThrows(DefinitionException.class, () -> new ToolService(runtime));
-            assertTrue(e.getMessage().contains("Report 'bad'") && e.getMessage().contains("salary"),
-                    e.getMessage());
-        }
+        DefinitionException e = assertThrows(DefinitionException.class, () -> {
+            try (ModelRuntime runtime = ModelRuntime.start(def)) {
+                new ToolService(runtime);
+            }
+        });
+        assertTrue(e.getMessage().contains("Order.bad") && e.getMessage().contains("salary"), e.getMessage());
     }
 
     @Test

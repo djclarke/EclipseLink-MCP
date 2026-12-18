@@ -235,7 +235,7 @@ class ChangedAttributesLockTest {
                 + "<basic name=\"rating\" attribute-type=\"Double\"><column name=\"RATING\"/></basic>\n"
                 + "<basic name=\"notes\" attribute-type=\"String\"><column name=\"NOTES\"/><lob/></basic>\n"
                 + xml.substring(at));
-        Path write = dir.resolve("writes/update-customer.yaml");
+        Path write = dir.resolve("model/Customer.update_write.yaml");
         String op = Files.readString(write);
         Files.writeString(write, op + "  rating: { description: \"Score\" }\n");
         DefinitionException rating = assertThrows(DefinitionException.class, () -> serve(dir));
@@ -250,10 +250,10 @@ class ChangedAttributesLockTest {
     @Test
     void aDeleteNeedsEveryValueTheAgentRead() throws IOException {
         Path dir = start("GRANT DELETE ON CUSTOMER TO MCP_ORDER_DESK");
-        Files.writeString(dir.resolve("writes/delete-customer.yaml"), Files.readString(
-                dir.resolve("writes/create-customer.yaml")).substring(0, Files.readString(
-                dir.resolve("writes/create-customer.yaml")).indexOf("name: create_customer"))
-                + "name: delete_customer\naction: delete\nroot: Customer\n");
+        Files.writeString(dir.resolve("model/Customer.delete_write.yaml"), Files.readString(
+                dir.resolve("model/Customer.create_write.yaml")).substring(0, Files.readString(
+                dir.resolve("model/Customer.create_write.yaml")).indexOf("name: create_customer"))
+                + "name: delete_customer\naction: delete\n");
         Path descriptor = dir.resolve("persidom.yaml");
         Files.writeString(descriptor, Files.readString(descriptor)
                 .replace("Customer: [create, update]", "Customer: [create, update, delete]"));

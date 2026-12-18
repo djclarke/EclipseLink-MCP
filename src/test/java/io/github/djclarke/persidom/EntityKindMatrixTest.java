@@ -393,8 +393,8 @@ class EntityKindMatrixTest {
             case ITEMS -> {
                 xml = xml.replace("<property name=\"mcp.lock-through\" value=\"order\"/>", ""); // OrderLine.xml
                 server = server.replace("    OrderLine: [create]\n", "");
-                for (String w : List.of("add-order-line", "change-line-quantity", "remove-order-line")) {
-                    Files.delete(dir.resolve("writes/" + w + ".yaml"));
+                for (String w : List.of("OrderLine.add_write", "OrderLine.change_quantity_write", "OrderLine.remove_write")) {
+                    Files.delete(dir.resolve("model/" + w + ".yaml"));
                 }
             }
             // add_order_line's lock holder is Order; Order itself is not written by an allowed operation.

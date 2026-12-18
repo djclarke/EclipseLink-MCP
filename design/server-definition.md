@@ -131,7 +131,7 @@ This file is the **base** shape shared by every tool. A named query (2.5) narrow
 
 ### 2.4 Named reports: `reports/*.yaml`
 
-*Decided 2026-12-18 to replace this format with JPQL named queries in the entity's mapping file (2.12, decision S24); this section describes what is built today.*
+*Replaced 2026-12-18 by JPQL named queries in the entity's mapping file (2.12, decision S24). The runtime no longer reads this format; `persidom migrate` converts it. Kept as the record of the format that 0.1.0-alpha.3 and earlier read.*
 
 ```yaml
 name: sales_by_region               # tool name becomes report_sales_by_region
@@ -164,7 +164,7 @@ Filter grammar is shared with `query_entities` (4.3). Every path, parameter and 
 
 ### 2.5 Named queries: `queries/*.yaml`
 
-*Decided 2026-12-18 to replace this format with JPQL named queries in the entity's mapping file (2.12, decision S24); this section describes what is built today.*
+*Replaced 2026-12-18 by JPQL named queries in the entity's mapping file (2.12, decision S24). The runtime no longer reads this format; `persidom migrate` converts it. Kept as the record of the format that 0.1.0-alpha.3 and earlier read.*
 
 A named query returns **entities with a declared amount of their related graph**, for one use case. Where a report (2.4) returns flat rows, a named query returns nested JSON: an order with its customer and its lines, each line with its product. The `graph` says exactly which attributes and relationships are loaded and returned, so the agent gets what the use case needs in one call, with no lazy loading per row.
 
@@ -215,7 +215,7 @@ from open orders if relevant.
 
 ### 2.7 Named write operations: `writes/*.yaml`
 
-*Decided 2026-12-18 (decision S25): these files move into `model/` as `<Entity>.<label>_write.yaml` beside the entity's mapping file (`Customer.contact_write.yaml`), with the root taken from the file name and the tool name from `name`; the format below is unchanged. This section describes what is built today.*
+*Built 2026-12-18 (decision S25): each operation is a file in `model/`, `<Entity>.<label>_write.yaml`, beside the entity's mapping file (`Customer.contact_write.yaml`). The root is the entity in the file name, so `root:` is optional and must match it; the tool name is `name`; the label is free text for people. The format is otherwise as below, which still shows `root:` for clarity. `writes/` is no longer read.*
 
 A server is **read-only by default** (requirements 4.10). Writes are enabled **per entity**, one business scenario at a time:
 
@@ -424,7 +424,7 @@ Not built: a two-way `many-to-many` (the inverse side, `mapped-by`), writes that
 
 ### 2.12 Named queries and reports in JPQL
 
-*Decided 2026-12-18 (Doug, decision S24); not built yet (roadmap J1 to J6, [#129](https://github.com/djclarke/Persidom-MCP/issues/129)).* Named queries (2.5) and named reports (2.4) become standard JPQL `<named-query>` elements in the mapping file of their root entity (`model/<Entity>.xml`, one file per entity). The `queries/` and `reports/` folders and their YAML grammar are removed. Named writes (2.7) stay YAML and move into `model/` as `<Entity>.<label>_write.yaml` (decision S25), so the definition's `model/` folder holds each entity's mapping, its named queries and reports, and its writes:
+*Decided 2026-12-18 (Doug, decision S24); built 2026-12-18 (roadmap J1 to J4 and J6, [#129](https://github.com/djclarke/Persidom-MCP/issues/129)).* Named queries (2.5) and named reports (2.4) are standard JPQL `<named-query>` elements in the mapping file of their root entity (`model/<Entity>.xml`, one file per entity). The `queries/` and `reports/` folders and their YAML grammar are removed. Named writes (2.7) stay YAML and move into `model/` as `<Entity>.<label>_write.yaml` (decision S25), so the definition's `model/` folder holds each entity's mapping, its named queries and reports, and its writes:
 
 ```
 model/
@@ -438,7 +438,6 @@ model/
   <named-query name="Invoice.customerPurchases">
     <description>Invoices of customers with this last name, newest first, with the tracks and albums bought.</description>
     <query>SELECT i FROM Invoice i WHERE i.customer.lastName = :lastName ORDER BY i.invoiceDate DESC</query>
-    <hint name="jakarta.persistence.loadgraph" value="Invoice.purchases"/>
     <hint name="mcp.title" value="A customer's purchases"/>
     <hint name="mcp.param.lastName" value="Customer's last name, e.g. Almeida"/>
   </named-query>
@@ -449,7 +448,7 @@ model/
            GROUP BY i.billingCountry ORDER BY revenue DESC</query>
     <hint name="mcp.title" value="Sales by country"/>
   </named-query>
-  <named-entity-graph name="Invoice.purchases">
+  <named-entity-graph name="Invoice.customerPurchases">
     <named-attribute-node name="invoiceDate"/>
     <named-attribute-node name="total"/>
     <named-attribute-node name="customer" subgraph="customer"/>
@@ -463,17 +462,17 @@ model/
 
 **Which tool.** Every `<named-query>` in the model is a tool. Its name is the part after the entity (`customerPurchases`) in snake case, so `Invoice.customerPurchases` is `query_customer_purchases`; `mcp.tool` overrides it. Exposing every named query is deliberate (decision S24): a query added to the model is a tool, and `--validate` lists each one with its tool name so the choice is visible in review. A hint to hide a query is not built (roadmap J5). A query whose select is one entity is a **named query** (`query_<name>`, 4.3); one whose select is scalar or aggregate items is a **named report** (`report_<name>`). The description is the tool description.
 
-**Shape and loading.** A named query's graph is the `<named-entity-graph>` named by `jakarta.persistence.loadgraph` (EclipseLink 5.0 accepts the graph's name in this hint). As in 2.5, the graph is both the load plan, batch read with IN, and the JSON shape, and every object includes its key and version. Without the hint the root's default shape is returned. A report's columns are its result variables (`AS country`); every select item needs one.
+**Shape and loading.** A named query's graph is the `<named-entity-graph>` with the query's own name, or the one its `mcp.graph` hint names (so queries can share a graph). As in 2.5, the graph is both the load plan, batch read with IN, and the JSON shape, and every object includes its key and version. Without a graph the root's default shape is returned. The standard `jakarta.persistence.loadgraph` hint is not used: EclipseLink 5.0.2 processes named queries before entity graphs and fails at login with "No EntityGraph exists with name", and the runtime loads the graph itself in any case. A report's columns are its result variables (`AS country`); every select item needs one, and they must differ. Column types: `COUNT` integer, `AVG` number, `SUM`, `MIN` and `MAX` the attribute's type (a `SUM` of floating point is a number), other items their attribute's or result's type.
 
-**Parameters.** Named parameters (`:lastName`) become the tool's input; their types come from EclipseLink's JPQL parser, from the attribute each is compared with. Every parameter is required unless `mcp.optional` lists it, and an optional one is written so that a null value drops its condition: `(:status IS NULL OR o.status = :status)`. `mcp.param.<name>` gives a parameter's description. Positional parameters (`?1`) are refused. Paging is added by the runtime, as today.
+**Parameters.** Named parameters (`:lastName`) become the tool's input; their types come from EclipseLink's JPQL parser, from the attribute each is compared with. Every parameter is required unless `mcp.optional` lists it. When an optional parameter is not passed, the runtime drops each comparison that uses it from `WHERE` and `HAVING` (the nearest `AND`/`OR` operand), so the JPQL needs no `(:p IS NULL OR ...)`; each combination of absent parameters is parsed once and kept. A type that cannot be inferred (a parameter used only as `:p IS NULL`, or in `IN :list`) fails startup. `mcp.param.<name>` gives a parameter's description. Positional parameters (`?1`) are refused. Paging is added by the runtime, as today.
 
-**MCP hints.** `mcp.title`, `mcp.tool` (a tool name), `mcp.param.<name>` and `mcp.optional` (comma-separated names). The runtime reads them and removes them before EclipseLink processes the query, so they cause no unknown-hint warnings. Other EclipseLink hints are allowed, except those that would change what is read or written (`eclipselink.query-type`, `eclipselink.cache-usage`, `eclipselink.refresh`, `eclipselink.read-only` false and native SQL hints), which fail startup.
+**MCP hints.** `mcp.title`, `mcp.tool` (a tool name), `mcp.graph` (an entity graph's name), `mcp.param.<name>` and `mcp.optional` (comma-separated names). An unknown `mcp.*` hint, or `mcp.param`/`mcp.optional` naming a parameter the query does not use, fails startup. EclipseLink logs the `mcp.*` hints as unknown at login and otherwise ignores them. Other EclipseLink hints that tune a query (`eclipselink.batch`, `eclipselink.jdbc.fetch-size`...) are applied; those that would change what a tool reads or means fail startup: query type, read-only, cache usage, refresh, maintain-cache, result type and collection type, pessimistic lock and lock timeout or scope, cache retrieve and store mode, query results cache, cursors, history (as-of), and the standard load and fetch graph hints.
 
-**Startup checks (6).** EclipseLink parses every named query at login, so an unknown entity, attribute or parameter type fails startup with its message. The runtime also requires: a `SELECT` (no bulk `UPDATE` or `DELETE`); no native SQL, `FUNCTION`, `FUNC`, `SQL`, `OPERATOR` or `COLUMN`; one entity or only scalar items in the select, not both; a result variable on every report item; and a graph whose root is the selected entity. Entity kinds (2.8), tenancy (2.9) and history (2.10) apply as for every read, because they are set on the descriptors. Named queries and reports run read-only, as today.
+**Startup checks (6).** EclipseLink parses every named query at login, so an unknown entity, attribute or parameter type fails startup; the runtime names the query and its file with EclipseLink's explanation. The runtime also requires: a `SELECT` (no bulk `UPDATE` or `DELETE`); no native SQL, `FUNCTION`, `FUNC`, `SQL`, `OPERATOR`, `COLUMN` or `TABLE` outside string literals; one entity or only scalar items in the select, not both; a result variable on every report item; a query in the mapping file of the entity it selects (a query) or reads from (a report); and graph paths that resolve from the selected entity. Entity kinds (2.8), tenancy (2.9) and history (2.10) apply as for every read, because they are set on the descriptors. Named queries and reports run read-only, as today.
 
-**Edits.** `edit add-query <Entity> <name> --jpql ... [--graph ...]`, `edit change-query` and `edit remove-query` change a query through the same validated path as other edits, and `call` previews it. `edit rename-entity` and `rename-attribute` rewrite the JPQL of every named query with EclipseLink's JPQL refactoring tool. The skill writes queries only through `edit`.
+**Edits.** `edit add-query <Entity> <name> <JPQL> [--description <text>] [--hint <name>=<value>]... [--graph <path>,...]` adds a query (named `<Entity>.<name>`) and, with `--graph`, the entity graph of the same name built from attribute paths; `edit remove-query <name>` removes one and its same-named graph unless another query's `mcp.graph` uses it. Both go through the same validated path as other edits, and `call` previews the tool. To change a query, remove and add it, or edit the XML and run `--validate`; `change-query` is not built. `edit rename-entity` rewrites entity names in every query's JPQL, renames `<Old>.*` query and graph names (and `mcp.graph` values), and renames the entity's write files; `rename-attribute` rewrites paths in JPQL and entity graphs that reach the attribute, following identification variables (range and join variables) through the model's relationships. Text in string literals and result variables is untouched. The rewriting is Persidom's own: EclipseLink's JPQL refactoring tool is a separate artifact not on the runtime's class path. A query it misreads fails validation and the edit is undone. Write files are not rewritten, so an attribute a write uses blocks its rename. The skill writes queries only through `edit`.
 
-**Migration.** The runtime refuses a definition that still has `queries/` or `reports/`, with a message pointing to this section. The samples are converted by hand (J3); a command that converts other definitions is on request (J4), since only the draft 0.1.0 alphas used the YAML formats.
+**Migration.** The runtime refuses a definition that still has YAML files in `queries/`, `reports/` or `writes/`, and names `persidom migrate --definition <dir>`. That command (J4, built with the rest) starts the model offline, writes each query and report as JPQL in its root entity's mapping file (`<Root>.<camelCaseName>`, with `mcp.tool` when the tool name would differ), turns a query's `graph` into an entity graph of the same name, maps filters, joins (`LEFT JOIN` for outer joins), ordering, grouping and parameters to JPQL and hints, moves each write to `model/<Root>.<label>_write.yaml` (label: the file's name without the entity's words), and deletes the old files and empty folders. The samples here were converted with it.
 
 ## 3. Packaging and running
 

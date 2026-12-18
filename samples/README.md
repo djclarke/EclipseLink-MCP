@@ -60,13 +60,13 @@ java -jar $JAR edit --definition <dir> describe Customer "A customer account"
 ```
 
 The descriptor was then given a title, agent instructions and limits; two reports and one query were
-added under `reports/` and `queries/`. The tests run against this definition.
+added as JPQL named queries in `model/Order.xml`. The tests run against this definition.
 
 ## order-desk
 
 A second server over the same database, for a different trust boundary: it can create orders with their
 lines, add lines to open orders, ship or cancel open orders, and create customers or change their details.
-Existing lines cannot be changed or removed, and products are read-only. Each operation is one file in `writes/` (spec 2.7). Writes
+Existing lines cannot be changed or removed, and products are read-only. Each operation is one file in `model/`, such as `model/Order.update_write.yaml` (spec 2.7). Writes
 are enabled per entity and action:
 
 ```yaml

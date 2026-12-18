@@ -18,8 +18,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A named write operation from {@code writes/*.yaml} (design/server-definition.md 2.7): one create, update or
- * delete of one root entity, with the attributes the caller may set, values the server sets, and a condition
+ * A named write operation from {@code model/<Entity>.<label>_write.yaml} (design/server-definition.md 2.7): one
+ * create, update or delete of one root entity, with the attributes the caller may set, values the server sets, and a condition
  * the row must meet. Exposed as a tool only when the descriptor's {@code tools.writes} allows its action on its root.
  *
  * @param set attributes the caller supplies
@@ -60,6 +60,12 @@ public record WriteDefinition(
     }
 
     /** Tool name for this operation: its name, as written. */
+    /** This write with its root entity, taken from its file name. */
+    public WriteDefinition withRoot(String entity) {
+        return new WriteDefinition(name, title, description, action, entity, set, fixed, condition, locking, copy, items,
+                recompute);
+    }
+
     public String toolName() {
         return name;
     }

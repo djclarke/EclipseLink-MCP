@@ -79,7 +79,7 @@ The open orders are 1023, 1026, 1029, 1064, 1078, 1100, 1103, 1105, 1106, 1108 a
 ```
 
 - **The MCP server runs the queries.** A watched condition is an ordinary named query in the definition, such as
-  [overdue-orders.yaml](definition/queries/overdue-orders.yaml): open orders promised before `asOf`. Reviewed like
+  `Order.overdueOrders` in [model/Order.xml](definition/model/Order.xml): open orders promised before `asOf`. Reviewed like
   any other query, and callable by agents too. The server keeps no state about who is watching.
 - **The watcher decides when to look and remembers what it saw.** It calls the query tool itself, without the
   model, so a quiet day costs one query per watch per interval and no tokens. Its memory (the keys that matched

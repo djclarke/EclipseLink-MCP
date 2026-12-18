@@ -31,8 +31,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.djclarke.persidom.definition.DefinitionException;
-import io.github.djclarke.persidom.definition.QueryDefinition;
-import io.github.djclarke.persidom.definition.ReportDefinition;
 import io.github.djclarke.persidom.definition.ServerDefinition;
 import io.github.djclarke.persidom.model.ModelRuntime;
 import io.github.djclarke.persidom.tools.ToolService;
@@ -142,48 +140,58 @@ class GraphLoadingTest {
 
     @Test
     void invalidQueriesFailStartup() {
-        assertStartupFails(query(Map.of("path", "status", "op", "eq", "value", "OPEN"), List.of("custmer.name"),
-                new LinkedHashMap<>()), "custmer");
-        LinkedHashMap<String, ReportDefinition.Parameter> unused = new LinkedHashMap<>();
-        unused.put("region", new ReportDefinition.Parameter("string", true, null));
-        assertStartupFails(query(null, List.of("total"), unused), "declared but not used");
-        assertStartupFails(query(Map.of("path", "status", "op", "eq", "param", "status"), List.of("total"),
-                new LinkedHashMap<>()), "undeclared parameter 'status'");
+        assertStartupFails("SELECT o FROM Order o", Map.of("mcp.graph", "Missing"), null,
+                "no <named-entity-graph name=\"Missing\">");
+        assertStartupFails("SELECT o FROM Order o", Map.of("mcp.graph", "Bad"), List.of("custmer.name"), "custmer");
+        assertStartupFails("SELECT o FROM Order o WHERE o.status = :status", Map.of("mcp.param.region", "x"), null,
+                "describes a parameter the query does not use");
+        assertStartupFails("SELECT o FROM Order o WHERE o.status = :status", Map.of("mcp.optional", "region"), null,
+                "names 'region', which the query does not use");
+        assertStartupFails("UPDATE Order o SET o.status = 'X'", Map.of(), null, "must be a SELECT");
+        assertStartupFails("SELECT o FROM Order o WHERE FUNCTION('UPPER', o.status) = 'OPEN'", Map.of(), null,
+                "FUNCTION(...) is not allowed");
+        assertStartupFails("SELECT o FROM Order o", Map.of("eclipselink.read-only", "true"), null,
+                "is not allowed");
+        assertStartupFails("SELECT o FROM Order o", Map.of("mcp.tile", "x"), null, "unknown hint [mcp.tile]");
+        assertStartupFails("SELECT o.status AS s FROM Order o WHERE o.total > :min",
+                Map.of("mcp.optional", "min"), null, null); // fine: dropped from WHERE
+        assertStartupFails("SELECT o FROM Order o WHERE o.custmer.name = 'x'", Map.of(), null, "custmer");
     }
 
     @Test
-    void dateParametersMustMatchTheColumnTheyFilter() {
-        LinkedHashMap<String, ReportDefinition.Parameter> date = new LinkedHashMap<>();
-        date.put("from", new ReportDefinition.Parameter("date", true, null));
-        // createdAt is a TIMESTAMP: a date parameter is named as the mistake, with the type to declare.
-        assertStartupFails(query(Map.of("path", "createdAt", "op", "ge", "param", "from"), List.of("total"), date),
-                "parameter 'from' is declared date, but 'createdAt' holds local-date-time values: declare it"
-                        + " 'type: timestamp'");
-        // A timestamp parameter on a string column is a mistake too.
-        LinkedHashMap<String, ReportDefinition.Parameter> ts = new LinkedHashMap<>();
-        ts.put("s", new ReportDefinition.Parameter("timestamp", true, null));
-        assertStartupFails(query(Map.of("path", "status", "op", "eq", "param", "s"), List.of("total"), ts),
-                "parameter 's' is declared timestamp, but 'status' holds string");
-        // Matching types load: orderDate is a DATE.
-        ServerDefinition sample = TestDatabase.sampleDefinition();
-        QueryDefinition ok = query(Map.of("path", "orderDate", "op", "ge", "param", "from"), List.of("total"), date);
-        try (ModelRuntime m = ModelRuntime.start(new ServerDefinition(sample.directory(), sample.descriptor(),
-                List.of(), List.of(ok)))) {
-            new ToolService(m);
+    void parameterTypesComeFromWhatTheyAreComparedWith() {
+        Map<String, Object> schema = tools.tools().stream().filter(t -> t.name().equals("report_sales_by_region"))
+                .findFirst().orElseThrow().inputSchema();
+        Map<?, ?> from = (Map<?, ?>) ((Map<?, ?>) schema.get("properties")).get("fromDate");
+        assertEquals("date", from.get("format"));
+        assertEquals(List.of("fromDate", "toDate"), schema.get("required"));
+    }
+
+    /** Adds one named query (and optional entity graph) to a copy of the sample, then starts it. */
+    private static void assertStartupFails(String jpql, Map<String, String> hints, List<String> graph,
+                                           String message) {
+        java.nio.file.Path copy = TestDatabase.copyOf(TestDatabase.SAMPLE_DEFINITION);
+        io.github.djclarke.persidom.edit.ModelEditor editor =
+                io.github.djclarke.persidom.edit.ModelEditor.read(copy.resolve("model"));
+        editor.addNamedQuery("Order", "Order.bad", List.of(jpql), null, new LinkedHashMap<>(hints));
+        if (graph != null) {
+            editor.addEntityGraph("Order", "Bad", graph);
         }
-    }
-
-    private static QueryDefinition query(Map<String, Object> filter, List<String> graph,
-                                         LinkedHashMap<String, ReportDefinition.Parameter> params) {
-        return new QueryDefinition("bad", null, null, "Order", filter, null, params, graph);
-    }
-
-    private static void assertStartupFails(QueryDefinition q, String message) {
-        ServerDefinition sample = TestDatabase.sampleDefinition();
-        ServerDefinition def = new ServerDefinition(sample.directory(), sample.descriptor(), List.of(), List.of(q));
-        try (ModelRuntime m = ModelRuntime.start(def)) {
-            DefinitionException e = assertThrows(DefinitionException.class, () -> new ToolService(m));
-            assertTrue(e.getMessage().contains(message), e.getMessage());
+        editor.write();
+        RuntimeException e = assertThrows(RuntimeException.class, () -> {
+            ServerDefinition def = new io.github.djclarke.persidom.definition.DefinitionLoader(
+                    TestDatabase.environment()).load(copy);
+            try (ModelRuntime m = ModelRuntime.start(def)) {
+                new ToolService(m);
+            }
+            if (message == null) {
+                throw new IllegalStateException("started");
+            }
+        });
+        if (message == null) {
+            assertEquals("started", e.getMessage());
+        } else {
+            assertTrue(e.getMessage() != null && e.getMessage().contains(message), String.valueOf(e.getMessage()));
         }
     }
 

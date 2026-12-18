@@ -263,15 +263,15 @@ Doug (2026-12-12): every foreign key is mapped on its owning side; the inverse c
 
 ## Named queries and reports in JPQL (spec: [server-definition 2.12](server-definition.md#212-named-queries-and-reports-in-jpql))
 
-Doug (2026-12-18, [S24](decisions.md#s24-named-queries-and-reports-are-jpql-in-the-entitys-mapping-file)): named queries and reports are JPQL `<named-query>` elements in their root entity's mapping file, not YAML in `queries/` and `reports/`; named writes stay YAML but move into `model/` beside their entity ([S25](decisions.md#s25-named-writes-live-beside-their-entity-in-model)). Waits for the one-file-per-entity model ([#128](https://github.com/djclarke/Persidom-MCP/pull/128)).
+Doug (2026-12-18, [S24](decisions.md#s24-named-queries-and-reports-are-jpql-in-the-entitys-mapping-file)): named queries and reports are JPQL `<named-query>` elements in their root entity's mapping file, not YAML in `queries/` and `reports/`; named writes stay YAML but move into `model/` beside their entity ([S25](decisions.md#s25-named-writes-live-beside-their-entity-in-model)). Built on the one-file-per-entity model ([#128](https://github.com/djclarke/Persidom-MCP/pull/128)).
 
 | # | | Item | Milestone | Notes |
 |---|:-:|---|---|---|
-| J1 | 🔜 | Runtime: `query_` and `report_` tools from named queries, with the named entity graph as shape and load plan, `mcp.*` hints, startup checks, `--validate`, resources; the YAML formats removed ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | Parameter and column types from EclipseLink's JPQL parser. |
-| J2 | 🔜 | `edit add-query`, `change-query`, `remove-query`; renames rewrite JPQL with EclipseLink's refactoring tool; the skill writes queries through `edit` ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | `call` previews as today. |
-| J3 | 🔜 | Migrate the samples here and in chinook-mcp-sample; update the queries-and-reports user guide page and the skill ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | |
-| J6 | 🔜 | Named writes move from `writes/` to `model/<Entity>.<label>_write.yaml`; root from the file name, tool name from `name`; `edit` renames them with the entity ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), [S25](decisions.md#s25-named-writes-live-beside-their-entity-in-model)) | Next | Format unchanged. |
-| J4 | ⏳ | One-time command that converts a definition's YAML queries and reports to named queries | On request | Only the draft 0.1.0 alphas used the YAML formats. |
+| J1 | ✅ | Runtime: `query_` and `report_` tools from named queries, with the named entity graph as shape and load plan, `mcp.*` hints, startup checks, `--validate`, resources; the YAML formats removed ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | Parameter and column types from EclipseLink's JPQL parser. |
+| J2 | ✅ | `edit add-query` and `remove-query`; renames rewrite JPQL and entity graphs; the skill writes queries through `edit` ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | `call` previews as today. Renames use Persidom's own JPQL reader (EclipseLink's refactoring tool is not on the class path). `change-query` not built: remove and add. |
+| J3 | ✅ | Migrate the samples here, then in chinook-mcp-sample after the next release; update the queries-and-reports user guide page and the skill ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | |
+| J6 | ✅ | Named writes move from `writes/` to `model/<Entity>.<label>_write.yaml`; root from the file name, tool name from `name`; `edit` renames them with the entity ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), [S25](decisions.md#s25-named-writes-live-beside-their-entity-in-model)) | Next | Format unchanged. |
+| J4 | ✅ | `persidom migrate`: one-time command that converts a definition's YAML queries, reports and writes | Next | Built with J1, to convert the samples. |
 | J5 | ⏳ | A hint that keeps a named query out of the tool list (`mcp.tool` `false`), for a helper agents should not call | On request | Today every named query is a tool, by decision (S24). |
 
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))

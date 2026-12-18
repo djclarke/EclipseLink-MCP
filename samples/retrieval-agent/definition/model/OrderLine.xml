@@ -25,6 +25,19 @@
 
     <entity class="OrderLine" access="VIRTUAL">
         <table name="ORDER_LINE"/>
+        <named-query name="OrderLine.revenueByCategory">
+            <description>Revenue (sum of order line totals, CAD) and units sold per product category, for orders placed in a date range, excluding cancelled orders. Highest revenue first.</description>
+            <query><![CDATA[
+                SELECT o.product.category AS category, SUM(o.lineTotal) AS revenue, SUM(o.quantity) AS units
+                FROM OrderLine o
+                WHERE o.order.orderDate >= :fromDate AND o.order.orderDate < :toDate AND o.order.status <> 'CANCELLED'
+                GROUP BY o.product.category
+                ORDER BY revenue DESC
+            ]]></query>
+            <hint name="mcp.title" value="Revenue by product category"/>
+            <hint name="mcp.param.fromDate" value="First order date to include (YYYY-MM-DD)"/>
+            <hint name="mcp.param.toDate" value="End of the order date range, exclusive (YYYY-MM-DD)"/>
+        </named-query>
         <property name="mcp.description" value="One product on an order, at the price agreed for that order"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/></id>

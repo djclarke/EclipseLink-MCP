@@ -215,7 +215,8 @@ public final class ModelRuntime implements AutoCloseable {
             em.close();
         } catch (PersistenceException | org.eclipse.persistence.exceptions.EclipseLinkException e) {
             closeQuietly(resourceLoader);
-            throw new DefinitionException(startupFailure(url, mappingFile, e), e);
+            throw new DefinitionException(namedQueryFailure(definition, e)
+                    .orElseGet(() -> startupFailure(url, mappingFile, e)), e);
         }
 
         Server session = JpaHelper.getServerSession(emf);
@@ -354,6 +355,29 @@ public final class ModelRuntime implements AutoCloseable {
         telemetry.close();
         closeQuietly(resourceLoader);
         drivers.close();
+    }
+
+    /**
+     * EclipseLink compiles every JPQL named query as the model starts. When one does not compile, names it and its
+     * file, with EclipseLink's explanation (spec 2.12).
+     */
+    static java.util.Optional<String> namedQueryFailure(ServerDefinition definition, Throwable e) {
+        String root = rootMessage(e);
+        int at = root.indexOf("Problem compiling [");
+        if (at < 0) {
+            return java.util.Optional.empty();
+        }
+        String jpql = root.substring(at + "Problem compiling [".length());
+        int end = jpql.indexOf("].");
+        jpql = end < 0 ? jpql : jpql.substring(0, end);
+        String detail = root.substring(root.indexOf('\n') < 0 ? root.length() : root.indexOf('\n')).strip()
+                .replaceAll("\\s*\\R\\s*", " ");
+        for (io.github.djclarke.persidom.definition.NamedQueryDefinition q : definition.namedQueries()) {
+            if (q.jpql().replaceAll("\\s+", " ").strip().equals(jpql.replaceAll("\\s+", " ").strip())) {
+                return java.util.Optional.of(q.where() + "the JPQL does not compile: " + detail);
+            }
+        }
+        return java.util.Optional.of("A named query does not compile: " + jpql + " " + detail);
     }
 
     /** A short message for a failed start, with a hint for the common H2 "file in use" case. */
