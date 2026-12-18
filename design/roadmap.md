@@ -271,6 +271,7 @@ Doug (2026-12-18, [S24](decisions.md#s24-named-queries-and-reports-are-jpql-in-t
 | J2 | 🔜 | `edit add-query`, `change-query`, `remove-query`; renames rewrite JPQL with EclipseLink's refactoring tool; the skill writes queries through `edit` ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | `call` previews as today. |
 | J3 | 🔜 | Migrate the samples here and in chinook-mcp-sample; update the queries-and-reports user guide page and the skill ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | |
 | J4 | ⏳ | One-time command that converts a definition's YAML queries and reports to named queries | On request | Only the draft 0.1.0 alphas used the YAML formats. |
+| J5 | ⏳ | A hint that keeps a named query out of the tool list (`mcp.tool` `false`), for a helper agents should not call | On request | Today every named query is a tool, by decision (S24). |
 
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
 
