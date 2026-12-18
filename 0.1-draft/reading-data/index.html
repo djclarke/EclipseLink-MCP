@@ -1226,7 +1226,7 @@ only when you ask for it, because it costs a second query.</p>
 <p>Without <code>select</code>, items hold the entity's basic attributes and the keys of its to-one relationships. With <code>select</code>,
 related data is loaded in one statement per relationship for the whole page, never one per row.</p>
 <h2 id="filters">Filters<a class="headerlink" href="#filters" title="Permanent link">&para;</a></h2>
-<p>Filters are the same in <code>query_entities</code>, named queries, named reports and write conditions. A filter is a leaf
+<p>Filters are the same in <code>query_entities</code> and write conditions (named queries and reports use JPQL instead). A filter is a leaf
 <code>{ "path", "op", "value" }</code>, or <code>and</code>, <code>or</code> and <code>not</code> nodes over other filters.</p>
 <table>
 <thead>

@@ -603,10 +603,43 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding one
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#checking-them" class="md-nav__link">
     <span class="md-ellipsis">
       
         Checking them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moving-from-yaml-queries-and-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moving from YAML queries and reports
       
     </span>
   </a>
@@ -1011,10 +1044,43 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#hints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hints
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding one
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#checking-them" class="md-nav__link">
     <span class="md-ellipsis">
       
         Checking them
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#moving-from-yaml-queries-and-reports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Moving from YAML queries and reports
       
     </span>
   </a>
@@ -1056,6 +1122,8 @@
 <p>The generic read tools let an agent explore. Named queries and reports give it one tool per use case, with a fixed
 shape you designed and reviewed: the right amount of related data, or the right totals, in one call. Agents supply
 only parameters and paging, never the filter, the joins or the shape.</p>
+<p>Both are standard JPQL <code>&lt;named-query&gt;</code> elements in the mapping file of the entity they read, <code>model/&lt;Entity&gt;.xml</code>,
+next to the mappings they depend on. What the <code>SELECT</code> returns decides the kind of tool:</p>
 <table>
 <thead>
 <tr>
@@ -1066,9 +1134,9 @@ only parameters and paging, never the filter, the joins or the shape.</p>
 </thead>
 <tbody>
 <tr>
-<td>File</td>
-<td><code>queries/&lt;name&gt;.yaml</code></td>
-<td><code>reports/&lt;name&gt;.yaml</code></td>
+<td>JPQL</td>
+<td>Selects one entity: <code>SELECT o FROM Order o ...</code></td>
+<td>Selects values: <code>SELECT o.customer.region AS region, SUM(o.total) AS total ...</code></td>
 </tr>
 <tr>
 <td>Tool</td>
@@ -1078,7 +1146,7 @@ only parameters and paging, never the filter, the joins or the shape.</p>
 <tr>
 <td>Returns</td>
 <td>Entities with a declared part of their related graph (nested JSON)</td>
-<td>Flat rows of selected values and aggregates</td>
+<td>Flat rows, one column per <code>AS</code> name</td>
 </tr>
 <tr>
 <td>Use it for</td>
@@ -1086,38 +1154,56 @@ only parameters and paging, never the filter, the joins or the shape.</p>
 <td>"Sales and order count per region for a quarter"</td>
 </tr>
 <tr>
-<td>Built on</td>
-<td>A JPA query with batch loading</td>
-<td>An EclipseLink <code>ReportQuery</code></td>
+<td>Shape</td>
+<td>A <code>&lt;named-entity-graph&gt;</code> of the same name</td>
+<td>The select list</td>
 </tr>
 </tbody>
 </table>
-<p>One query or report goes in each file, so reviews and diffs stay small. The precise rules are in
-<a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-definition.md#24-named-reports-reportsyaml">server definition 2.4 and 2.5</a>.</p>
+<p>The tool name comes from the part of the query name after the entity: <code>Order.orderDetails</code> is the tool
+<code>query_order_details</code>. <strong>Every named query in the model is a tool</strong> (decision S24), so a query you don't want
+agents to call does not belong in the model. The precise rules are in
+<a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-definition.md">server definition 2.12</a>.</p>
 <h2 id="named-queries">Named queries<a class="headerlink" href="#named-queries" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">order_details</span><span class="w">                 </span><span class="c1"># the tool is query_order_details</span>
-<span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Order details</span>
-<span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Orders for one customer region, each with its customer and its lines.</span>
-<span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Order</span>
-<span class="nt">filter</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">and</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">customer.region</span><span class="p p-Indicator">,</span><span class="nt"> op</span><span class="p">:</span><span class="w"> </span><span class="nv">eq</span><span class="p p-Indicator">,</span><span class="nt"> param</span><span class="p">:</span><span class="w"> </span><span class="nv">region</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">status</span><span class="p p-Indicator">,</span><span class="nt"> op</span><span class="p">:</span><span class="w"> </span><span class="nv">eq</span><span class="p p-Indicator">,</span><span class="nt"> param</span><span class="p">:</span><span class="w"> </span><span class="nv">status</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">    </span><span class="c1"># dropped when the optional status isn't given</span>
-<span class="nt">orderBy</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> by</span><span class="p">:</span><span class="w"> </span><span class="nv">orderDate</span><span class="p p-Indicator">,</span><span class="nt"> dir</span><span class="p">:</span><span class="w"> </span><span class="nv">desc</span><span class="w"> </span><span class="p p-Indicator">}]</span>
-<span class="nt">parameters</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">string</span><span class="p p-Indicator">,</span><span class="nt"> required</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> description</span><span class="p">:</span><span class="w"> </span><span class="s">"Customer</span><span class="nv"> </span><span class="s">region:</span><span class="nv"> </span><span class="s">EAST,</span><span class="nv"> </span><span class="s">WEST</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">NORTH"</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">  </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">string</span><span class="p p-Indicator">,</span><span class="nt"> description</span><span class="p">:</span><span class="w"> </span><span class="s">"OPEN,</span><span class="nv"> </span><span class="s">SHIPPED</span><span class="nv"> </span><span class="s">or</span><span class="nv"> </span><span class="s">CANCELLED</span><span class="nv"> </span><span class="s">(default:</span><span class="nv"> </span><span class="s">any)"</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="nt">graph</span><span class="p">:</span><span class="w">                              </span><span class="c1"># what is loaded AND what is returned</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orderDate</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">status</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">total</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">customer.name</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lines.quantity</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lines.price</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lines.product.name</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lines.product.category</span>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;entity</span><span class="w"> </span><span class="na">class=</span><span class="s">"Order"</span><span class="w"> </span><span class="na">access=</span><span class="s">"VIRTUAL"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;table</span><span class="w"> </span><span class="na">name=</span><span class="s">"ORDERS"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;named-query</span><span class="w"> </span><span class="na">name=</span><span class="s">"Order.orderDetails"</span><span class="nt">&gt;</span>
+<span class="w">        </span><span class="nt">&lt;description&gt;</span>Orders<span class="w"> </span>for<span class="w"> </span>one<span class="w"> </span>customer<span class="w"> </span>region,<span class="w"> </span>each<span class="w"> </span>with<span class="w"> </span>its<span class="w"> </span>customer<span class="w"> </span>and<span class="w"> </span>its<span class="w"> </span>lines.<span class="nt">&lt;/description&gt;</span>
+<span class="w">        </span><span class="nt">&lt;query&gt;</span>
+<span class="w">            </span>SELECT<span class="w"> </span>o<span class="w"> </span>FROM<span class="w"> </span>Order<span class="w"> </span>o
+<span class="w">            </span>WHERE<span class="w"> </span>o.customer.region<span class="w"> </span>=<span class="w"> </span>:region<span class="w"> </span>AND<span class="w"> </span>o.status<span class="w"> </span>=<span class="w"> </span>:status
+<span class="w">            </span>ORDER<span class="w"> </span>BY<span class="w"> </span>o.orderDate<span class="w"> </span>DESC
+<span class="w">        </span><span class="nt">&lt;/query&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.title"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Order details"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.optional"</span><span class="w"> </span><span class="na">value=</span><span class="s">"status"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.region"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Customer region: EAST, WEST or NORTH"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.status"</span><span class="w"> </span><span class="na">value=</span><span class="s">"OPEN, SHIPPED or CANCELLED (default: any)"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/named-query&gt;</span>
+<span class="w">    </span>...
+<span class="w">    </span><span class="nt">&lt;named-entity-graph</span><span class="w"> </span><span class="na">name=</span><span class="s">"Order.orderDetails"</span><span class="nt">&gt;</span><span class="w">      </span><span class="cm">&lt;!-- what is loaded AND what is returned --&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"orderDate"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"status"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"total"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"customer"</span><span class="w"> </span><span class="na">subgraph=</span><span class="s">"customer"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"lines"</span><span class="w"> </span><span class="na">subgraph=</span><span class="s">"lines"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;subgraph</span><span class="w"> </span><span class="na">name=</span><span class="s">"customer"</span><span class="nt">&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"name"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;/subgraph&gt;</span>
+<span class="w">        </span><span class="nt">&lt;subgraph</span><span class="w"> </span><span class="na">name=</span><span class="s">"lines"</span><span class="nt">&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"quantity"</span><span class="nt">/&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"price"</span><span class="nt">/&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"product"</span><span class="w"> </span><span class="na">subgraph=</span><span class="s">"lines.product"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;/subgraph&gt;</span>
+<span class="w">        </span><span class="nt">&lt;subgraph</span><span class="w"> </span><span class="na">name=</span><span class="s">"lines.product"</span><span class="nt">&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"name"</span><span class="nt">/&gt;</span>
+<span class="w">            </span><span class="nt">&lt;named-attribute-node</span><span class="w"> </span><span class="na">name=</span><span class="s">"category"</span><span class="nt">/&gt;</span>
+<span class="w">        </span><span class="nt">&lt;/subgraph&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/named-entity-graph&gt;</span>
+<span class="w">    </span><span class="nt">&lt;attributes&gt;</span>...<span class="nt">&lt;/attributes&gt;</span>
+<span class="nt">&lt;/entity&gt;</span>
 </code></pre></div>
-<p>An agent calls it with <code>{ "region": "EAST", "pageSize": 20 }</code> and gets:</p>
+<p>You rarely write the graph by hand: <code>edit add-query</code> builds it from attribute paths (see
+<a href="#adding-one">Adding one</a>). An agent calls the tool with <code>{ "region": "EAST", "pageSize": 20 }</code> and gets:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"query"</span><span class="p">:</span><span class="w"> </span><span class="s2">"order_details"</span><span class="p">,</span><span class="w"> </span><span class="nt">"entity"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Order"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"items"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1004</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"orderDate"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-09-02"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"CANCELLED"</span><span class="p">,</span><span class="w"> </span><span class="nt">"total"</span><span class="p">:</span><span class="w"> </span><span class="s2">"240.00"</span><span class="p">,</span>
 <span class="w">               </span><span class="nt">"customer"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Initech"</span><span class="w"> </span><span class="p">},</span>
@@ -1127,35 +1213,32 @@ only parameters and paging, never the filter, the joins or the shape.</p>
 </code></pre></div>
 <ul>
 <li><strong>The graph is the shape.</strong> It lists attributes and relationship paths. Every object also carries its key, and
-  its version if it has one, so an agent can go on to <code>find_entity</code> or a write tool.</li>
+  its version if it has one, so an agent can go on to <code>find_entity</code> or a write tool. A query with no graph returns
+  the entity's default shape, as <code>find_entity</code> does.</li>
 <li><strong>The graph is the load plan.</strong> Each relationship level is read in one batch statement for the whole page. The
   query above costs four statements per page (orders, customers, lines, products), whether the page has 3 rows or
   500.</li>
 <li><strong>References are free.</strong> A to-one relationship outside the graph is returned as its key (<code>"customer": { "id": 3 }</code>),
   read from the row's foreign key without another query.</li>
+<li>The graph is found by name: the one named like the query, or the one a <code>mcp.graph</code> hint names, so several queries
+  can share a graph.</li>
 <li>The tool's description lists the graph, so an agent can pick the query whose shape fits its question.</li>
+<li>Paging is stable: the server adds the entity's key to the <code>ORDER BY</code>.</li>
 </ul>
 <h2 id="named-reports">Named reports<a class="headerlink" href="#named-reports" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sales_by_region</span><span class="w">               </span><span class="c1"># the tool is report_sales_by_region</span>
-<span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Sales by region</span>
-<span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Total order value and order count per customer region for a date range, excluding cancelled orders.</span>
-<span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Order</span>
-<span class="nt">select</span><span class="p">:</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">customer.region</span><span class="p p-Indicator">,</span><span class="nt"> as</span><span class="p">:</span><span class="w"> </span><span class="nv">region</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> aggregate</span><span class="p">:</span><span class="w"> </span><span class="nv">count</span><span class="p p-Indicator">,</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">id</span><span class="p p-Indicator">,</span><span class="nt"> as</span><span class="p">:</span><span class="w"> </span><span class="nv">orderCount</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> aggregate</span><span class="p">:</span><span class="w"> </span><span class="nv">sum</span><span class="p p-Indicator">,</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">total</span><span class="p p-Indicator">,</span><span class="nt"> as</span><span class="p">:</span><span class="w"> </span><span class="nv">totalValue</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="nt">filter</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">and</span><span class="p">:</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">orderDate</span><span class="p p-Indicator">,</span><span class="nt"> op</span><span class="p">:</span><span class="w"> </span><span class="nv">ge</span><span class="p p-Indicator">,</span><span class="nt"> param</span><span class="p">:</span><span class="w"> </span><span class="nv">fromDate</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">orderDate</span><span class="p p-Indicator">,</span><span class="nt"> op</span><span class="p">:</span><span class="w"> </span><span class="nv">lt</span><span class="p p-Indicator">,</span><span class="nt"> param</span><span class="p">:</span><span class="w"> </span><span class="nv">toDate</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">status</span><span class="p p-Indicator">,</span><span class="nt"> op</span><span class="p">:</span><span class="w"> </span><span class="nv">ne</span><span class="p p-Indicator">,</span><span class="nt"> value</span><span class="p">:</span><span class="w"> </span><span class="nv">CANCELLED</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="nt">groupBy</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">customer.region</span><span class="p p-Indicator">]</span>
-<span class="nt">orderBy</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> by</span><span class="p">:</span><span class="w"> </span><span class="nv">totalValue</span><span class="p p-Indicator">,</span><span class="nt"> dir</span><span class="p">:</span><span class="w"> </span><span class="nv">desc</span><span class="w"> </span><span class="p p-Indicator">}]</span>
-<span class="nt">parameters</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">fromDate</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">date</span><span class="p p-Indicator">,</span><span class="nt"> required</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> description</span><span class="p">:</span><span class="w"> </span><span class="s">"Start</span><span class="nv"> </span><span class="s">of</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">range,</span><span class="nv"> </span><span class="s">inclusive"</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="w">  </span><span class="nt">toDate</span><span class="p">:</span><span class="w">   </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">date</span><span class="p p-Indicator">,</span><span class="nt"> required</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> description</span><span class="p">:</span><span class="w"> </span><span class="s">"End</span><span class="nv"> </span><span class="s">of</span><span class="nv"> </span><span class="s">the</span><span class="nv"> </span><span class="s">range,</span><span class="nv"> </span><span class="s">exclusive"</span><span class="w"> </span><span class="p p-Indicator">}</span>
-<span class="nt">joins</span><span class="p">:</span>
-<span class="w">  </span><span class="nt">customer</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">inner</span><span class="w">                   </span><span class="c1"># inner (default) or outer</span>
+<div class="highlight"><pre><span></span><code><span class="nt">&lt;named-query</span><span class="w"> </span><span class="na">name=</span><span class="s">"Order.salesByRegion"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;description&gt;</span>Total<span class="w"> </span>order<span class="w"> </span>value<span class="w"> </span>and<span class="w"> </span>order<span class="w"> </span>count<span class="w"> </span>per<span class="w"> </span>customer<span class="w"> </span>region<span class="w"> </span>for<span class="w"> </span>a<span class="w"> </span>date<span class="w"> </span>range,<span class="w"> </span>excluding<span class="w"> </span>cancelled<span class="w"> </span>orders.<span class="nt">&lt;/description&gt;</span>
+<span class="w">    </span><span class="nt">&lt;query&gt;</span><span class="cp">&lt;![CDATA[</span>
+<span class="cp">        SELECT o.customer.region AS region, COUNT(o.id) AS orderCount, SUM(o.total) AS totalValue</span>
+<span class="cp">        FROM Order o</span>
+<span class="cp">        WHERE o.orderDate &gt;= :fromDate AND o.orderDate &lt; :toDate AND o.status &lt;&gt; 'CANCELLED'</span>
+<span class="cp">        GROUP BY o.customer.region</span>
+<span class="cp">        ORDER BY totalValue DESC</span>
+<span class="cp">    ]]&gt;</span><span class="nt">&lt;/query&gt;</span>
+<span class="w">    </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.title"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Sales by region"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.fromDate"</span><span class="w"> </span><span class="na">value=</span><span class="s">"Start of the range, inclusive"</span><span class="nt">/&gt;</span>
+<span class="w">    </span><span class="nt">&lt;hint</span><span class="w"> </span><span class="na">name=</span><span class="s">"mcp.param.toDate"</span><span class="w"> </span><span class="na">value=</span><span class="s">"End of the range, exclusive"</span><span class="nt">/&gt;</span>
+<span class="nt">&lt;/named-query&gt;</span>
 </code></pre></div>
 <p>With <code>{ "fromDate": "2026-01-01", "toDate": "2027-01-01" }</code>, the sample database gives:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"report"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sales_by_region"</span><span class="p">,</span>
@@ -1166,61 +1249,131 @@ only parameters and paging, never the filter, the joins or the shape.</p>
 <span class="w">            </span><span class="p">{</span><span class="w"> </span><span class="nt">"region"</span><span class="p">:</span><span class="w"> </span><span class="s2">"EAST"</span><span class="p">,</span><span class="w"> </span><span class="nt">"orderCount"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"totalValue"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1870.00"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <ul>
-<li>Aggregates are <code>count</code>, <code>sum</code>, <code>avg</code>, <code>min</code> and <code>max</code>. <code>count</code> is an integer, <code>avg</code> a number, and <code>sum</code>, <code>min</code> and
-  <code>max</code> keep their column's type, so a sum of decimals is a decimal string.</li>
-<li><code>joins</code> makes a relationship an outer join, so rows with no related entity still count.</li>
+<li>Each select item becomes a column named by its <code>AS</code> alias; give every item one. The aliases can be used in
+  <code>ORDER BY</code>.</li>
+<li><code>COUNT</code> is an integer, <code>AVG</code> a number, and <code>SUM</code>, <code>MIN</code> and <code>MAX</code> keep their attribute's type, so a sum of decimals
+  is a decimal string.</li>
+<li>Paths such as <code>o.customer.region</code> are inner joins. Use <code>LEFT JOIN o.customer c</code> and select <code>c.region</code> to keep rows
+  with no related entity.</li>
+<li>A <code>&lt;</code> or <code>&amp;</code> in the JPQL goes in a CDATA section, as above, or is written <code>&amp;lt;</code> and <code>&amp;amp;</code>.</li>
 <li>Reports always read the database, whatever the <a href="../entity-kinds/">kinds</a> of the entities they use.</li>
 </ul>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
-<p>Queries and reports declare their parameters with a type, whether they are required, and a description agents see.</p>
+<p>Parameters are JPQL named parameters (<code>:region</code>). Their types come from what they are compared with, so
+<code>o.orderDate &gt;= :fromDate</code> takes a date and <code>o.total &gt; :min</code> a decimal. Agents pass:</p>
 <table>
 <thead>
 <tr>
-<th>Type</th>
+<th>Compared with</th>
 <th>Agents pass</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>string</code>, <code>integer</code>, <code>boolean</code></td>
+<td>text, whole number, true/false</td>
 <td>the JSON value</td>
 </tr>
 <tr>
-<td><code>decimal</code></td>
+<td>decimal</td>
 <td>a string (or a number)</td>
 </tr>
 <tr>
-<td><code>date</code></td>
+<td>date</td>
 <td><code>"2026-11-23"</code></td>
 </tr>
 <tr>
-<td><code>timestamp</code></td>
+<td>timestamp</td>
 <td>a local date-time, <code>"2026-11-23T08:00:00"</code></td>
 </tr>
 <tr>
-<td><code>timestamptz</code></td>
+<td>timestamp with time zone</td>
 <td>a date-time with offset, <code>"2026-11-23T08:00:00-05:00"</code></td>
 </tr>
 </tbody>
 </table>
-<p>A date or time parameter must match the column it is compared with. Many databases keep dates in <code>TIMESTAMP</code>
-columns (Chinook's <code>invoice_date</code> holds only midnights), so a date range over one is declared <code>type: timestamp</code>
-and agents pass <code>"2025-01-01T00:00:00"</code>. Validation names the type to use when they don't match.</p>
-<p>A filter leaf uses <code>param:</code> for a caller's value or <code>value:</code> for a fixed one. A leaf whose optional parameter isn't
-passed is dropped from the filter. The filter grammar is the one in <a href="../reading-data/#filters">Reading data</a>.</p>
+<p>Many databases keep dates in <code>TIMESTAMP</code> columns (Chinook's <code>invoice_date</code> holds only midnights), so a date range
+over one takes <code>"2025-01-01T00:00:00"</code>. The tool's description gives an example of each.</p>
+<p>Every parameter is required unless the <code>mcp.optional</code> hint lists it. When an optional parameter isn't passed, the
+comparisons that use it are dropped from the <code>WHERE</code> (or <code>HAVING</code>) clause: with no <code>status</code>,
+<code>o.customer.region = :region AND o.status = :status</code> reads as <code>o.customer.region = :region</code>.</p>
+<h2 id="hints">Hints<a class="headerlink" href="#hints" title="Permanent link">&para;</a></h2>
+<p>The query's own hints describe its tool. The runtime reads them and does not pass them to EclipseLink.</p>
+<table>
+<thead>
+<tr>
+<th>Hint</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mcp.title</code></td>
+<td>The tool's title</td>
+</tr>
+<tr>
+<td><code>mcp.param.&lt;name&gt;</code></td>
+<td>What a parameter means, for agents</td>
+</tr>
+<tr>
+<td><code>mcp.optional</code></td>
+<td>Parameters agents may leave out, comma-separated</td>
+</tr>
+<tr>
+<td><code>mcp.graph</code></td>
+<td>The entity graph to load and return, when it is not named like the query</td>
+</tr>
+<tr>
+<td><code>mcp.tool</code></td>
+<td>The tool name without its prefix, when the one from the query name doesn't suit</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>&lt;description&gt;</code> is the tool's description. EclipseLink query hints that only tune the query, such as
+<code>eclipselink.batch</code> or <code>eclipselink.jdbc.fetch-size</code>, are passed through. Hints that would change what the tool
+means (read-only, cache usage, refresh, locking, result type, fetch or load graphs, history) are refused, because
+the server sets those itself.</p>
+<h2 id="adding-one">Adding one<a class="headerlink" href="#adding-one" title="Permanent link">&para;</a></h2>
+<p><code>edit add-query</code> adds a named query to an entity's mapping file and validates it against the database, like any
+other edit:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>edit<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>add-query<span class="w"> </span>Order<span class="w"> </span>orderDetails<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s2">"SELECT o FROM Order o WHERE o.customer.region = :region AND o.status = :status ORDER BY o.orderDate DESC"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--description<span class="w"> </span><span class="s2">"Orders for one customer region, each with its customer and its lines."</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--hint<span class="w"> </span><span class="s2">"mcp.title=Order details"</span><span class="w"> </span>--hint<span class="w"> </span><span class="s2">"mcp.optional=status"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--hint<span class="w"> </span><span class="s2">"mcp.param.region=Customer region: EAST, WEST or NORTH"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--graph<span class="w"> </span><span class="s2">"orderDate, status, total, customer.name, lines.quantity, lines.price, lines.product.name"</span>
+</code></pre></div>
+<p><code>--graph</code> takes attribute paths and writes the entity graph of the same name. <code>edit remove-query Order.orderDetails</code>
+removes a query, and its graph unless another query uses it. You can also edit the XML by hand; <code>--validate</code> checks
+it.</p>
 <h2 id="checking-them">Checking them<a class="headerlink" href="#checking-them" title="Permanent link">&para;</a></h2>
-<p>Every query and report is checked when the server starts and on <code>--validate</code>: each path, parameter type, aggregate
-and join must resolve, and every declared parameter must be used. Startup fails with a message naming the file. Try
-one before you commit it:</p>
+<p>Every named query is checked when the server starts and on <code>--validate</code>, which lists each tool with its query
+name. EclipseLink compiles the JPQL, so a path, entity or parameter that doesn't resolve fails startup with a message
+naming the query and its file. The server also refuses:</p>
+<ul>
+<li>anything but a <code>SELECT</code> (an <code>UPDATE</code> or <code>DELETE</code> belongs in a <a href="../writes-and-locking/">named write</a>);</li>
+<li>native SQL in the JPQL: <code>FUNCTION</code>, <code>SQL</code>, <code>OPERATOR</code>, <code>COLUMN</code> and <code>TABLE</code>;</li>
+<li>positional parameters (<code>?1</code>), hints it doesn't know, and <code>mcp.optional</code> or <code>mcp.param</code> entries for parameters the
+  query doesn't use.</li>
+</ul>
+<p>Try one before you commit it:</p>
 <div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>call<span class="w"> </span>--definition<span class="w"> </span>defs/sales<span class="w"> </span>report_sales_by_region<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span><span class="s1">'{"fromDate":"2026-01-01","toDate":"2027-01-01"}'</span>
 </code></pre></div>
-<p><code>edit</code> keeps them working while the model changes. <code>rename-entity</code> updates their <code>root:</code>, and an edit that would
-break one (renaming an attribute a report uses) is refused until you update the YAML.</p>
+<p><code>edit</code> keeps them working while the model changes: <code>rename-entity</code> updates the JPQL, the query and graph names, and
+<code>rename-attribute</code> updates the paths in queries and graphs that reach the attribute.</p>
+<h2 id="moving-from-yaml-queries-and-reports">Moving from YAML queries and reports<a class="headerlink" href="#moving-from-yaml-queries-and-reports" title="Permanent link">&para;</a></h2>
+<p>Definitions made for 0.1.0-alpha.3 and earlier kept queries in <code>queries/*.yaml</code>, reports in <code>reports/*.yaml</code> and writes in
+<code>writes/*.yaml</code>. The server no longer reads those folders and says so at startup. Convert a definition once:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>migrate<span class="w"> </span>--definition<span class="w"> </span>defs/sales
+</code></pre></div>
+<p><code>migrate</code> writes each query and report as JPQL in its root entity's mapping file (with an entity graph for a
+query's <code>graph</code>), moves each write to <code>model/&lt;Entity&gt;.&lt;label&gt;_write.yaml</code>, and removes the old files. Tool names
+stay the same. Review the diff and run <code>--validate</code>.</p>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>asOf</code> on named queries and reports. They read current data only. Use <code>find_entity</code> or <code>query_entities</code> for
   <a href="../history-and-as-of/">as-of reads</a>.</li>
+<li>A hint to keep a named query out of the tool list (roadmap J5, on request).</li>
 <li>A per-query JSON binding file to rename or flatten attributes (option B in
   <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-definition.md#48-loading-related-data-and-json-shapes">spec 4.8</a>).</li>
 </ul>

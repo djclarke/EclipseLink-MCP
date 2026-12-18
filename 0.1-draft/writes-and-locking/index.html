@@ -1165,7 +1165,7 @@ with optimistic locking so no agent overwrites a change it hasn't seen.</p>
 <li><strong>The entity is <code>writable</code>.</strong> <code>edit set-kind Order writable</code> marks it as a table this server may change, which
    also keeps it out of any cache. See <a href="../entity-kinds/#making-an-entity-writable-takes-two-steps">Entity kinds</a>.</li>
 <li><strong>The descriptor allows the action</strong> on that entity, under <code>tools.writes</code> (below).</li>
-<li><strong>A file in <code>writes/</code></strong> defines the operation, and its <code>root</code> and <code>action</code> are allowed.</li>
+<li><strong>A write file in <code>model/</code></strong> defines the operation, and its entity and <code>action</code> are allowed.</li>
 </ol>
 <div class="highlight"><pre><span></span><code><span class="nt">tools</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">writes</span><span class="p">:</span>
@@ -1187,11 +1187,13 @@ can't quietly break. Beyond that:</p>
   operations need.</li>
 </ul>
 <h2 id="writing-an-operation">Writing an operation<a class="headerlink" href="#writing-an-operation" title="Permanent link">&para;</a></h2>
+<p>Each named write is one YAML file in the <code>model/</code> folder, next to its entity's mapping file, named
+<code>&lt;Entity&gt;.&lt;label&gt;_write.yaml</code>. The file name gives the entity the write starts from (its root); the label is just
+for you, and the tool name is the <code>name</code> inside. <code>model/Order.update_write.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">update_order</span><span class="w">                  </span><span class="c1"># the tool name</span>
 <span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Change an order's status</span>
 <span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Ship or cancel an open order. Only the status changes.</span>
 <span class="nt">action</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">update</span><span class="w">                      </span><span class="c1"># create | update | delete</span>
-<span class="nt">root</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Order</span>
 <span class="nt">set</span><span class="p">:</span><span class="w">                                </span><span class="c1"># what the caller supplies</span>
 <span class="w">  </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> required</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> allowed</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">SHIPPED</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">CANCELLED</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
 <span class="w">  </span><span class="nt">shippedAt</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> description</span><span class="p">:</span><span class="w"> </span><span class="s">"When</span><span class="nv"> </span><span class="s">it</span><span class="nv"> </span><span class="s">shipped,</span><span class="nv"> </span><span class="s">ISO-8601</span><span class="nv"> </span><span class="s">with</span><span class="nv"> </span><span class="s">its</span><span class="nv"> </span><span class="s">offset"</span><span class="w"> </span><span class="p p-Indicator">}</span>

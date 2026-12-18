@@ -1621,8 +1621,9 @@ when that rules a collection out, and <code>edit</code> refuses it.</p>
 <p>Every edit is <strong>validated and atomic</strong>. The change is written, then the whole definition is started against the
 database, queries, reports and write operations included. If anything fails, every file is restored and the error
 is printed, so a definition is never left broken. An edit writes only the mapping files it changes, so a review shows
-exactly which entities it touched. One consequence is that you can't rename or remove an attribute a
-report uses until you update the report, so simplify the model before writing reports.</p>
+exactly which entities it touched. Renames carry through to the JPQL of <a href="../queries-and-reports/">named queries and
+reports</a>, but not to write files, so you can't rename or remove an attribute a write uses
+until you update the write: simplify the model before writing writes.</p>
 <table>
 <thead>
 <tr>
@@ -1633,11 +1634,19 @@ report uses until you update the report, so simplify the model before writing re
 <tbody>
 <tr>
 <td><code>rename-entity &lt;Entity&gt; &lt;New&gt;</code></td>
-<td>Renames an entity and its file (<code>model/&lt;New&gt;.xml</code>), and updates relationships and the <code>root:</code> of queries, reports and writes</td>
+<td>Renames an entity, its file (<code>model/&lt;New&gt;.xml</code>) and its write files, and updates relationships and the JPQL and names of named queries</td>
 </tr>
 <tr>
 <td><code>rename-attribute &lt;Entity&gt; &lt;attr&gt; &lt;new&gt;</code></td>
-<td>Renames an attribute</td>
+<td>Renames an attribute, and the paths in named queries and entity graphs that reach it</td>
+</tr>
+<tr>
+<td><code>add-query &lt;Entity&gt; &lt;name&gt; &lt;JPQL&gt; [--description &lt;text&gt;] [--hint &lt;name&gt;=&lt;value&gt;]... [--graph &lt;path&gt;,...]</code></td>
+<td>Adds a JPQL <a href="../queries-and-reports/#adding-one">named query or report</a> to the entity's file</td>
+</tr>
+<tr>
+<td><code>remove-query &lt;name&gt;</code></td>
+<td>Removes a named query, and its entity graph</td>
 </tr>
 <tr>
 <td><code>remove-attribute &lt;Entity&gt; &lt;attr&gt;... [--with-inverse]</code></td>
@@ -1818,7 +1827,7 @@ constraints and versions, prints the result with <code>"dryRun": true</code>, an
 enabled, so you can preview an operation first. <code>--commit</code> really applies it, and needs <code>tools.writes</code> to allow the
 operation.</p>
 <h2 id="the-descriptor">The descriptor<a class="headerlink" href="#the-descriptor" title="Permanent link">&para;</a></h2>
-<p><code>persidom.yaml</code> is the one file you edit by hand besides queries, reports and writes. <code>init</code> writes a
+<p><code>persidom.yaml</code> is the one file you edit by hand besides named queries and write files. <code>init</code> writes a
 working one. The settings you are most likely to change:</p>
 <div class="highlight"><pre><span></span><code><span class="nt">server</span><span class="p">:</span>
 <span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">sales</span><span class="w">                       </span><span class="c1"># also the default write scope over HTTP (sales:write)</span>

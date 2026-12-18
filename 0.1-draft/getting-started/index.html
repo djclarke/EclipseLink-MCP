@@ -1252,10 +1252,9 @@ install the downloaded JAR into your local repository with <code>mvn install:ins
 can review in git, with no code and no passwords.</p>
 <div class="highlight"><pre><span></span><code>sales-db/
 ├── persidom.yaml        # descriptor: connection, tools, limits, transport
-├── model/*.xml                 # the tables, as EclipseLink dynamic entities: one file per entity
-├── queries/*.yaml              # named queries (optional)
-├── reports/*.yaml              # named reports (optional)
-└── writes/*.yaml               # named write operations (optional, off unless enabled)
+└── model/
+    ├── &lt;Entity&gt;.xml            # each table as an EclipseLink dynamic entity, with its JPQL named queries and reports
+    └── &lt;Entity&gt;.&lt;label&gt;_write.yaml   # named write operations (optional, off unless enabled)
 </code></pre></div>
 <p>The definition and the runtime are versioned separately. The descriptor's <code>apiVersion: persidom/v1</code> names the
 definition's format, and the runtime refuses a format it does not know. A definition does not yet name the runtime
