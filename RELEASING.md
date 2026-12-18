@@ -101,10 +101,12 @@ When the rehearsal passes:
    sign-in: `https://github.com/djclarke/Persidom-MCP/releases/download/v<version>/<file>`.
 4. Move the definitions that pin a release, such as `persidom-mcp.version` in `chinook-mcp-sample`'s `pom.xml`, to
    the new version, and check that [Getting started](docs/getting-started.md#from-a-release) names it.
-5. In an ordinary PR, set `skills/configure-server-from-schema/runtime-version` on `main` to the version just
-   published. The Claude Code plugin follows `main`, and that file is the runtime release its skill downloads
-   ([decision K](design/decisions.md#k-skills-ship-without-a-clone)). Don't set it before publishing: a draft's files
-   can't be downloaded without a sign-in.
+5. Merge the PR that the [pin-release workflow](.github/workflows/pin-release.yml) opens when the release is
+   published. It runs `etc/release/pin-release.sh <version>`, which pins the Claude Code plugin's marketplace entry
+   to the tag `v<version>` with that version, and sets the skill's `runtime-version` to it, the runtime release the
+   skill downloads ([decision K](design/decisions.md#k-skills-ship-without-a-clone)). If the workflow could not open
+   the PR (Actions may not be allowed to create PRs), its summary links to the pushed branch; or run the script
+   yourself and open the PR. It refuses a version with no tag: a draft's files can't be downloaded.
 6. After a final release (no suffix), start the next docs draft as described in
    [CONTRIBUTING.md](CONTRIBUTING.md#the-published-site), and move `main` to the next snapshot if it isn't already.
 
@@ -124,4 +126,3 @@ mvn install:install-file -Dfile=persidom-mcp-server-0.1.0-alpha.2.jar \
 
 - Signing and build provenance (for example GitHub artifact attestations) for the release files.
 - Testing each release on the Java versions after 21 (roadmap V1).
-- A Claude Code plugin version pinned to each release; the plugin follows `main` for now (roadmap P9).
