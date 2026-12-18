@@ -26,6 +26,15 @@ on:
   pull_request:
     paths: ["docs/**", "mkdocs.yml", "etc/docs/**", ".github/workflows/docs.yml"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Republish a published release's docs (e.g. 0.1.0-alpha.3) from the chosen branch, after a docs fix. Empty: publish the branch as usual."
+        required: false
+        default: ""
+      latest:
+        description: "With release: also make it latest (only for the newest release)"
+        type: boolean
+        default: true
 
 env:
   DRAFT_VERSION: 0.1-draft
@@ -74,7 +83,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin gh-pages --depth=1 || true
       - name: Publish the draft from main
-        if: github.ref_type == 'branch'
+        if: github.ref_type == 'branch' && inputs.release == ''
         env:
           DOCS_REF: main
           DOCS_DRAFT: "true"
@@ -91,3 +100,21 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           mike deploy --push --update-aliases "$version" latest
           mike set-default --push latest
+      - name: Republish a release's docs
+        if: github.ref_type == 'branch' && inputs.release != ''
+        env:
+          RELEASE: ${{ inputs.release }}
+          LATEST: ${{ inputs.latest }}
+          DOCS_REF: v${{ inputs.release }}
+          DOCS_RELEASE: ${{ inputs.release }}
+        run: |
+          case "$RELEASE" in
+            *[!0-9A-Za-z.-]* | "") echo "Not a version: $RELEASE" >&2; exit 1 ;;
+          esac
+          git ls-remote --exit-code --tags origin "refs/tags/v$RELEASE" > /dev/null \
+            || { echo "No tag v$RELEASE: only a published release's docs can be republished" >&2; exit 1; }
+          if [ "$LATEST" = "true" ]; then
+            mike deploy --push --update-aliases "$RELEASE" latest
+          else
+            mike deploy --push "$RELEASE"
+          fi
