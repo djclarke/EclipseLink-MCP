@@ -1,0 +1,1549 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Dynamic, codeless MCP for any relational database, built on EclipseLink™. An incubator project, independent and not an official Eclipse Foundation or EclipseLink project.">
+      
+      
+      
+        <link rel="canonical" href="https://djclarke.github.io/Persidom-MCP/0.1.0-alpha.5/connecting-clients/">
+      
+      
+        <link rel="prev" href="../packaging/">
+      
+      
+        <link rel="next" href="../remote-http-oauth/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Connecting agents and clients - Persidom MCP</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#connecting-agents-and-clients" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+            
+  Incubator project: independent, not an official Eclipse Foundation or EclipseLink project. Formats and tool names
+  may change before a release.
+
+          </div>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  This is not the latest release of these docs.
+  <a href="../.."><strong>Go to the latest.</strong></a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL(".."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Persidom MCP" class="md-header__button md-logo" aria-label="Persidom MCP" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Persidom MCP
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Connecting agents and clients
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="deep-purple" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/djclarke/Persidom-MCP" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    djclarke/Persidom-MCP
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Persidom MCP" class="md-nav__button md-logo" aria-label="Persidom MCP" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Persidom MCP
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/djclarke/Persidom-MCP" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    djclarke/Persidom-MCP
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Start here
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Start here
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../building-a-definition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building a server definition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Using a server
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Using a server
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reading-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../queries-and-reports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Named queries and reports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../entity-kinds/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entity kinds: reference, external and writable
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multitenancy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multitenancy: data that belongs to tenants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../writes-and-locking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writes and optimistic locking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../history-and-as-of/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Row history and as-of reads
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit log and change records
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a server for others
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Running a server for others
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packaging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Packaging a server for others
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connecting agents and clients
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connecting agents and clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-routes-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The routes at a glance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-one-to-choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which one to choose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#eclipse-theia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eclipse Theia
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vs-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VS Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claude-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claude-custom-connector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude custom connector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mcp-inspector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP Inspector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-and-write-access-on-each-route" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read and write access on each route
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-database-password-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the database password lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-built-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not built yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../remote-http-oauth/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Remote HTTP with OAuth
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../connections-and-monitoring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connections, pool and monitoring
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-routes-at-a-glance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The routes at a glance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#which-one-to-choose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which one to choose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#eclipse-theia" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Eclipse Theia
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vs-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        VS Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claude-desktop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Desktop
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claude-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude Code
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#claude-custom-connector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Claude custom connector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-own-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your own agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mcp-inspector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP Inspector
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-and-write-access-on-each-route" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read and write access on each route
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-database-password-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the database password lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-built-yet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not built yet
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="connecting-agents-and-clients">Connecting agents and clients<a class="headerlink" href="#connecting-agents-and-clients" title="Permanent link">&para;</a></h1>
+<p>A Persidom MCP server speaks the Model Context Protocol, so any MCP client can use it: an IDE such as the
+Eclipse Theia IDE or VS Code, Claude Desktop, Claude Code, Claude on the web, MCP Inspector, or an agent you write
+yourself. Nothing in the server is specific to one client or model. This page explains the ways a client can reach a
+server, which <a href="../packaging/">package</a> fits each way, and what works today. Claude gets the most detail because it is
+the client we test with; the same commands, arguments and URLs work in the others.</p>
+<p>There are two transports, and the choice between them decides most of the rest:</p>
+<ul>
+<li><strong>stdio: the client starts the server.</strong> The client runs <code>java -jar ...</code> as a child process on the user's machine
+  and talks to it over standard input and output. Each user has their own copy of the server, with their own
+  database settings. Nothing is hosted. This is the default.</li>
+<li><strong>Streamable HTTP: the client calls a hosted server.</strong> You deploy one server, and every client calls its URL.
+  Each caller signs in with OAuth, and their token decides whether they may write
+  (<a href="../remote-http-oauth/">Remote HTTP with OAuth</a>).</li>
+</ul>
+<p>"Local" means where the server process runs, not where the database is. A server started over stdio on a laptop
+can connect to a database anywhere the laptop can reach.</p>
+<h2 id="the-routes-at-a-glance">The routes at a glance<a class="headerlink" href="#the-routes-at-a-glance" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Transport</th>
+<th>What you hand out</th>
+<th>Clients</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Desktop bundle (Claude Desktop extension)</td>
+<td>stdio</td>
+<td>A <code>.mcpb</code> per platform, with its own Java runtime (<code>package --as mcpb</code>)</td>
+<td>Claude Desktop and other <a href="https://github.com/modelcontextprotocol/mcpb">MCP Bundle</a> clients</td>
+<td>Works</td>
+</tr>
+<tr>
+<td>Client config with a JAR</td>
+<td>stdio</td>
+<td>The bundled JAR (<code>package --as jar</code>), or the runtime JAR plus a definition folder</td>
+<td>Eclipse Theia, VS Code, Claude Code, Claude Desktop, MCP Inspector, your own agent, any stdio client</td>
+<td>Works. Needs Java 21 on the user's machine</td>
+</tr>
+<tr>
+<td>Hosted server, token in a header</td>
+<td>Streamable HTTP</td>
+<td>A URL and a way to get a token (<code>package --as image</code>)</td>
+<td>Claude Code, VS Code, MCP Inspector, any client that can send an <code>Authorization</code> header</td>
+<td>Works. Tried end to end with the <a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.5/samples/adventureworks/http/README.md">AdventureWorks HTTP sample</a></td>
+</tr>
+<tr>
+<td>Hosted server, local, no sign-in</td>
+<td>Streamable HTTP</td>
+<td>Nothing: the server listens on <code>127.0.0.1</code> only</td>
+<td>MCP Inspector or Claude Code on the same machine</td>
+<td>Works, for testing only</td>
+</tr>
+<tr>
+<td>Claude custom connector</td>
+<td>Streamable HTTP</td>
+<td>A public HTTPS URL; users sign in through the browser</td>
+<td>Claude on the web, Claude Desktop, Claude mobile</td>
+<td>Not tried yet (roadmap H5)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="which-one-to-choose">Which one to choose<a class="headerlink" href="#which-one-to-choose" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A few people, often the data owner, using Claude Desktop:</strong> the desktop bundle. Each person installs it as a
+  Claude Desktop extension and enters their own database settings. The password stays in their system's credential store.
+  No hosting and no identity provider.</li>
+<li><strong>Developers using an IDE such as Eclipse Theia or VS Code, Claude Code, or their own agent:</strong> a client config that starts the bundled JAR. It is
+  one file to share, and the config can be checked into a project.</li>
+<li><strong>Many people, or different read and write rights per person:</strong> one hosted server from the container image,
+  behind your identity provider. The database password stays with the deployment, and nothing is installed on
+  users' machines.</li>
+</ul>
+<p>The <a href="../packaging/">packaging guide</a> compares the bundle and the hosted server in its section "Bundle or remote
+server?", and shows how to build each package.</p>
+<h2 id="eclipse-theia">Eclipse Theia<a class="headerlink" href="#eclipse-theia" title="Permanent link">&para;</a></h2>
+<p>The <a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.5/samples/retrieval-agent/README.md">retrieval agent sample</a> runs in the AI chat of the <a href="https://theia-ide.org">Eclipse Theia IDE</a>.
+<code>theia/setup.sh</code> writes a <code>.theia/settings.json</code> that starts the server over stdio, with the read tools allowed
+without asking and the write tools set to ask first. Theia does not pass the server's instructions to the model, so
+<code>setup.sh</code> copies them into the chat agent's prompt. See the sample's README.</p>
+<p>Theia can also call remote MCP servers by URL, with a token or OAuth. That has not been tried with Persidom MCP
+(roadmap S7). Theia AI also reads Agent Skills (alpha in Theia), so the design-time skill can run there
+(<a href="../building-a-definition/#use-the-skill">Building a server definition</a>).</p>
+<h2 id="vs-code">VS Code<a class="headerlink" href="#vs-code" title="Permanent link">&para;</a></h2>
+<p>VS Code's chat (GitHub Copilot) uses MCP servers too. Run <strong>MCP: Add Server</strong> from the Command Palette and choose
+<em>Command (stdio)</em> with the same <code>java -jar ...</code> command and environment as a client config, or <em>HTTP</em> with the
+server's URL and an <code>Authorization: Bearer &lt;token&gt;</code> header. VS Code can prompt for a password or token and keep it
+in its secret storage instead of the config file. VS Code's <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration">MCP configuration reference</a>
+has the file formats. This has not been tried with Persidom MCP yet (<a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.5/design/roadmap.md#agent-neutral">roadmap N3</a>).</p>
+<h2 id="claude-desktop">Claude Desktop<a class="headerlink" href="#claude-desktop" title="Permanent link">&para;</a></h2>
+<p><strong>Desktop bundle, installed as an extension.</strong> Claude Desktop installs a <code>.mcpb</code> as a desktop extension. In
+<strong>Settings → Extensions</strong> (in newer versions, <strong>Settings → Desktop app</strong>, then <strong>Manage</strong> next to <strong>Extensions</strong>),
+click <strong>Advanced settings</strong>, then <strong>Install Extension…</strong>, choose the file and fill in the form: the database URL,
+user and password, and <em>Allow changes</em> when the definition has writes. A bundle with a required setting that has no
+default, such as the password, installs switched off, so check that it is on, then start a new chat. The extension
+stays on that page, where the user changes its settings later. See
+<a href="../packaging/#install-it-in-claude-desktop-as-an-extension">Install it in Claude Desktop as an extension</a>.</p>
+<p><strong>Config file.</strong> Without a bundle, add the server to the <code>mcpServers</code> section of <code>claude_desktop_config.json</code>,
+with <code>java</code> as the command and the bundled JAR as its argument, as in <a href="../packaging/#bundled-jar">Bundled JAR</a>.
+This needs Java 21 or later and leaves the password in the config file unless the descriptor reads it from a
+<code>${file:...}</code> secret (<a href="../connections-and-monitoring/#credentials">Credentials</a>).</p>
+<p>Claude Desktop may start more than one copy of a stdio server, for example for Cowork. A client/server database
+such as PostgreSQL needs nothing for this; an embedded H2 file needs <code>;AUTO_SERVER=TRUE</code>
+(<a href="../getting-started/#connect-an-mcp-client">Getting started</a>).</p>
+<p><strong>Hosted server.</strong> Claude Desktop reaches a hosted server as a custom connector, the same as Claude on the web,
+not through its config file. See <a href="#claude-custom-connector">Claude custom connector</a> below.</p>
+<h2 id="claude-code">Claude Code<a class="headerlink" href="#claude-code" title="Permanent link">&para;</a></h2>
+<p><strong>stdio.</strong> Add the server with <code>claude mcp add</code>. Everything after <code>--</code> is the command that starts it:</p>
+<div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>sales<span class="w"> </span>-e<span class="w"> </span><span class="nv">DB_URL</span><span class="o">=</span>jdbc:postgresql://db:5432/sales<span class="w"> </span>-e<span class="w"> </span><span class="nv">DB_USER</span><span class="o">=</span>mcp_reader<span class="w"> </span>-e<span class="w"> </span><span class="nv">DB_PASSWORD</span><span class="o">=</span>...<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--<span class="w"> </span>java<span class="w"> </span>-jar<span class="w"> </span>/path/to/sales-1.0.0.jar
+</code></pre></div>
+<p>With <code>--scope project</code>, Claude Code writes the entry to <code>.mcp.json</code> in the project, which you can commit so the
+team shares it. Keep the password out of that file: read it from an environment variable that each developer sets,
+or from a <code>${file:...}</code> secret in the descriptor. Add <code>--writes none</code> after the JAR for a read-only view of a
+definition that has writes.</p>
+<p>Claude Code does not install <code>.mcpb</code> bundles, so use the bundled JAR or the runtime JAR with <code>--definition</code>.</p>
+<p><strong>Streamable HTTP with a token.</strong> Point Claude Code at the server's URL and send an access token in a header:</p>
+<div class="highlight"><pre><span></span><code>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>--transport<span class="w"> </span>http<span class="w"> </span>sales<span class="w"> </span>https://mcp.example.com/mcp<span class="w"> </span>--header<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$TOKEN</span><span class="s2">"</span>
+</code></pre></div>
+<p>The <a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.5/samples/adventureworks/http/README.md#connect-an-mcp-client">AdventureWorks HTTP sample</a> gets the token
+from its Keycloak realm with a demo-only password grant. A token expires (an hour in the sample), and then the
+server answers <code>401</code> until you add the server again with a new one.</p>
+<p>Claude Code can also sign in through the browser for itself, using OAuth with a loopback redirect. That needs the
+identity provider to register Claude Code as a client, by dynamic client registration, a client ID metadata
+document, or a client you create and pass with <code>--client-id</code>. The sample realm is not set up for this yet, and it
+has not been tried (roadmap H7).</p>
+<p><strong>Local HTTP without sign-in.</strong> For testing on one machine, a server started with <code>--transport http</code> and no
+<code>auth.issuer</code> listens on <code>127.0.0.1</code> only, and Claude Code or MCP Inspector can call
+<code>http://127.0.0.1:8080/mcp</code> with no token. Don't use this for shared data.</p>
+<p><strong>The design-time skill.</strong> Claude Code is also where we build definitions: the
+<a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.5/skills/configure-server-from-schema/SKILL.md">configure-server-from-schema</a> skill runs in a clone of this
+repository. It is in the open Agent Skills format, so other coding agents can run it too
+(<a href="../building-a-definition/#use-the-skill">Building a server definition</a>). That is design time, not a connection to a
+finished server.</p>
+<h2 id="claude-custom-connector">Claude custom connector<a class="headerlink" href="#claude-custom-connector" title="Permanent link">&para;</a></h2>
+<p>Claude on the web, Claude Desktop and Claude mobile reach a hosted server as a custom connector, added by its URL.
+The connection is made from Anthropic's servers, not from the user's machine, so:</p>
+<ul>
+<li>the server needs a <strong>public HTTPS address</strong> that Anthropic's servers can reach, and so does the identity
+  provider's discovery metadata. A server on <code>localhost</code>, or only on your company network, can't be used this way;</li>
+<li>the identity provider must let Claude register as a client: dynamic client registration, a client ID metadata
+  document, or a client ID that the person adding the connector enters, with the redirect URI
+  <code>https://claude.ai/api/mcp/auth_callback</code>.</li>
+</ul>
+<p>The server side is built: the <code>401</code> challenge, the protected resource metadata that names the identity provider,
+and token validation with read and write access per caller. Using it as a Claude connector end to end, with setup
+pages for common identity providers, is roadmap H5 and has not been tried yet. Anthropic's own requirements are in
+<a href="https://claude.com/docs/connectors/building/authentication">Authentication for connectors</a>.</p>
+<h2 id="your-own-agent">Your own agent<a class="headerlink" href="#your-own-agent" title="Permanent link">&para;</a></h2>
+<p><strong>The retrieval agent sample.</strong> <a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.5/samples/retrieval-agent/README.md">samples/retrieval-agent</a> is a small Java
+application built with <a href="https://docs.langchain4j.dev">LangChain4j</a> that runs a logged agent loop against a local
+model in Ollama. It starts the Persidom MCP server as a child process over stdio
+(<code>StdioMcpTransport</code>), with the server JAR, the definition and any extra options such as <code>--writes none</code> taken from
+<code>agent.properties</code>. Everything, model included, runs on one machine. It is a template for an agent that runs
+beside its own server.</p>
+<p><strong>The event agent sample.</strong> <a href="https://github.com/djclarke/Persidom-MCP/blob/v0.1.0-alpha.5/samples/event-agent/README.md">samples/event-agent</a> uses the same stack for an
+agent that nobody asks: a watcher calls named queries on a schedule, without the model, and starts the agent when a
+row starts matching, such as an order becoming overdue. It shows where each part runs: the server runs the queries
+and stays stateless, the watcher remembers what it has seen, and the agent runs only when something happened.</p>
+<p><strong>Any MCP client library.</strong> An agent in any language can start the server over stdio, or call a hosted server over
+streamable HTTP with a bearer token, using its language's MCP SDK. The server's generated instructions, sent when
+the client connects, tell the model which entities, queries, reports and writes exist.</p>
+<p>The retrieval agent over streamable HTTP is not in the sample yet (roadmap S7).</p>
+<h2 id="mcp-inspector">MCP Inspector<a class="headerlink" href="#mcp-inspector" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/modelcontextprotocol/inspector">MCP Inspector</a> (<code>npx @modelcontextprotocol/inspector</code>) lets you
+call tools by hand. Use the stdio transport with the same command as a client config, or <em>Streamable HTTP</em> with
+the server's URL and an <code>Authorization: Bearer &lt;token&gt;</code> header. For a quick look without any client, the
+<code>call</code> command runs one tool from the command line (<a href="../building-a-definition/">Building a server definition</a>).</p>
+<h2 id="read-and-write-access-on-each-route">Read and write access on each route<a class="headerlink" href="#read-and-write-access-on-each-route" title="Permanent link">&para;</a></h2>
+<p>Servers are read-only unless the definition enables writes in <code>tools.writes</code> (<a href="../writes-and-locking/">Writes</a>).
+Every route can only narrow that set, never widen it, and the database account's grants still apply.</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Who decides whether a user may write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Desktop bundle</td>
+<td>The user, with <em>Allow changes</em> (off by default), and the database account they enter</td>
+</tr>
+<tr>
+<td>Client config</td>
+<td>Whoever writes the config: <code>--writes none</code> makes it read-only. Each user's database account</td>
+</tr>
+<tr>
+<td>Hosted server</td>
+<td>The caller's token: write tools need the write scope or role. A caller without it doesn't see them. One deployment serves readers and writers</td>
+</tr>
+</tbody>
+</table>
+<p>On a hosted server every caller uses the deployment's one database account, so give each person read or write
+rights through the identity provider, not through separate servers.</p>
+<h2 id="where-the-database-password-lives">Where the database password lives<a class="headerlink" href="#where-the-database-password-lives" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Password</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Desktop bundle</td>
+<td>Entered at install, kept in the system's credential store by the client</td>
+</tr>
+<tr>
+<td>Client config</td>
+<td>In the client's config as an environment variable, or in a file the descriptor reads with <code>${file:...}</code></td>
+</tr>
+<tr>
+<td>Hosted server</td>
+<td>With the deployment only, as an environment variable or a mounted secret. Users never see it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>A Claude custom connector end to end</strong> (roadmap H5): the server side is built, but it hasn't been tried
+  against Claude, and the sample realm has no dynamic client registration.</li>
+<li><strong>Browser sign-in from Claude Code and other native clients</strong> (roadmap H7): today the HTTP sample passes a token
+  in a header.</li>
+<li><strong>The skill without a clone</strong> (roadmap P9): the design-time skill as a Claude Code plugin, and a skill that no
+  longer assumes a clone. The runtime JAR and a skills zip are released (<a href="../getting-started/#from-a-release">From a release</a>).</li>
+<li><strong>The retrieval agent and Theia over streamable HTTP</strong> (roadmap S7). Both use stdio today.</li>
+<li><strong>VS Code, and the skill in agents other than Claude Code</strong> (roadmap N3): the documented steps follow each tool's
+  own docs, but have not been tried end to end.</li>
+</ul>
+<p>Persidom MCP is an incubator project: independent, not an official Eclipse Foundation or EclipseLink project.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../packaging/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Packaging a server for others">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Packaging a server for others
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../remote-http-oauth/" class="md-footer__link md-footer__link--next" aria-label="Next: Remote HTTP with OAuth">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Remote HTTP with OAuth
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright (c) 2026 Doug Clarke. EPL-2.0 OR BSD-3-Clause. EclipseLink™ is a trademark of the Eclipse Foundation, Inc.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "content.code.copy", "search.highlight"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": ["latest", "0.1-draft"], "provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
