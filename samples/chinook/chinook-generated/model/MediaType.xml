@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="MediaType" access="VIRTUAL">
+    <entity class="MediaType" access="VIRTUAL" read-only="true">
         <table name="media_type"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="mediaTypeId" attribute-type="Integer"><column name="media_type_id"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>

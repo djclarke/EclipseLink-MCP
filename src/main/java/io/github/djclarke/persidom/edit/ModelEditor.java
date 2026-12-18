@@ -17,6 +17,7 @@ import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +44,7 @@ import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.MappingFiles;
 import io.github.djclarke.persidom.generate.DefinitionGenerator;
 import io.github.djclarke.persidom.model.EntityKind;
+import io.github.djclarke.persidom.model.KindXml;
 import io.github.djclarke.persidom.model.Multitenancy;
 
 /**
@@ -678,27 +680,79 @@ public final class ModelEditor {
     }
 
     /**
-     * Sets the entity's kind (spec 2.8), and for a reference entity an optional cache time to live. The rules that
-     * need the whole model (a reference entity refers only to reference entities; {@code tools.writes} lists only
-     * writable ones) are checked when the edited definition is validated.
+     * Sets the entity's kind (spec 2.8), and for a reference entity an optional cache time to live. The kind is
+     * the {@code mcp.kind} property, and its EclipseLink settings go into the mapping too ({@link KindXml}):
+     * {@code read-only} and {@code <cache>}, with the time to live as the cache's {@code <expiry>}. Entities locked
+     * through this one ({@code mcp.lock-through}) follow it into and out of writable. The rules that need the whole
+     * model (a reference entity refers only to reference entities; {@code tools.writes} lists only writable ones)
+     * are checked when the edited definition is validated.
      */
     public void setKind(String entity, String kind, String ttl) {
-        entity(entity);
+        Element e = entity(entity);
         EntityKind k = EntityKind.parse(kind);
+        Duration duration = null;
         if (ttl != null) {
             if (k != EntityKind.REFERENCE) {
                 throw new DefinitionException("--ttl applies to reference entities only: cached rows expire after it");
             }
-            EntityKind.parseTtl(ttl);
+            duration = EntityKind.parseTtl(ttl);
         }
-        setProperty(entity, EntityKind.PROPERTY, k.label());
-        setProperty(entity, EntityKind.TTL_PROPERTY, ttl);
+        writeKind(e, k, duration);
         changes.add(switch (k) {
             case REFERENCE -> entity + " is reference: read only, in the shared cache"
                     + (ttl == null ? " until the server restarts" : " for " + ttl);
             case EXTERNAL -> entity + " is external: read only, read from the database on every call";
             case WRITABLE -> entity + " is writable: write operations may change it; never cached";
         });
+        String name = simple(e.getAttribute("class"));
+        for (Element dependent : entities()) {
+            if (dependent == e || !name.equals(lockHolderName(dependent))) {
+                continue;
+            }
+            Element own = findProperty(dependent, EntityKind.PROPERTY);
+            boolean writable = own != null && EntityKind.WRITABLE.label().equals(own.getAttribute("value"));
+            String dependentName = simple(dependent.getAttribute("class"));
+            if (k == EntityKind.WRITABLE && !writable) {
+                writeKind(dependent, EntityKind.WRITABLE, null);
+                changes.add(dependentName + " is writable too: it is locked through " + entity);
+            } else if (k != EntityKind.WRITABLE && writable) {
+                writeKind(dependent, EntityKind.EXTERNAL, null);
+                changes.add(dependentName + " is external: it is locked through " + entity + ", which is no longer "
+                        + "writable");
+            }
+        }
+    }
+
+    /**
+     * Writes a kind and its settings into an entity as they stand, for {@code persidom migrate}: no rules are
+     * checked and entities locked through it are left alone.
+     */
+    public void writeKindSettings(String entity, EntityKind kind, Duration ttl) {
+        writeKind(entity(entity), kind, ttl);
+        changes.add(entity + ": wrote its kind (" + kind.label() + (ttl == null ? ""
+                : ", ttl " + EntityKind.formatTtl(ttl)) + ") as read-only and <cache> settings");
+    }
+
+    /** Writes a kind's property and settings into an entity, dropping the old {@code mcp.cache-ttl} property. */
+    private void writeKind(Element e, EntityKind kind, Duration ttl) {
+        String name = simple(e.getAttribute("class"));
+        setProperty(name, EntityKind.PROPERTY, kind.label());
+        setProperty(name, EntityKind.TTL_PROPERTY, null);
+        KindXml.write(e, kind, ttl);
+    }
+
+    /** The entity an entity is locked through ({@code mcp.lock-through}'s relationship target), or null. */
+    private String lockHolderName(Element e) {
+        Element p = findProperty(e, LOCK_THROUGH);
+        if (p == null || p.getAttribute("value").isBlank()) {
+            return null;
+        }
+        for (Element a : attributesOf(e)) {
+            if (a.getAttribute("name").equals(p.getAttribute("value")) && a.hasAttribute("target-entity")) {
+                return simple(a.getAttribute("target-entity"));
+            }
+        }
+        return null;
     }
 
     /**
@@ -1155,6 +1209,13 @@ public final class ModelEditor {
         property.setAttribute("value", relationship);
         changes.add(entity + " is locked through " + relationship + " (writes check and increment "
                 + simple(target.getAttribute("class")) + "'s version)");
+        Element holderKind = findProperty(target, EntityKind.PROPERTY);
+        Element ownKind = findProperty(e, EntityKind.PROPERTY);
+        if (holderKind != null && EntityKind.WRITABLE.label().equals(holderKind.getAttribute("value"))
+                && (ownKind == null || !EntityKind.WRITABLE.label().equals(ownKind.getAttribute("value")))) {
+            writeKind(e, EntityKind.WRITABLE, null);
+            changes.add(entity + " is writable too: " + simple(target.getAttribute("class")) + " is writable");
+        }
     }
 
     private static final String LOCK_THROUGH = "mcp.lock-through";

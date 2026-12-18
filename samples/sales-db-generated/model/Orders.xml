@@ -7,8 +7,10 @@
                  version="5.0">
     <package>sales</package>
 
-    <entity class="Orders" access="VIRTUAL">
+    <entity class="Orders" access="VIRTUAL" read-only="true">
         <table name="ORDERS"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="orderDate" attribute-type="java.time.LocalDate"><column name="ORDER_DATE"/></basic>

@@ -17,6 +17,7 @@
 
     <entity access="VIRTUAL" class="Album">
         <table name="album"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Album.albumTracks">
             <description>Albums by artists whose name matches a pattern, each with its artist and its tracks (genre, media type, length and price).</description>
             <query>

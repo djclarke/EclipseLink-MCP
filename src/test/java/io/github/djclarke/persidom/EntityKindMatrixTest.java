@@ -121,8 +121,8 @@ class EntityKindMatrixTest {
                 """);
         EntityKind customerKind = r.source.equals("Customer") ? source : target;
         EntityKind orderKind = r.source.equals("Order") ? source : target;
-        String customerTtl = r.source.equals("Customer") && sourceTtl != null
-                ? "<property name=\"mcp.cache-ttl\" value=\"" + sourceTtl + "\"/>" : "";
+        java.time.Duration customerTtl = r.source.equals("Customer") && sourceTtl != null
+                ? EntityKind.parseTtl(sourceTtl) : null;
         String orders = r == Relationship.TO_MANY ? """
                 <one-to-many name="orders" target-entity="sales.Order" attribute-type="java.util.List">
                     <join-column name="CUSTOMER_ID"/>
@@ -138,7 +138,6 @@ class EntityKindMatrixTest {
                     <entity class="Customer" access="VIRTUAL">
                         <table name="CUSTOMER"/>
                         <property name="mcp.kind" value="%s"/>
-                        %s
                         <attributes>
                             <id name="id" attribute-type="Long"><column name="ID"/></id>
                             <basic name="name" attribute-type="String"><column name="NAME"/></basic>
@@ -157,7 +156,12 @@ class EntityKindMatrixTest {
                         </attributes>
                     </entity>
                 </entity-mappings>
-                """.formatted(customerKind.label(), customerTtl, orders, orderKind.label(), customer));
+                """.formatted(customerKind.label(), orders, orderKind.label(), customer));
+        // Each entity states its kind's settings, as init and edit set-kind write them.
+        Path mapping = dir.resolve("model/eclipselink-orm.xml");
+        Files.writeString(mapping, io.github.djclarke.persidom.model.KindXml.writeText(Files.readString(mapping),
+                Map.of("Customer", new io.github.djclarke.persidom.model.KindXml.Target(customerKind, customerTtl),
+                        "Order", new io.github.djclarke.persidom.model.KindXml.Target(orderKind, null))));
         return dir;
     }
 
@@ -305,12 +309,7 @@ class EntityKindMatrixTest {
             }
         }
         // reprice_product writes Product; its tool is hidden in the sample, so its kind does not matter at startup.
-        Path orm = dir.resolve("model/Product.xml");
-        String xml = Files.readString(orm);
-        String entity = "<entity class=\"Product\" access=\"VIRTUAL\">";
-        assertTrue(xml.contains(entity));
-        Files.writeString(orm, xml.replace(entity, entity + "\n        <property name=\"mcp.kind\" value=\""
-                + product.label() + "\"/>"));
+        TestModels.kind(dir, "Product", product.label(), null);
         return dir;
     }
 
@@ -400,12 +399,8 @@ class EntityKindMatrixTest {
             // add_order_line's lock holder is Order; Order itself is not written by an allowed operation.
             case LOCK_HOLDER -> server = server.replace("    Order: [create, update]\n", "");
         }
-        String block = "<entity class=\"" + role.entity + "\" access=\"VIRTUAL\">";
-        int start = xml.indexOf(block);
-        int end = xml.indexOf("</entity>", start);
-        xml = xml.substring(0, start) + xml.substring(start, end).replace("<property name=\"mcp.kind\" value=\""
-                + "writable\"/>", "<property name=\"mcp.kind\" value=\"" + kind.label() + "\"/>") + xml.substring(end);
         Files.writeString(orm, xml);
+        TestModels.kind(dir, role.entity, kind.label(), null);
         Files.writeString(yaml, server);
 
         try (ModelRuntime model = start(dir)) {

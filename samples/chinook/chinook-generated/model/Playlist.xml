@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="Playlist" access="VIRTUAL">
+    <entity class="Playlist" access="VIRTUAL" read-only="true">
         <table name="playlist"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="playlistId" attribute-type="Integer"><column name="playlist_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>

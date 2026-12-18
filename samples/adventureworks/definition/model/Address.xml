@@ -17,8 +17,9 @@
 <entity-mappings xmlns="http://www.eclipse.org/eclipselink/xsds/persistence/orm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="5.0" xsi:schemaLocation="http://www.eclipse.org/eclipselink/xsds/persistence/orm http://www.eclipse.org/eclipselink/xsds/eclipselink_orm_5_0.xsd">
     <package>adventureworks</package>
 
-    <entity access="VIRTUAL" class="Address">
+    <entity access="VIRTUAL" class="Address" read-only="true">
         <table name="address" schema="person"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="Street address information for customers, employees, and vendors."/>
         <property name="mcp.kind" value="external"/>
         <attributes>

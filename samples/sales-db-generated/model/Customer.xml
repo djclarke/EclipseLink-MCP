@@ -7,8 +7,10 @@
                  version="5.0">
     <package>sales</package>
 
-    <entity class="Customer" access="VIRTUAL">
+    <entity class="Customer" access="VIRTUAL" read-only="true">
         <table name="CUSTOMER"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="NAME"/></basic>

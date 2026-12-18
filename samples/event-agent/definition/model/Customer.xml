@@ -25,8 +25,9 @@
                  version="5.0">
     <package>orders</package>
 
-    <entity class="Customer" access="VIRTUAL">
+    <entity class="Customer" access="VIRTUAL" read-only="true">
         <table name="customer"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Customer.customers">
             <description>List customers, optionally in one region (province), with their name and region. Use it to answer "who are our customers" or to find a customer's id by name. For their orders, use query_entities on Order filtered by customer.id or customer.name.</description>
             <query>
@@ -44,6 +45,7 @@
             <named-attribute-node name="name"/>
             <named-attribute-node name="region"/>
         </named-entity-graph>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="id"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>

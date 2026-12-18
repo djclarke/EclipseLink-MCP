@@ -17,6 +17,7 @@
 
     <entity access="VIRTUAL" class="Invoice">
         <table name="invoice"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Invoice.customerInvoices">
             <description>One customer's invoices, newest first, each with its lines: the track, its album and the price it was sold at.</description>
             <query>

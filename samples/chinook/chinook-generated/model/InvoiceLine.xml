@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="InvoiceLine" access="VIRTUAL">
+    <entity class="InvoiceLine" access="VIRTUAL" read-only="true">
         <table name="invoice_line"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="invoiceLineId" attribute-type="Integer"><column name="invoice_line_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="unitPrice" attribute-type="java.math.BigDecimal"><column name="unit_price" precision="10" scale="2"/></basic>

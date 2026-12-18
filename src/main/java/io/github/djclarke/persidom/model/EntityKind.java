@@ -17,11 +17,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.eclipse.persistence.annotations.CacheIsolationType;
 import org.eclipse.persistence.descriptors.ClassDescriptor;
+import org.eclipse.persistence.descriptors.invalidation.NoExpiryCacheInvalidationPolicy;
 import org.eclipse.persistence.descriptors.invalidation.TimeToLiveCacheInvalidationPolicy;
 import org.eclipse.persistence.internal.identitymaps.FullIdentityMap;
 import org.eclipse.persistence.mappings.DatabaseMapping;
@@ -43,8 +45,10 @@ import io.github.djclarke.persidom.definition.DefinitionException;
  *
  * <p>The kind is the descriptor property {@value #PROPERTY}, set with {@code edit set-kind}. An entity with no kind
  * that is locked through a writable entity ({@code mcp.lock-through}, an order line through its order) is writable
- * too. Kinds are not expressible in ORM XML, so {@link #customizer()} applies the EclipseLink settings to each
- * descriptor before the session logs in.
+ * too. The mapping file holds the kind's EclipseLink settings ({@link KindXml}: {@code read-only} and
+ * {@code <cache>}), which {@code init}, {@code edit set-kind} and {@code persidom migrate} write; the customizer
+ * checks them against the kind before the session logs in, and applies them only to an entity whose mapping states
+ * none of them.
  */
 public enum EntityKind {
     REFERENCE, EXTERNAL, WRITABLE;
@@ -95,8 +99,18 @@ public enum EntityKind {
         return holder != null && holder != d && of(holder, all) == WRITABLE ? WRITABLE : EXTERNAL;
     }
 
-    /** The time to live of a reference entity's cached rows, or null for none. */
+    /**
+     * The time to live of a reference entity's cached rows, or null for none: its {@code <cache><expiry>} once the
+     * model is up, else the older {@value #TTL_PROPERTY} property.
+     */
     public static Duration ttl(ClassDescriptor d) {
+        if (d.getCacheInvalidationPolicy() instanceof TimeToLiveCacheInvalidationPolicy t) {
+            return Duration.ofMillis(t.getTimeToLive());
+        }
+        return propertyTtl(d);
+    }
+
+    private static Duration propertyTtl(ClassDescriptor d) {
         Object p = d.getProperty(TTL_PROPERTY);
         if (p == null) {
             return null;
@@ -116,47 +130,130 @@ public enum EntityKind {
                     + "1d), not '" + text + "'");
         }
         long n = Long.parseLong(m.group(1));
-        return switch (m.group(2)) {
+        Duration d = switch (m.group(2)) {
             case "s" -> Duration.ofSeconds(n);
             case "m" -> Duration.ofMinutes(n);
             case "h" -> Duration.ofHours(n);
             default -> Duration.ofDays(n);
         };
+        if (d.compareTo(KindXml.MAX_TTL) > 0) {
+            throw new DefinitionException("A cache time to live can be at most 24 days, not '" + text + "'");
+        }
+        return d;
     }
 
-    /** The session customizer that applies each entity's kind to its descriptor, before login. */
+    /** {@code 1h}, {@code 30m}: a time to live as {@code set-kind --ttl} takes it, in its largest exact unit. */
+    public static String formatTtl(Duration ttl) {
+        if (ttl.toMillis() % 1000 != 0) {
+            return ttl.toMillis() + "ms";
+        }
+        long s = ttl.toSeconds();
+        return s % 86400 == 0 ? s / 86400 + "d" : s % 3600 == 0 ? s / 3600 + "h" : s % 60 == 0 ? s / 60 + "m"
+                : s + "s";
+    }
+
+    /** A customizer for a model with no mapping files read: every entity gets its kind's settings applied. */
     public static SessionCustomizer customizer() {
-        return EntityKind::apply;
+        return session -> apply(session, Map.of(), new ArrayList<>());
     }
 
-    static void apply(Session session) {
+    /**
+     * The session customizer that checks each entity's mapping against its kind, before login. An entity whose
+     * mapping states its kind's settings ({@code read-only}, {@code <cache>}; see {@link KindXml}) keeps them, and
+     * they must keep to the kind's rules. An entity whose mapping states neither, from a hand-written file or one
+     * written before the settings went into the file, gets the kind's settings applied, and its name is added to
+     * {@code applied} so the server can suggest {@code persidom migrate}.
+     *
+     * @param stated what each entity's mapping states, by entity name ({@link KindXml#read})
+     */
+    public static SessionCustomizer customizer(Map<String, KindXml.Stated> stated, List<String> applied) {
+        return session -> apply(session, stated, applied);
+    }
+
+    static void apply(Session session, Map<String, KindXml.Stated> stated, List<String> applied) {
         Collection<ClassDescriptor> all = session.getDescriptors().values();
+        List<String> problems = new ArrayList<>();
         for (ClassDescriptor d : all) {
             if (d.isAggregateDescriptor()) {
                 continue;
             }
             EntityKind kind = of(d, all);
-            Duration ttl = ttl(d);
-            if (ttl != null && kind != REFERENCE) {
-                throw new DefinitionException(d.getAlias() + ": only a reference entity has a cache time to live ("
-                        + TTL_PROPERTY + "); it is " + kind.label());
-            }
-            switch (kind) {
-                case REFERENCE -> {
-                    d.setReadOnly();
-                    d.setCacheIsolation(CacheIsolationType.SHARED);
-                    d.setIdentityMapClass(FullIdentityMap.class);
-                    if (ttl != null) {
-                        d.setCacheInvalidationPolicy(new TimeToLiveCacheInvalidationPolicy(ttl.toMillis()));
-                    }
+            KindXml.Stated s = stated.get(d.getAlias());
+            if (s == null || s.nothing()) {
+                applyDefaults(d, kind);
+                applied.add(d.getAlias() + " (" + kind.label() + ")");
+            } else if (!(kind == REFERENCE && d.hasMultitenantPolicy())) { // check() says why that cannot be
+                String problem = mismatch(d, kind);
+                if (problem != null) {
+                    problems.add(problem);
                 }
-                case EXTERNAL -> {
-                    d.setReadOnly();
-                    d.setCacheIsolation(CacheIsolationType.ISOLATED);
-                }
-                case WRITABLE -> d.setCacheIsolation(CacheIsolationType.ISOLATED);
             }
         }
+        if (!problems.isEmpty()) {
+            throw new DefinitionException(String.join("; ", problems));
+        }
+    }
+
+    /** The kind's settings, for an entity whose mapping states none of them. */
+    private static void applyDefaults(ClassDescriptor d, EntityKind kind) {
+        Duration ttl = propertyTtl(d);
+        if (ttl != null && kind != REFERENCE) {
+            throw new DefinitionException(d.getAlias() + ": only a reference entity has a cache time to live ("
+                    + TTL_PROPERTY + "); it is " + kind.label());
+        }
+        switch (kind) {
+            case REFERENCE -> {
+                d.setReadOnly();
+                d.setCacheIsolation(CacheIsolationType.SHARED);
+                d.setIdentityMapClass(FullIdentityMap.class);
+                if (ttl != null) {
+                    d.setCacheInvalidationPolicy(new TimeToLiveCacheInvalidationPolicy(ttl.toMillis()));
+                }
+            }
+            case EXTERNAL -> {
+                d.setReadOnly();
+                d.setCacheIsolation(CacheIsolationType.ISOLATED);
+            }
+            case WRITABLE -> d.setCacheIsolation(CacheIsolationType.ISOLATED);
+        }
+    }
+
+    /**
+     * What in a mapping breaks its kind's rules, or null. The rules fix only what the kind means: whether the
+     * entity is read only, and whether its cache is shared. Everything else, such as a reference entity's cache
+     * type, size or expiry, is the mapping's own to tune.
+     */
+    private static String mismatch(ClassDescriptor d, EntityKind kind) {
+        String name = d.getAlias();
+        List<String> wrong = new ArrayList<>();
+        boolean readOnly = d.shouldBeReadOnly();
+        // No isolation yet means EclipseLink's default: the shared cache.
+        CacheIsolationType isolation = d.getCacheIsolation() == null ? CacheIsolationType.SHARED
+                : d.getCacheIsolation();
+        if (kind == WRITABLE && readOnly) {
+            wrong.add("read-only=\"true\", but write tools change it");
+        } else if (kind != WRITABLE && !readOnly) {
+            wrong.add("no read-only=\"true\"");
+        }
+        CacheIsolationType needed = kind == REFERENCE ? CacheIsolationType.SHARED : CacheIsolationType.ISOLATED;
+        if (isolation != needed) {
+            wrong.add("<cache isolation=\"" + isolation + "\">, where it needs " + needed);
+        }
+        if (kind != REFERENCE && d.getCacheInvalidationPolicy() != null
+                && !(d.getCacheInvalidationPolicy() instanceof NoExpiryCacheInvalidationPolicy)) {
+            wrong.add("a cache expiry, which only a reference entity has");
+        }
+        if (d.getProperty(TTL_PROPERTY) != null) {
+            wrong.add("the old " + TTL_PROPERTY + " property, where the time to live now goes in <cache><expiry> "
+                    + "(persidom migrate moves it)");
+        }
+        if (wrong.isEmpty()) {
+            return null;
+        }
+        return name + " is " + kind.label() + (explicit(d) == null && kind == WRITABLE ? " (locked through a "
+                + "writable entity)" : "") + ", but its mapping has " + String.join(" and ", wrong)
+                + ". Fix " + name + "'s mapping file, or run edit set-kind " + name + " " + kind.label()
+                + " to write the kind's settings";
     }
 
     /**

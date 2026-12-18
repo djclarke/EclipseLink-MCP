@@ -17,8 +17,9 @@
 <entity-mappings xmlns="http://www.eclipse.org/eclipselink/xsds/persistence/orm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="5.0" xsi:schemaLocation="http://www.eclipse.org/eclipselink/xsds/persistence/orm http://www.eclipse.org/eclipselink/xsds/eclipselink_orm_5_0.xsd">
     <package>adventureworks</package>
 
-    <entity access="VIRTUAL" class="ProductListPriceHistory">
+    <entity access="VIRTUAL" class="ProductListPriceHistory" read-only="true">
         <table name="productlistpricehistory" schema="production"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="ProductListPriceHistory.listPriceHistory">
             <description>The list prices a product has had, each with the dates it applied from and until (no end date: the current price). Answers questions such as what a product cost on a given date.</description>
             <query>
