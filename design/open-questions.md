@@ -133,3 +133,12 @@ the definition repository's GitHub owner, with a domain namespace as an option);
 publish (proposed: no, it only writes the file and the CI template (D4) may run `mcp-publisher`, so nothing is listed
 without the user's step); and whether the Chinook sample should be listed as a demo entry (proposed: no until a real
 user asks, since the public registry is for servers people install).
+
+### S25. Where named write operations live
+
+*Raised 2026-12-18.* With named queries and reports moving into the entity's mapping file
+([S24](decisions.md#s24-named-queries-and-reports-are-jpql-in-the-entitys-mapping-file)), `writes/*.yaml` is the last
+per-entity definition kept in its own folder. ORM XML has no element for a named write (set, fixed, copy, items,
+condition, locking). Options: keep `writes/` as it is; keep YAML but name each file for its root entity
+(`model/Customer.writes.yaml`); or carry a write's settings in properties on the entity. Proposed: keep `writes/` until
+the JPQL move is built, then decide.

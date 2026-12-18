@@ -261,6 +261,17 @@ Doug (2026-12-12): every foreign key is mapped on its owning side; the inverse c
 | R7 | ✅ | ~~Ordered collections: `edit ordered`, a position on create, a move on update, renumbering on delete~~ | **Built** (2026-12-13) | Chinook playlists ([S17](decisions.md#s17-ordered-collections-renumber-as-ordinary-updates)). `ChinookSampleTest`, `ChinookHistoryTest`, `EditCommandTest`. |
 | R8 | ⏳ | Use EclipseLink's `<order-column>` once it works on VIRTUAL entities and its renumbering is kept in row history | On request | EclipseLink 5.0.2 fails with a `NullPointerException` in `OrderColumnMetadata.process` on a dynamic entity. |
 
+## Named queries and reports in JPQL (spec: [server-definition 2.12](server-definition.md#212-named-queries-and-reports-in-jpql))
+
+Doug (2026-12-18, [S24](decisions.md#s24-named-queries-and-reports-are-jpql-in-the-entitys-mapping-file)): named queries and reports are JPQL `<named-query>` elements in their root entity's mapping file, not YAML in `queries/` and `reports/`. Waits for the one-file-per-entity model ([#128](https://github.com/djclarke/Persidom-MCP/pull/128)).
+
+| # | | Item | Milestone | Notes |
+|---|:-:|---|---|---|
+| J1 | 🔜 | Runtime: `query_` and `report_` tools from named queries, with the named entity graph as shape and load plan, `mcp.*` hints, startup checks, `--validate`, resources; the YAML formats removed ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | Parameter and column types from EclipseLink's JPQL parser. |
+| J2 | 🔜 | `edit add-query`, `change-query`, `remove-query`; renames rewrite JPQL with EclipseLink's refactoring tool; the skill writes queries through `edit` ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | `call` previews as today. |
+| J3 | 🔜 | Migrate the samples here and in chinook-mcp-sample; update the queries-and-reports user guide page and the skill ([#129](https://github.com/djclarke/Persidom-MCP/issues/129)) | Next | |
+| J4 | ⏳ | One-time command that converts a definition's YAML queries and reports to named queries | On request | Only the draft 0.1.0 alphas used the YAML formats. |
+
 ## Oracle-specific features (spec: [server-definition 2.9](server-definition.md#29-multitenancy))
 
 EclipseLink supports several features that work only on Oracle Database. Persidom MCP can support them, but has not

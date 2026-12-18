@@ -127,6 +127,8 @@ This file is the **base** shape shared by every tool. A named query (2.5) narrow
 
 ### 2.4 Named reports: `reports/*.yaml`
 
+*Decided 2026-12-18 to replace this format with JPQL named queries in the entity's mapping file (2.12, decision S24); this section describes what is built today.*
+
 ```yaml
 name: sales_by_region               # tool name becomes report_sales_by_region
 title: Sales by region
@@ -157,6 +159,8 @@ joins:
 Filter grammar is shared with `query_entities` (4.3). Every path, parameter and type is checked at startup (FR-22).
 
 ### 2.5 Named queries: `queries/*.yaml`
+
+*Decided 2026-12-18 to replace this format with JPQL named queries in the entity's mapping file (2.12, decision S24); this section describes what is built today.*
 
 A named query returns **entities with a declared amount of their related graph**, for one use case. Where a report (2.4) returns flat rows, a named query returns nested JSON: an order with its customer and its lines, each line with its product. The `graph` says exactly which attributes and relationships are loaded and returned, so the agent gets what the use case needs in one call, with no lazy loading per row.
 
@@ -411,6 +415,52 @@ The README describes each association table: "foreign keys only: a many-to-many 
 **Many-to-many** (*built 2026-12-14, [S18](decisions.md#s18-many-to-many-for-link-tables-is-one-way-and-the-user-picks-the-side)*). `edit many-to-many <Link> <from> [<name>]` replaces a link entity with a `many-to-many` on the target of its relationship `from`, through the link table (`join-table` with the link's table, schema and catalog; `join-column`s from `from`, `inverse-join-column`s from the other relationship), named after the other side in the plural unless given. It maps one direction only: links are usually navigated from one side, and `init` does not guess it. `relationships` lists each link entity with the links per parent on both sides and recommends the side whose collection is small and has fewer links per parent (on a tie, the side the table's name starts with; with `--no-counts`, the name alone, and it says so), skipping a side the entity kind or tenancy rules (2.8, 2.9) forbid; when neither side can hold it, it says to keep the entity. The skill asks the user to confirm the direction. `edit` refuses a link that holds anything but its two foreign keys (a key qualifier, a value, a third relationship), one that is multitenant or keeps row history, and one another entity refers to by a to-one. The link entity is removed with any collection of it. Writes cannot add or remove links through a `many-to-many`, so a link agents change stays an entity. The kind and tenancy rules apply to the collection like any other relationship.
 
 Not built: a two-way `many-to-many` (the inverse side, `mapped-by`), writes that add or remove links through one, the inverse of a `one-to-one`, and a to-one to a unique key other than the primary key (it stays a basic attribute, with a warning).
+
+### 2.12 Named queries and reports in JPQL
+
+*Decided 2026-12-18 (Doug, decision S24); not built yet (roadmap J1 to J4, [#129](https://github.com/djclarke/Persidom-MCP/issues/129)).* Named queries (2.5) and named reports (2.4) become standard JPQL `<named-query>` elements in the mapping file of their root entity (`model/<Entity>.xml`, one file per entity). The `queries/` and `reports/` folders and their YAML grammar are removed. Named writes (2.7) stay in `writes/*.yaml`.
+
+```xml
+<entity name="Invoice" class="Invoice" access="VIRTUAL">
+  <named-query name="Invoice.customerPurchases">
+    <description>Invoices of customers with this last name, newest first, with the tracks and albums bought.</description>
+    <query>SELECT i FROM Invoice i WHERE i.customer.lastName = :lastName ORDER BY i.invoiceDate DESC</query>
+    <hint name="jakarta.persistence.loadgraph" value="Invoice.purchases"/>
+    <hint name="mcp.title" value="A customer's purchases"/>
+    <hint name="mcp.param.lastName" value="Customer's last name, e.g. Almeida"/>
+  </named-query>
+  <named-query name="Invoice.salesByCountry">
+    <description>Invoice count and revenue per billing country for a date range, highest revenue first.</description>
+    <query>SELECT i.billingCountry AS country, COUNT(i) AS invoices, SUM(i.total) AS revenue
+           FROM Invoice i WHERE i.invoiceDate &gt;= :fromDate AND i.invoiceDate &lt; :toDate
+           GROUP BY i.billingCountry ORDER BY revenue DESC</query>
+    <hint name="mcp.title" value="Sales by country"/>
+  </named-query>
+  <named-entity-graph name="Invoice.purchases">
+    <named-attribute-node name="invoiceDate"/>
+    <named-attribute-node name="total"/>
+    <named-attribute-node name="customer" subgraph="customer"/>
+    <named-attribute-node name="lines" subgraph="line"/>
+    <subgraph name="customer"><named-attribute-node name="firstName"/><named-attribute-node name="lastName"/></subgraph>
+    <subgraph name="line">...</subgraph>
+  </named-entity-graph>
+  ...
+</entity>
+```
+
+**Which tool.** Every `<named-query>` in the model is a tool. Its name is the part after the entity (`customerPurchases`) in snake case, so `Invoice.customerPurchases` is `query_customer_purchases`; `mcp.tool` overrides it, and `mcp.tool` `false` hides the query (it is still parsed and checked at startup), for a helper the definition uses but agents should not call. A query whose select is one entity is a **named query** (`query_<name>`, 4.3); one whose select is scalar or aggregate items is a **named report** (`report_<name>`). The description is the tool description.
+
+**Shape and loading.** A named query's graph is the `<named-entity-graph>` named by `jakarta.persistence.loadgraph` (EclipseLink 5.0 accepts the graph's name in this hint). As in 2.5, the graph is both the load plan, batch read with IN, and the JSON shape, and every object includes its key and version. Without the hint the root's default shape is returned. A report's columns are its result variables (`AS country`); every select item needs one.
+
+**Parameters.** Named parameters (`:lastName`) become the tool's input; their types come from EclipseLink's JPQL parser, from the attribute each is compared with. Every parameter is required unless `mcp.optional` lists it, and an optional one is written so that a null value drops its condition: `(:status IS NULL OR o.status = :status)`. `mcp.param.<name>` gives a parameter's description. Positional parameters (`?1`) are refused. Paging is added by the runtime, as today.
+
+**MCP hints.** `mcp.title`, `mcp.tool` (a tool name, or `false`), `mcp.param.<name>` and `mcp.optional` (comma-separated names). The runtime reads them and removes them before EclipseLink processes the query, so they cause no unknown-hint warnings. Other EclipseLink hints are allowed, except those that would change what is read or written (`eclipselink.query-type`, `eclipselink.cache-usage`, `eclipselink.refresh`, `eclipselink.read-only` false and native SQL hints), which fail startup.
+
+**Startup checks (6).** EclipseLink parses every named query at login, so an unknown entity, attribute or parameter type fails startup with its message. The runtime also requires: a `SELECT` (no bulk `UPDATE` or `DELETE`); no native SQL, `FUNCTION`, `FUNC`, `SQL`, `OPERATOR` or `COLUMN`; one entity or only scalar items in the select, not both; a result variable on every report item; and a graph whose root is the selected entity. Entity kinds (2.8), tenancy (2.9) and history (2.10) apply as for every read, because they are set on the descriptors. Named queries and reports run read-only, as today.
+
+**Edits.** `edit add-query <Entity> <name> --jpql ... [--graph ...]`, `edit change-query` and `edit remove-query` change a query through the same validated path as other edits, and `call` previews it. `edit rename-entity` and `rename-attribute` rewrite the JPQL of every named query with EclipseLink's JPQL refactoring tool. The skill writes queries only through `edit`.
+
+**Migration.** The runtime refuses a definition that still has `queries/` or `reports/`, with a message pointing to this section. The samples are converted by hand (J3); a command that converts other definitions is on request (J4), since only the draft 0.1.0 alphas used the YAML formats.
 
 ## 3. Packaging and running
 

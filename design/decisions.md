@@ -98,6 +98,25 @@ Why not EclipseLink's `<order-column>`: EclipseLink 5.0 fails to process it on a
 list), and it renumbers rows with its own `UPDATE` statements, which row history does not record. Ordinary updates
 are locked, kept in history and recorded like any other change.
 
+### S24. Named queries and reports are JPQL in the entity's mapping file
+
+*Decided 2026-12-18 (Doug); not built yet ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), roadmap
+J1 to J4).* A named query or named report is a standard `<named-query>` in its root entity's mapping file
+(`model/<Entity>.xml`), written in JPQL. A query that selects an entity becomes `query_<name>`, with its JSON shape
+and load plan from a `<named-entity-graph>` named by the standard `jakarta.persistence.loadgraph` hint. A query with
+a scalar or aggregate select becomes `report_<name>`, with its `AS` result variables as column names. What only MCP
+needs (a title, parameter descriptions, optional parameters, a tool-name override) goes in `mcp.*` hints on the
+query, like the `mcp.*` properties on entities. The `queries/` and `reports/` folders and their YAML grammar go away.
+Named write operations stay in `writes/*.yaml`, since a JPQL update or delete bypasses locking, the cache and row
+history. Details: [server-definition 2.12](server-definition.md#212-named-queries-and-reports-in-jpql).
+
+Why: writing a query already needs the mapped model, so the query belongs with its entity rather than in a separate
+folder, and JPQL is the standard, documented query language for that model. A project-specific YAML grammar is one
+more thing for users to learn and for us to maintain, and it can never express all of JPQL (subqueries, functions,
+`CASE`). The YAML format was never weighed against `<named-query>`: reports were specified as YAML on 2026-11-23 and
+named queries followed. The concern behind requirement FR-13 (no JPQL built from caller input) does not apply, because
+the query text is written by the data owner at design time and callers only pass parameter values.
+
 ## Security and data access
 
 ### S18. Many-to-many for link tables is one way, and the user picks the side
