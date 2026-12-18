@@ -242,10 +242,10 @@ agent layer of our own: each simulated agent is a loop on Jetty's `HttpClient` t
 sequence from the sample's `SCENARIOS.md` (the next call depending on the last answer, such as the re-read after a
 `CONFLICT`), and records response times into the same HdrHistogram recorders. Runs are watched in the sample's Grafana
 dashboard and the server's own metrics (M2, M8); the harness has no HTML report of its own. It is a test-only module
-that never ships. Eclipse Memory Analyzer and Eclipse Jifa read heap dumps and GC logs from the soak test (W5).
+that never ships. Load tests run on demand, not in CI, for now (Doug, 2026-12-18). Eclipse Memory Analyzer and Eclipse Jifa read heap dumps and GC logs from the soak test (W5).
 
 Why: it is Eclipse-first and fully open source, and it is built on the same Jetty the runtime already uses, so it adds
-no new stack. It sends requests at a fixed rate whatever the server's speed, which suits throughput, CI smoke and
+no new stack. It sends requests at a fixed rate whatever the server's speed, which suits throughput and
 hostile-traffic runs. The alternatives: Gatling (engine Apache 2.0, but its HTML report module has its own license
 that forbids modification or reuse, so it is not open source); Apache JMeter through JMeter Java DSL (all Apache 2.0,
 but a second stack, and JMeter's releases are slow); Grafana k6 (AGPL-3.0, JavaScript). The Eclipse Foundation's own
