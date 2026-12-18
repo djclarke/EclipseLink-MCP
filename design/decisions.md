@@ -101,14 +101,14 @@ are locked, kept in history and recorded like any other change.
 ### S24. Named queries and reports are JPQL in the entity's mapping file
 
 *Decided 2026-12-18 (Doug); not built yet ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), roadmap
-J1 to J5).* A named query or named report is a standard `<named-query>` in its root entity's mapping file
+J1 to J6).* A named query or named report is a standard `<named-query>` in its root entity's mapping file
 (`model/<Entity>.xml`), written in JPQL. A query that selects an entity becomes `query_<name>`, with its JSON shape
 and load plan from a `<named-entity-graph>` named by the standard `jakarta.persistence.loadgraph` hint. A query with
 a scalar or aggregate select becomes `report_<name>`, with its `AS` result variables as column names. What only MCP
 needs (a title, parameter descriptions, optional parameters, a tool-name override) goes in `mcp.*` hints on the
 query, like the `mcp.*` properties on entities. **Every named query in the model is exposed as a tool**: putting a query in a mapping file is the conscious decision to publish it, and `--validate` lists each one with its tool name for review. There is no opt-out for now (roadmap J5). The `queries/` and `reports/` folders and their YAML grammar go away.
-Named write operations stay in `writes/*.yaml`, since a JPQL update or delete bypasses locking, the cache and row
-history. Details: [server-definition 2.12](server-definition.md#212-named-queries-and-reports-in-jpql).
+Named write operations stay YAML, since a JPQL update or delete bypasses locking, the cache and row history, but
+move into `model/` beside their entity ([S25](#s25-named-writes-live-beside-their-entity-in-model)). Details: [server-definition 2.12](server-definition.md#212-named-queries-and-reports-in-jpql).
 
 Why: writing a query already needs the mapped model, so the query belongs with its entity rather than in a separate
 folder, and JPQL is the standard, documented query language for that model. A project-specific YAML grammar is one
@@ -116,6 +116,22 @@ more thing for users to learn and for us to maintain, and it can never express a
 `CASE`). The YAML format was never weighed against `<named-query>`: reports were specified as YAML on 2026-11-23 and
 named queries followed. The concern behind requirement FR-13 (no JPQL built from caller input) does not apply, because
 the query text is written by the data owner at design time and callers only pass parameter values.
+
+### S25. Named writes live beside their entity in `model/`
+
+*Decided 2026-12-18 (Doug); not built yet ([#129](https://github.com/djclarke/Persidom-MCP/issues/129), roadmap J6).*
+A named write operation stays a YAML file, but it moves from `writes/` into `model/`, named for its root entity and
+its tool with a `_write.yaml` suffix: `model/Order.ship_order_write.yaml` next to `model/Order.xml`. The root entity
+comes from the file name (before the first dot) and the tool name from the rest, without the suffix, so the file
+needs neither `root` nor `name`; if it states them, they must match. The format is otherwise unchanged ([server-definition
+2.7](server-definition.md#27-named-write-operations-writesyaml)), including `condition` in the structured filter
+grammar, which `query_entities` keeps for caller input. `edit rename-entity` renames the entity's write files too.
+The `writes/` folder goes away, so `model/` holds everything that belongs to an entity.
+
+Why: separate folders for things that belong to one entity are awkward, and writing any of them needs the entity's
+mapping. A write's contract (`set`, `fixed`, `copy`, `items`, `sum`, `recompute`, `condition`, `locking`) has no
+equivalent in JPA or ORM XML, so it stays in its own readable format, and the suffix makes clear which files are
+writes rather than mappings.
 
 ## Security and data access
 
