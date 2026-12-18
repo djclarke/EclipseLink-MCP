@@ -21,6 +21,7 @@
 
     <entity class="OrderLine" access="VIRTUAL">
         <table name="ORDER_LINE"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="One product line on an order"/>
         <!-- ORDER_LINE has no version column: writes to a line check and increment its order's version. -->
         <property name="mcp.lock-through" value="order"/>

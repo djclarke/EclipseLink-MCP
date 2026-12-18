@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="Album" access="VIRTUAL">
+    <entity class="Album" access="VIRTUAL" read-only="true">
         <table name="album"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="albumId" attribute-type="Integer"><column name="album_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="title" attribute-type="String"><column name="title"/></basic>

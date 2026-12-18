@@ -21,6 +21,7 @@
 
     <entity class="Customer" access="VIRTUAL">
         <table name="CUSTOMER"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="A customer account"/>
         <property name="mcp.kind" value="writable"/>
         <attributes>

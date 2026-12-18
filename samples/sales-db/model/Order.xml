@@ -21,6 +21,7 @@
 
     <entity class="Order" access="VIRTUAL">
         <table name="ORDERS"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Order.orderDetails">
             <description>Orders for one customer region, each with its customer and its lines (product name and category).</description>
             <query>

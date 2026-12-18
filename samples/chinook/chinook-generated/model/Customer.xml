@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="Customer" access="VIRTUAL">
+    <entity class="Customer" access="VIRTUAL" read-only="true">
         <table name="customer"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="customerId" attribute-type="Integer"><column name="customer_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="firstName" attribute-type="String"><column name="first_name"/></basic>

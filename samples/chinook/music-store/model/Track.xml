@@ -17,6 +17,7 @@
 
     <entity access="VIRTUAL" class="Track">
         <table name="track"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="Track.albumSummary">
             <description>Per album: number of tracks, total and average length (milliseconds) and total size (bytes), most tracks first. Optionally for one genre.</description>
             <query>

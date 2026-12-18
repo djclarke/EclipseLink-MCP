@@ -17,6 +17,7 @@
 
     <entity access="VIRTUAL" class="PlaylistTrack">
         <table name="playlist_track"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.lock-through" value="playlist"/>
         <property name="mcp.description" value="A track on a playlist"/>
         <property name="mcp.kind" value="writable"/>

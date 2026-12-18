@@ -19,6 +19,7 @@
 
     <entity access="VIRTUAL" class="SalesOrderDetail">
         <table name="salesorderdetail" schema="sales"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="SalesOrderDetail.topProducts">
             <description>Units sold and number of order lines per product for orders placed in a date range, most units first.</description>
             <query><![CDATA[

@@ -17,6 +17,7 @@
 
     <entity access="VIRTUAL" class="InvoiceLine">
         <table name="invoice_line"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="InvoiceLine.bestSellingArtists">
             <description>Copies sold per artist for a date range, optionally one genre, best selling first. Use pageSize for a top N. report_top_artists counts tracks in the catalog; this counts what customers bought.</description>
             <query><![CDATA[

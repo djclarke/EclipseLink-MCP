@@ -23,6 +23,8 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.eclipse.persistence.annotations.CacheIsolationType;
@@ -69,14 +71,26 @@ class EntityKindTest {
         orm = dir.resolve("model");
     }
 
-    /** Adds (or replaces) an entity property just before its attributes. */
+    /**
+     * Sets an entity's kind ({@code mcp.kind}, with its read-only and cache settings) or the old
+     * {@code mcp.cache-ttl} property, which leaves the entity stating no settings so the runtime applies them.
+     */
     private void property(String entity, String name, String value) throws IOException {
+        if (name.equals("mcp.kind")) {
+            TestModels.kind(dir, entity, value, null);
+            return;
+        }
         Path file = orm.resolve(entity + ".xml");
         String xml = Files.readString(file);
         int start = xml.indexOf("<entity class=\"" + entity + "\"");
         int end = xml.indexOf("</entity>", start);
-        String block = xml.substring(start, end).replaceAll("\\s*<property name=\"" + name + "\" value=\"[^\"]*\"/>",
-                "");
+        String block = xml.substring(start, end).replaceAll("\\s*<property name=\"" + Pattern.quote(name)
+                + "\" value=\"[^\"]*\"/>", "");
+        if (name.equals("mcp.cache-ttl")) {
+            Matcher kind = Pattern.compile("<property name=\"mcp.kind\" value=\"[^\"]*\"/>").matcher(block);
+            block = TestModels.strip(block).replace("<attributes>", (kind.find() ? kind.group() + "\n        " : "")
+                    + "<attributes>");
+        }
         if (value != null) {
             block = block.replace("<attributes>", "<property name=\"" + name + "\" value=\"" + value
                     + "\"/>\n        <attributes>");
@@ -94,8 +108,7 @@ class EntityKindTest {
 
     @Test
     void eachKindGetsItsEclipseLinkSettingsAndDescribeReportsIt() throws IOException {
-        property("Product", "mcp.kind", "reference");
-        property("Product", "mcp.cache-ttl", "1h");
+        TestModels.kind(dir, "Product", "reference", java.time.Duration.ofHours(1));
         property("OrderLine", "mcp.kind", null); // locked through Order, which is writable
         try (ModelRuntime model = start()) {
             ToolService tools = new ToolService(model);
@@ -252,5 +265,51 @@ class EntityKindTest {
         property("Product", "mcp.kind", "sometimes");
         DefinitionException e = assertThrows(DefinitionException.class, this::start);
         assertTrue(e.getMessage().contains("reference, external or writable"), e.getMessage());
+    }
+
+    @Test
+    void aMappingKeepsItsOwnCacheSettingsWithinTheKindsRules() throws IOException {
+        TestModels.kind(dir, "Product", "reference", null);
+        Path file = orm.resolve("Product.xml");
+        Files.writeString(file, Files.readString(file).replace("<cache isolation=\"SHARED\" type=\"FULL\"/>",
+                "<cache isolation=\"SHARED\" type=\"SOFT\" size=\"500\"><expiry>60000</expiry></cache>"));
+        try (ModelRuntime model = start()) {
+            ClassDescriptor product = model.entity("Product");
+            assertEquals(CacheIsolationType.SHARED, product.getCachePolicy().getCacheIsolation());
+            assertEquals(org.eclipse.persistence.internal.identitymaps.SoftIdentityMap.class,
+                    product.getIdentityMapClass(), "the file's cache type, not the kind's default");
+            assertEquals(500, product.getIdentityMapSize());
+            assertEquals(60_000L, ((TimeToLiveCacheInvalidationPolicy) product.getCacheInvalidationPolicy())
+                    .getTimeToLive());
+            assertTrue(model.kindsApplied().isEmpty(), model.kindsApplied().toString());
+        }
+    }
+
+    @Test
+    void anExternalEntityMustBeReadOnlyInItsMapping() throws IOException {
+        Path file = orm.resolve("Product.xml");
+        Files.writeString(file, Files.readString(file).replace(" read-only=\"true\"", ""));
+        DefinitionException e = assertThrows(DefinitionException.class, this::start);
+        assertTrue(e.getMessage().contains("Product is external, but its mapping has no read-only=\"true\"")
+                && e.getMessage().contains("edit set-kind Product external"), e.getMessage());
+    }
+
+    @Test
+    void aWritableEntityMustNotBeReadOnlyInItsMapping() throws IOException {
+        Path file = orm.resolve("Customer.xml");
+        Files.writeString(file, Files.readString(file).replace("<entity class=\"Customer\" access=\"VIRTUAL\"",
+                "<entity class=\"Customer\" access=\"VIRTUAL\" read-only=\"true\""));
+        DefinitionException e = assertThrows(DefinitionException.class, this::start);
+        assertTrue(e.getMessage().contains("Customer is writable, but its mapping has read-only=\"true\""),
+                e.getMessage());
+    }
+
+    @Test
+    void anExpiryIsForReferenceEntitiesOnly() throws IOException {
+        Path file = orm.resolve("Product.xml");
+        Files.writeString(file, Files.readString(file).replace("<cache isolation=\"ISOLATED\"/>",
+                "<cache isolation=\"ISOLATED\"><expiry>60000</expiry></cache>"));
+        DefinitionException e = assertThrows(DefinitionException.class, this::start);
+        assertTrue(e.getMessage().contains("a cache expiry, which only a reference entity has"), e.getMessage());
     }
 }

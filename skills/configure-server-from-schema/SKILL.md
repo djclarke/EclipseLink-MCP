@@ -168,6 +168,8 @@ With the model simplified, settle two things with the user: whether the database
 | Other applications or back-end systems change it, but agents should not | `external`: read-only, read from the database every call | `edit set-kind Product external` (the default; set it anyway so the choice is recorded) |
 | Agents should change it through this server | `writable`: settled in step 8 | Leave it until step 8, which sets it |
 
+`set-kind` writes the kind and its EclipseLink settings into the entity's mapping file (`model/<Entity>.xml`): `read-only="true"` and a `<cache>` element, with the time to live as the cache's `<expiry>`. Show the user the changed lines once, so they know where caching is set. They may tune a `reference` entity's cache there (type, size, expiry); the server refuses at startup any setting that breaks the kind, such as a shared cache on a `writable` entity, and names the `set-kind` command that puts it right.
+
 When unsure, choose `external`: it is always correct, and `reference` is only faster. A `reference` entity can refer only to other `reference` entities; if `set-kind` is refused, it names the relationship, which is usually a collection added with `add-inverse` to remove (`remove-attribute Product orderLines`). Entities that refer to each other become `reference` together: `set-kind ProductCategory,ProductSubcategory reference`. In a multitenant model, tenant entities are `external` or `writable`.
 
 ## 6. Named queries: entities with the right amount of the graph

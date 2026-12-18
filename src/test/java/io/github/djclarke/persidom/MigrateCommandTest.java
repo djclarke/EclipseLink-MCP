@@ -101,4 +101,45 @@ class MigrateCommandTest {
                     migrated.call("report_open_orders_by_customer", Map.of()).get("rows"));
         }
     }
+
+    @Test
+    void migrateWritesEachKindsSettingsIntoTheMappingFiles() throws IOException {
+        Path dir = TestDatabase.copyOf(TestDatabase.ORDER_DESK_DEFINITION);
+        // The order desk as it was before kinds' settings went into the files: kinds as properties only.
+        TestModels.kind(dir, "OrderLine", null, null); // writable through its order
+        TestModels.kind(dir, "Product", null, null); // external, the default
+        for (String e : new String[] {"Customer", "Order"}) {
+            Path f = dir.resolve("model/" + e + ".xml");
+            Files.writeString(f, Files.readString(f).replaceFirst(" read-only=\"true\"", "")
+                    .replaceAll("\\R[ \\t]*<cache\\b[^>]*/>", ""));
+        }
+        String before = Files.readString(dir.resolve("model/Product.xml"));
+        java.util.function.Function<String, String> env = TestDatabase.freshCopy("migrate-kinds");
+        try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(env).load(dir))) {
+            assertTrue(new ToolService(model).warnings().stream().anyMatch(w -> w.contains("Product (external)")
+                    && w.contains("persidom migrate")));
+        }
+
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        assertEquals(0, new MigrateCommand(new PrintStream(out, true, StandardCharsets.UTF_8), System.err)
+                .run(new String[] {"--definition", dir.toString()}));
+        assertTrue(out.toString(StandardCharsets.UTF_8).contains("OrderLine: wrote its kind (writable)"), out.toString());
+        String product = Files.readString(dir.resolve("model/Product.xml"));
+        assertTrue(product.contains("<entity class=\"Product\" access=\"VIRTUAL\" read-only=\"true\">\n"
+                + "        <table name=\"PRODUCT\"/>\n        <cache isolation=\"ISOLATED\"/>"), product);
+        assertTrue(product.contains("<property name=\"mcp.kind\" value=\"external\"/>"), product);
+        assertEquals(before.lines().count() + 2, product.lines().count(), "only the cache and kind lines are added");
+        String line = Files.readString(dir.resolve("model/OrderLine.xml"));
+        assertTrue(line.contains("<property name=\"mcp.kind\" value=\"writable\"/>")
+                && line.contains("<cache isolation=\"ISOLATED\"/>") && !line.contains("read-only"), line);
+        try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(env).load(dir))) {
+            assertTrue(model.kindsApplied().isEmpty(), model.kindsApplied().toString());
+            assertTrue(new ToolService(model).warnings().stream().noneMatch(w -> w.contains("persidom migrate")));
+        }
+
+        out.reset();
+        new MigrateCommand(new PrintStream(out, true, StandardCharsets.UTF_8), System.err)
+                .run(new String[] {"--definition", dir.toString()});
+        assertTrue(out.toString(StandardCharsets.UTF_8).contains("Nothing to migrate."), "a second run changes nothing");
+    }
 }

@@ -287,6 +287,11 @@ public final class ToolService {
             }
         }
         EntityKind.check(model.entities().values());
+        if (!model.kindsApplied().isEmpty()) {
+            warnings.add("the mapping files of " + String.join(", ", model.kindsApplied()) + " do not show their "
+                    + "kind's read-only and cache settings, so the server applies them. Run persidom migrate "
+                    + "--definition <dir> to write them into the files, where you can see and tune them");
+        }
         Ownership.check(model.entities().values());
         Multitenancy.check(model.entities().values(), d.tenancy(), !validating, warnings);
         checkWritableEntities(enabled.writes());

@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="Track" access="VIRTUAL">
+    <entity class="Track" access="VIRTUAL" read-only="true">
         <table name="track"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="trackId" attribute-type="Integer"><column name="track_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="name" attribute-type="String"><column name="name"/></basic>

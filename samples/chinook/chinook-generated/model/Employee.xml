@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="Employee" access="VIRTUAL">
+    <entity class="Employee" access="VIRTUAL" read-only="true">
         <table name="employee"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="employeeId" attribute-type="Integer"><column name="employee_id"/></id>
             <basic name="lastName" attribute-type="String"><column name="last_name"/></basic>

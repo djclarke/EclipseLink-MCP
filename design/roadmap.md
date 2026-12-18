@@ -157,7 +157,7 @@ Phases in order; sizes are rough working days.
 |---|:-:|---|---|---|
 | H1 | ✅ | ~~Stateless streamable HTTP on embedded Jetty, health endpoints, Origin check, localhost-only without auth~~ | 2 to 3 | **Done** (2026-12-10). Usable with MCP Inspector locally. |
 | H2 | ✅ | ~~OAuth resource server: protected resource metadata, `401`/`403` challenges, JWT validation (Nimbus), audience, write scope per caller, caller in the audit~~ | about 5 | **Done** (2026-12-10): `HttpTransportTest` with in-test keys; write claim can be a nested role claim. The audit record's shape is the audit work (A1 to A3). |
-| H3 | ✅ | ~~Writable entities never shared-cached; two-instance `CONFLICT` test~~ | 1 | **Done** (2026-12-10). Startup check in `ToolService`; today every entity is uncached (shared cache mode `NONE`). |
+| H3 | ✅ | ~~Writable entities never shared-cached; two-instance `CONFLICT` test~~ | 1 | **Done** (2026-12-10). Startup check in `ToolService`. Since K7 the mapping file sets each entity's cache, and a `writable` entity with a shared cache is refused at startup. |
 | H4 | ✅ | ~~`package --as image` (P5) and a Compose sample with Keycloak realm import and PostgreSQL~~ | 3 to 4 | **Compose sample done** (2026-12-10) as `samples/adventureworks/http`, with a Dockerfile that builds the server from the checkout and `demo.sh`. **`package --as image` done** (2026-12-12, P5). |
 | H5 | ⏳ | Claude custom connector end to end; setup pages for Entra ID, Okta, Auth0, Keycloak | about 2 | Longer if a provider needs workarounds. |
 | H6 | ⏳ | Later: opaque tokens (introspection), metrics (M2), per-caller row filters and multitenancy (security model) | | |
@@ -175,6 +175,7 @@ Phases in order; sizes are rough working days.
 | K4 | ⏳ | `tenancy.claim` from the validated token | With H2 (OAuth) | The OAuth resource server is built (H2). The call context already carries a tenant, and `ModelRuntime.createEntityManager(tenant)` sets it per call, so a single-table model needs only the claim read and checked. A table per tenant initializes its descriptors for one tenant, so it will need a runtime (EntityManagerFactory) per tenant, created on first use. |
 | K5 | ✅ | ~~Desktop bundle asks for the tenant (`user_config`)~~ | With P2 | **Done** (2026-12-12): a `${env:...}` in `tenancy.tenant` becomes the *Tenant* field. |
 | K6 | ✅ | ~~Skill step: classify each entity's kind and tenancy~~ | **Built** (2026-12-12) | Step 5 asks once whether the database is multitenant, and asks nothing more about tenancy if it is not. If it is, it asks once how tenants are kept apart, adds `tenancy`, then asks per entity whether it belongs to a tenant or is shared. |
+| K7 | ✅ | ~~Each kind's EclipseLink settings (`read-only`, `<cache>`, `<expiry>`) written into the entity's mapping file by `init`, `edit set-kind` and `migrate`; startup checks them against the kind instead of applying them~~ ([#137](https://github.com/djclarke/Persidom-MCP/issues/137)) | 0.1.0 | **Built** (2026-12-18), [decision E](decisions.md#e-entity-kinds-write-their-eclipselink-settings-into-the-mapping-file). Files that state none still get them applied, with a warning naming `persidom migrate`. The in-repo samples are migrated; `chinook-mcp-sample` follows after the next release. |
 
 ## Locking (spec: [server-definition 4.9](server-definition.md#49-optimistic-locking))
 

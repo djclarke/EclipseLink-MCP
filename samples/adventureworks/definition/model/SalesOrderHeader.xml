@@ -19,6 +19,7 @@
 
     <entity access="VIRTUAL" class="SalesOrderHeader">
         <table name="salesorderheader" schema="sales"/>
+        <cache isolation="ISOLATED"/>
         <named-query name="SalesOrderHeader.openOrders">
             <description>Orders still in process (status 1) or approved (2), newest first, with their customer's store and their lines. Each order carries the revisionNumber that write tools need.</description>
             <query>

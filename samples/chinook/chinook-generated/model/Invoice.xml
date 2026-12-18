@@ -7,8 +7,10 @@
                  version="5.0">
     <package>chinook</package>
 
-    <entity class="Invoice" access="VIRTUAL">
+    <entity class="Invoice" access="VIRTUAL" read-only="true">
         <table name="invoice"/>
+        <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="invoiceId" attribute-type="Integer"><column name="invoice_id"/><generated-value strategy="IDENTITY"/></id>
             <basic name="invoiceDate" attribute-type="java.time.LocalDateTime"><column name="invoice_date"/></basic>

@@ -95,6 +95,31 @@ and a reviewer's attention land on the entities it changed, and two people chang
 conflict. EclipseLink reads several mapping files in one persistence unit natively, so the runtime needs no custom
 metadata source. Listing the files in the descriptor was left out because it is one more thing to keep in step.
 
+### E. Entity kinds write their EclipseLink settings into the mapping file
+
+*Decided 2026-12-18 (Doug: "the skills should still speak of kind and enforce rules but the configs generated should
+be complete and customizable").* An entity's kind stays the `mcp.kind` property, and skills, docs and `edit` keep
+speaking of kinds and enforcing their rules. The EclipseLink settings that make a kind work are written into the
+entity's mapping file next to it: `read-only="true"` on `reference` and `external` entities, and `<cache>` with
+`isolation="SHARED" type="FULL"` (and `<expiry>` from `--ttl`) for `reference`, `isolation="ISOLATED"` for the
+others. `init` writes every entity as `external` this way, `edit set-kind` rewrites the settings, and `persidom
+migrate` adds them to older files with text edits that keep each file's layout.
+
+At startup the runtime no longer applies them: it checks them. The kind fixes only whether the entity is read-only,
+whether its cache is shared, and that only a `reference` entity expires; a mapping that breaks that is refused with
+the `set-kind` command that fixes it. Everything else in `<cache>` (type, size, expiry, time of day) is the user's to
+tune. A mapping that states none of the settings, from before this or written by hand, still gets its kind's settings
+applied, with a warning that names `persidom migrate`, so existing definitions keep running. `set-kind` also carries
+entities locked through an entity with it into and out of `writable`, so a lock-through line's file never contradicts
+its order's. The persistence unit sets no shared-cache default (shared cache mode `UNSPECIFIED`), since EclipseLink
+would let it override every entity's own `<cache>`.
+
+Why: with the move to plain EclipseLink files (M, S24), a file that hid its caching and read-only behaviour in a
+customizer could not be read or tuned as EclipseLink configuration. Checking rather than applying keeps the kind's
+guarantees (no stale rows for `external` and `writable`, no writes to read-only entities) without taking the rest of
+the cache configuration away from the user. Gap-filling instead of refusing keeps definitions from 0.1.0-alpha.4 and
+earlier running until they are migrated.
+
 ### S16. Relationship mapping defaults and ownership
 
 *Decided 2026-12-12 (Doug).* Schema mapping stays simple: the best possible defaults, with explicit options for the

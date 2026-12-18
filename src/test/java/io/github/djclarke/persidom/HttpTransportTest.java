@@ -316,9 +316,8 @@ class HttpTransportTest {
     }
 
     /**
-     * Spec 5.6: writable entities are never in the shared cache. Today the runtime turns the shared cache off for
-     * every entity (shared cache mode NONE), so even a mapping that asks for it gets an isolated cache, and
-     * ToolService's startup check has nothing to refuse. The check guards the day reference entities are cached.
+     * Spec 5.6: writable entities are never in the shared cache. The mapping file holds each entity's cache
+     * setting (spec 2.8), and a writable entity whose file asks for the shared cache is refused at startup.
      */
     @Test
     void writableEntitiesAreNeverInTheSharedCache() throws Exception {
@@ -326,18 +325,14 @@ class HttpTransportTest {
         copy(TestDatabase.ORDER_DESK_DEFINITION, dir);
         java.nio.file.Path orm = dir.resolve("model/Customer.xml");
         String xml = java.nio.file.Files.readString(orm);
-        String asked = xml.replace("<entity class=\"Customer\" access=\"VIRTUAL\">\n        <table name=\"CUSTOMER\"/>",
-                "<entity class=\"Customer\" access=\"VIRTUAL\" cacheable=\"true\">\n        <table name=\"CUSTOMER\"/>\n"
-                        + "        <cache isolation=\"SHARED\"/>");
+        String asked = xml.replace("<cache isolation=\"ISOLATED\"/>", "<cache isolation=\"SHARED\"/>");
         assertFalse(asked.equals(xml));
         java.nio.file.Files.writeString(orm, asked);
-        ModelRuntime cached = ModelRuntime.start(new DefinitionLoader(env).load(dir));
-        try {
-            assertTrue(cached.entity("Customer").getCachePolicy().isIsolated());
-            assertFalse(new ToolService(cached).exposedWrites().isEmpty());
-        } finally {
-            cached.close();
-        }
+        io.github.djclarke.persidom.definition.DefinitionException e = org.junit.jupiter.api.Assertions.assertThrows(
+                io.github.djclarke.persidom.definition.DefinitionException.class,
+                () -> ModelRuntime.start(new DefinitionLoader(env).load(dir)).close());
+        assertTrue(e.getMessage().contains("Customer is writable, but its mapping has <cache isolation=\"SHARED\">, "
+                + "where it needs ISOLATED"), e.getMessage());
     }
 
     private static void copy(java.nio.file.Path from, java.nio.file.Path to) throws Exception {

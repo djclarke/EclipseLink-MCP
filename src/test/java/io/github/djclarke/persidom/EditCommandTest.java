@@ -137,6 +137,24 @@ class EditCommandTest {
     }
 
     @Test
+    void setKindWritesTheKindsSettingsAndCarriesEntitiesLockedThroughIt() throws Exception {
+        String orders = Files.readString(dir.resolve("model/Orders.xml"));
+        assertTrue(orders.contains("read-only=\"true\"") && orders.contains("<cache isolation=\"ISOLATED\"/>")
+                && orders.contains("<property name=\"mcp.kind\" value=\"external\"/>"), "init writes external: " + orders);
+        assertEquals(0, edit("lock-through", "OrderLine", "order"), err);
+        assertEquals(0, edit("set-kind", "Orders", "writable"), err);
+        assertTrue(out.contains("OrderLine is writable too: it is locked through Orders"), out);
+        for (String entity : new String[] {"Orders", "OrderLine"}) {
+            String xml = Files.readString(dir.resolve("model/" + entity + ".xml"));
+            assertTrue(!xml.contains("read-only") && xml.contains("<cache isolation=\"ISOLATED\"/>")
+                    && xml.contains("<property name=\"mcp.kind\" value=\"writable\"/>"), xml);
+        }
+        assertEquals(0, edit("set-kind", "Orders", "external"), err);
+        assertTrue(out.contains("OrderLine is external: it is locked through Orders, which is no longer writable"), out);
+        assertTrue(Files.readString(dir.resolve("model/OrderLine.xml")).contains("read-only=\"true\""));
+    }
+
+    @Test
     void setKindChecksTheRulesOfEachKind() throws Exception {
         assertEquals("external", describe("Product").get("kind"), "the default");
         assertEquals(0, edit("add-inverse", "OrderLine", "product"), err);
@@ -150,9 +168,12 @@ class EditCommandTest {
         assertEquals(0, edit("set-kind", "Product", "reference", "--ttl", "1h"), err);
         assertTrue(out.contains("Product is reference: read only, in the shared cache for 1h"), out);
         assertEquals("reference", describe("Product").get("kind"));
-        assertTrue(TestModels.read(orm).contains("<property name=\"mcp.cache-ttl\" value=\"1h\"/>"));
+        String product = TestModels.read(orm);
+        assertTrue(product.contains("read-only=\"true\"") && product.contains("<property name=\"mcp.kind\" value=\"reference\"/>")
+                && product.contains("<cache isolation=\"SHARED\" type=\"FULL\"><expiry>3600000</expiry></cache>"), product);
         assertEquals(0, edit("set-kind", "Product", "external"), err);
-        assertFalse(TestModels.read(orm).contains("mcp.cache-ttl"), "the time to live goes with the kind");
+        assertFalse(TestModels.read(orm).contains("<expiry>"), "the time to live goes with the kind");
+        assertTrue(TestModels.read(orm).contains("<cache isolation=\"ISOLATED\"/>"));
 
         assertEquals(1, edit("set-kind", "Orders", "writable", "--ttl", "1h"));
         assertTrue(err.contains("--ttl applies to reference entities only"), err);

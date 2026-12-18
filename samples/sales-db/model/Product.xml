@@ -19,9 +19,11 @@
                  version="5.0">
     <package>sales</package>
 
-    <entity class="Product" access="VIRTUAL">
+    <entity class="Product" access="VIRTUAL" read-only="true">
         <table name="PRODUCT"/>
+        <cache isolation="ISOLATED"/>
         <property name="mcp.description" value="A product that can be ordered"/>
+        <property name="mcp.kind" value="external"/>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/></id>
             <basic name="name" attribute-type="String"><column name="NAME"/></basic>
