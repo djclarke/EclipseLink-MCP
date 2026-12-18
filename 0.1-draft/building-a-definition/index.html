@@ -1316,12 +1316,16 @@ mkdir<span class="w"> </span>-p<span class="w"> </span>.agents/skills<span class
 <li><strong>Claude Code plugin.</strong> This repository is also a Claude Code plugin marketplace. In Claude Code:</li>
 </ul>
 <div class="highlight"><pre><span></span><code>/plugin marketplace add djclarke/Persidom-MCP
-/plugin install persidom-mcp@persidom-mcp
+/plugin install persidom-mcp@persidom
 </code></pre></div>
 <p>From a shell, the same is <code>claude plugin marketplace add djclarke/Persidom-MCP</code> and
-  <code>claude plugin install persidom-mcp@persidom-mcp</code>. The skill is then <code>/persidom-mcp:configure-server-from-schema</code>,
-  and Claude Code also starts it when you ask for a server for your database. The plugin follows this repository's
-  <code>main</code> branch; its skill downloads the runtime release that <code>main</code> names, which is the latest one published.</p>
+  <code>claude plugin install persidom-mcp@persidom</code>: the plugin <code>persidom-mcp</code> from the marketplace <code>persidom</code>. The skill
+  is then <code>/persidom-mcp:configure-server-from-schema</code>, and Claude Code also starts it when you ask for a server for
+  your database. The plugin is versioned with the releases: the marketplace pins it to the latest published release's
+  tag and version, so you get that release's skill, which downloads the runtime of the same release.
+  <code>/plugin update persidom-mcp@persidom</code> (or <code>claude plugin update</code>) moves you to a newer release once it is
+  published. Until the first release after <code>0.1.0-alpha.2</code>, which is the first to carry the plugin, the marketplace
+  serves the plugin from <code>main</code>.</p>
 <p>The skill picks the runtime JAR in this order: <code>PERSIDOM_MCP_JAR</code>, if you set it to a JAR you built or downloaded
 yourself; the release in <code>PERSIDOM_MCP_VERSION</code>, if you set it; the JAR built in a clone, when the skill is in one;
 otherwise the release in the skill's <code>runtime-version</code> file. <code>PERSIDOM_MCP_HOME</code> moves the download cache
