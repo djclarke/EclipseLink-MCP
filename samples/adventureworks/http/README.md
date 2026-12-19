@@ -229,6 +229,25 @@ What it found:
   Below the limit a 256 MB heap would hold the live data with room to spare; a server that can be pushed past its
   limit needs about twice that, until M14 bounds the queue.
 
+### Baseline on a Mac (2026-12-19)
+
+The same command with `./load-test.sh` on Docker Compose: a MacBook Pro with an Apple M6 (12 cores, 32 GB) on mains
+power, Colima with 8 CPUs and 16 GB for the containers, and the harness on the Mac itself. It is one run, so repeat
+it two or three times before reading anything into small differences. Other idle database containers shared the VM.
+
+| Sessions/s | Calls/s | In flight, mean (max) | p50 ms | p95 ms | p99 ms | CONFLICT | BUSY | Other errors | GC pauses | Pause ms, total (max) | Heap after GC, mean (max) MB | Allocated per call KB |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 63.5 | 0.4 (2) | 4 | 15 | 23 | 149 | 0 | 0 | 15 | 38 (4.4) | 71 (86) | 205 |
+| 32 | 127.2 | 0.4 (2) | 2 | 9 | 19 | 302 | 0 | 0 | 36 | 63 (6.0) | 76 (97) | 218 |
+| 64 | 254.4 | 0.6 (3) | 2 | 5 | 14 | 608 | 0 | 0 | 49 | 52 (2.4) | 68 (81) | 284 |
+| 128 | 509.2 | 1.1 (4) | 2 | 6 | 14 | 1220 | 0 | 0 | 85 | 91 (1.7) | 78 (103) | 382 |
+| 192 | 763.6 | 1.7 (8) | 2 | 7 | 14 | 1832 | 0 | 0 | 176 | 212 (2.7) | 82 (102) | 535 |
+| 256 | 1018.4 | 2.5 (10) | 2 | 9 | 16 | 2450 | 0 | 0 | 272 | 406 (3.0) | 85 (129) | 732 |
+
+The Mac kept a p95 under 10 ms at 1,018 calls per second, the highest rate tried, so this run does not show its limit.
+The heap after GC stayed under 130 MB and the longest pause was 6 ms. Numbers from different machines measure the
+machines, not a code change: compare runs on the same machine only.
+
 ## Connect an MCP client
 
 Get a token (it lasts an hour; use `analyst` for the read-only view):

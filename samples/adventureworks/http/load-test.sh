@@ -59,7 +59,7 @@ trap 'kill "$follower" 2> /dev/null || true' EXIT
 cpus=$(docker info --format '{{.NCPU}}')
 memory=$(( $(docker info --format '{{.MemTotal}}') / 1073741824 ))
 label="Docker Compose on $(uname -s) $(uname -m), $cpus CPUs and $memory GB for containers, shared by the server, \
-PostgreSQL, Keycloak and the harness"
+PostgreSQL and Keycloak; the harness on the host"
 
 java -jar "$ROOT/load/target/persidom-mcp-load.jar" --url "$MCP_URL" --gc-log "$gc_log" \
   --out "load-results/run-$stamp.md" --label "$label" "$@"
