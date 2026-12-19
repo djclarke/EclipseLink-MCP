@@ -188,7 +188,7 @@ rights through the identity provider, not through separate servers.
 |---|---|
 | Desktop bundle | Entered at install, kept in the system's credential store by the client |
 | Client config | In your computer's keychain (`${keychain:...}`, stored with `persidom secret set`), in a file the descriptor reads with `${file:...}`, or in the client's config as an environment variable |
-| Hosted server | With the deployment only, as an environment variable or a mounted secret. Users never see it |
+| Hosted server | With the deployment only, as an environment variable, a mounted secret, or in a secrets server such as OpenBao (`${openbao:...}`). Users never see it |
 
 ## Not built yet
 

@@ -116,7 +116,11 @@ public final class DefinitionLoader {
 
         JsonNode tree = readTree(descriptorFile);
         checkNoLiteralPassword(tree);
-        substitute(tree, dir);
+        try {
+            substitute(tree, dir);
+        } finally {
+            resolvers.done();
+        }
         Descriptor descriptor = convert(tree, Descriptor.class, descriptorFile);
         validate(descriptor, dir);
 
@@ -290,6 +294,14 @@ public final class DefinitionLoader {
                 }
             }
         }
+    }
+
+    /**
+     * Lets the resolvers drop what they hold after {@link #resolve} calls made outside {@link #load}, such as an
+     * OpenBao login token.
+     */
+    public void releaseSecrets() {
+        resolvers.done();
     }
 
     public String resolve(String value, Path dir) {

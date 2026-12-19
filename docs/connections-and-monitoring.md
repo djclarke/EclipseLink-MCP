@@ -45,6 +45,7 @@ connection:
 | `${env:NAME}` | An environment variable |
 | `${file:PATH}` | A file's content, such as a Docker or Kubernetes secret. Use an absolute path (`~` isn't expanded) |
 | `${keychain:NAME}` | An entry in your computer's keychain: macOS Keychain, Windows Credential Manager or Linux Secret Service ([below](#your-computers-keychain)) |
+| `${openbao:MOUNT/PATH#FIELD}` | A field of a secret in OpenBao, or HashiCorp Vault ([below](#a-secrets-server-openbao)) |
 | `${definition.dir}` | The definition folder |
 
 A literal password fails validation. References are substituted into parsed values, so an environment value can't
@@ -86,6 +87,50 @@ stops the server with the command that stores it, unless the reference has a def
 A server or container with no desktop session usually has no unlocked keyring. Use `${file:...}` or
 `${env:...}` there.
 
+### A secrets server: OpenBao
+
+Where there is no cloud secret manager, such as a Docker Compose deployment or a few VMs, the server can read its
+database login from [OpenBao](https://openbao.org), an open-source secrets server (MPL-2.0, under the Linux
+Foundation) that keeps HashiCorp Vault's HTTP API. The [AdventureWorks HTTP sample](../samples/adventureworks/http/README.md#the-wallet)
+runs one in Compose.
+
+```yaml
+connection:
+  user: ${openbao:secret/sales/db#username}
+  password: ${openbao:secret/sales/db#password}
+```
+
+The reference is `MOUNT/PATH#FIELD` in a KV version 2 secrets engine mounted at `MOUNT` (the first part of the
+path). `#FIELD` can be left out when the secret has one field. A missing secret or field uses the reference's
+default, if it has one. Each secret is read once, so `user` and `password` from one secret cost one request.
+
+Where OpenBao is and how the server logs in come from the environment, with OpenBao's own names, so the
+definition is the same in every deployment:
+
+| Variable | Meaning |
+|---|---|
+| `BAO_ADDR` | The server's URL, such as `https://bao.example.com:8200`. Required. `http://` works, with a warning in the log, for a private network such as Compose's |
+| `BAO_TOKEN_FILE` or `BAO_TOKEN` | A token. Prefer the file |
+| `BAO_ROLE_ID` (or `BAO_ROLE_ID_FILE`) and `BAO_SECRET_ID_FILE` (or `BAO_SECRET_ID`) | An AppRole login, used when no token is set. `BAO_APPROLE_MOUNT` names its mount if it isn't `approle` |
+| `BAO_NAMESPACE` | A namespace, sent as `X-Vault-Namespace` |
+| `BAO_CACERT` | A PEM file of the CA that signed OpenBao's certificate, for a private CA |
+
+The token, role ID and secret ID files follow the same rule as `${file:...}`: the server stops if others can read
+them. After an AppRole login, the server revokes its token once every reference is resolved, so no live token stays
+in its memory. A missing login, a refused request (`HTTP 403`) or an unreachable server stops the server with a
+message that names the reference and OpenBao's own error text, never a value or a token. Give the server's role a
+policy that can read only its own secret, such as:
+
+```hcl
+path "secret/data/sales/db" {
+  capabilities = ["read"]
+}
+```
+
+**HashiCorp Vault** has the same API, so the same reference reads from it, and `VAULT_ADDR`, `VAULT_TOKEN` and the
+other `VAULT_*` names work as fallbacks. It is not part of the tests (roadmap C15). Azure Key Vault, AWS, GCP and
+OCI have their own APIs and are planned as their own schemes (roadmap C3 to C6).
+
 ### Checking a definition's secrets
 
 ```shell
@@ -125,7 +170,7 @@ There is no setting to turn the check off. In a container, set the mode where th
   container's user on the host (`chown`) and `chmod 600` it.
 
 Where the file system has no POSIX permissions, such as on Windows, the check is skipped. Cloud secret managers
-and an OpenBao wallet are planned (see the [roadmap](../design/roadmap.md#credentials-spec-server-definition-53)).
+are planned (see the [roadmap](../design/roadmap.md#credentials-spec-server-definition-53)).
 
 Use an account with only the grants the server needs: read-only for a read-only server, and only the tables and
 actions its write operations change otherwise. Any caller can read whatever this account can read.
@@ -256,4 +301,5 @@ Prometheus and Grafana with a dashboard that has a pool sizing row, and a script
 
 - An external connection pool or JNDI `DataSource` (`connection.dataSource`).
 - Traces per tool call.
-- Cloud secret managers and the OpenBao wallet (roadmap C3 to C7).
+- Cloud secret managers (roadmap C3 to C6), and short-lived database logins from OpenBao's database secrets engine
+  (C13).

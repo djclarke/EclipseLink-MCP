@@ -1194,7 +1194,7 @@ connection:
 | `env` | Environment variable | Built in (POC) |
 | `file` | File content, trailing line breaks removed; relative to the definition directory | Built in (POC) |
 | `keychain` | macOS Keychain, Windows Credential Manager, Linux Secret Service (5.3.1) | Built in (0.2.0) |
-| `openbao` | OpenBao, or HashiCorp Vault through the same API (5.3.2) | *Proposed 2026-12-19:* built in, 0.2.0 |
+| `openbao` | OpenBao, or HashiCorp Vault through the same API (5.3.2) | Built in (0.2.0) |
 | `aws-sm`, `azure-kv`, `gcp-sm`, `oci-vault` | AWS Secrets Manager, Azure Key Vault, GCP Secret Manager, OCI Vault | Planned: cloud packaging, as plugins |
 
 A resolver implements `SecretResolver` (`scheme()`, `resolve(reference, definitionDir)`). Plugins are found with Java's `ServiceLoader`, so each cloud provider is a separate optional JAR and the core runtime has no cloud SDK. An unknown scheme fails startup and lists the available ones. *Proposed:* plugins load from a `plugins/` folder (and `--plugins <dir>`) through a child classloader, as JDBC drivers do (3.3). The POC finds plugins on the runtime classpath only.
@@ -1246,7 +1246,7 @@ A headless Linux machine usually has no unlocked Secret Service. There, use `fil
 
 #### 5.3.2 OpenBao (`openbao`)
 
-*Proposed 2026-12-19 (roadmap C7 and C12, 0.2.0); OpenBao chosen as the wallet ([decision S28](decisions.md#s28-wallet-openbao-reached-through-vaults-api)).*
+*Built 2026-12-19 (roadmap C7 and C12, 0.2.0); OpenBao chosen as the wallet ([decision S28](decisions.md#s28-wallet-openbao-reached-through-vaults-api)).*
 [OpenBao](https://openbao.org) is an open-source secrets server (MPL-2.0, under the Linux Foundation's OpenSSF), a
 fork of HashiCorp Vault that keeps Vault's HTTP API. One container runs it, so it fits a Docker Compose deployment
 that has no cloud secret manager. Because the API is the same, the resolver also reads from HashiCorp Vault; the
@@ -1270,20 +1270,24 @@ definition stays the same in every deployment and holds no login:
 |---|---|
 | `BAO_ADDR` | Server URL, such as `https://bao.example.com:8200`. Required. `http://` works, with a warning at startup, for a Compose network. |
 | `BAO_TOKEN_FILE` or `BAO_TOKEN` | A token, preferably from a mounted file. |
-| `BAO_ROLE_ID` and `BAO_SECRET_ID_FILE` | AppRole login (`POST /v1/auth/approle/login`), used when no token is set. The secret ID is read from a file. |
+| `BAO_ROLE_ID` (or `BAO_ROLE_ID_FILE`) and `BAO_SECRET_ID_FILE` (or `BAO_SECRET_ID`) | AppRole login (`POST /v1/auth/BAO_APPROLE_MOUNT/login`, mount `approle` by default), used when no token is set. Token, role ID and secret ID files must be readable by their owner only, as for `${file:...}` (C10). |
 | `BAO_NAMESPACE` | Optional namespace. |
 | `BAO_CACERT` | Optional PEM file of the CA that signed the server's certificate. |
 
-`VAULT_*` names are accepted as fallbacks, so an existing Vault setup works unchanged. After reading, the resolver
-revokes a token it got from an AppRole login (`revoke-self`), so no live token stays in the server's memory.
+`VAULT_*` names are accepted as fallbacks, so an existing Vault setup works unchanged. Once every reference in the
+definition is resolved (`SecretResolver.done()`, a default method added for this), the resolver revokes a token it
+got from an AppRole login (`revoke-self`) and forgets the values it read, so no live token stays in the server's
+memory.
 Resolver errors name the reference and the HTTP status, never a value or a token. The client is the JDK's
 `java.net.http.HttpClient` with the JSON parser the runtime already has: no vendor SDK, so the resolver ships in the
 core JAR.
 
 **The Compose sample** (`samples/adventureworks/http`, C12). An `openbao` service runs the server; a one-shot
 `openbao-init` service enables KV version 2 and AppRole, stores the database login, writes a policy that can only
-read `secret/data/adventureworks/db`, and writes the AppRole's role ID and secret ID to a volume that only the
-`mcp` service mounts. The `mcp` service no longer carries the database password. The demo runs OpenBao in dev mode
+read `secret/data/adventureworks/db`, and writes the AppRole's role ID and secret ID, mode `600` and owned by the server's user (uid 10001), to a volume
+that only the `mcp` service mounts. The `mcp` service no longer carries the database password. The shared
+definition keeps `${env:AW_DB_PASSWORD}` for the stdio flow; the HTTP image's Dockerfile rewrites that one line to
+`${openbao:secret/adventureworks/db#password}` and fails the build if it is missing. The demo runs OpenBao in dev mode
 (in memory, unsealed, a fixed root token that only `openbao-init` uses), and the README says what a real deployment
 does instead: persistent storage, unsealing, TLS, and no root token after setup.
 

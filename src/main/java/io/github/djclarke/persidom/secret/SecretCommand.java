@@ -181,12 +181,16 @@ public final class SecretCommand {
         }
         int missing = 0;
         int width = rows.stream().mapToInt(r -> r[0].length()).max().orElse(0);
-        for (String[] r : rows) {
-            String result = status(r[1], dir);
-            if (result.startsWith("missing") || result.startsWith("error")) {
-                missing++;
+        try {
+            for (String[] r : rows) {
+                String result = status(r[1], dir);
+                if (result.startsWith("missing") || result.startsWith("error")) {
+                    missing++;
+                }
+                out.printf("%-" + width + "s  %s  %s%n", r[0], r[1], result);
             }
-            out.printf("%-" + width + "s  %s  %s%n", r[0], r[1], result);
+        } finally {
+            loader.releaseSecrets();
         }
         if (missing > 0) {
             out.println(missing + (missing == 1 ? " reference does" : " references do") + " not resolve.");
