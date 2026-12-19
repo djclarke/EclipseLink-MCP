@@ -1332,6 +1332,13 @@ entity is its key generation: see <a href="../building-a-definition/#keys-on-cre
 <p>The skill follows the same order. Changed-attributes locking only catches writers that change the same columns,
 and can't be used on attributes that don't compare exactly (floating point, large objects, binary). When that
 matters, add a version column.</p>
+<p>The AdventureWorks sample's <code>update_address</code> is a worked example on PostgreSQL: <code>person.address</code> has no version
+column and the sample leaves it as published. Two agents that read the same address can correct different
+columns and both succeed; one that changes a column someone else changed since its read gets <code>CONFLICT</code> (scenario 6
+in its <a href="https://github.com/djclarke/Persidom-MCP/blob/main/samples/adventureworks/SCENARIOS.md">SCENARIOS.md</a>).
+The call looks like this, with <code>expected</code> holding the value read of each attribute it sets:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">621</span><span class="p">,</span><span class="w"> </span><span class="nt">"addressLine2"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Dock 4"</span><span class="p">,</span><span class="w"> </span><span class="nt">"expected"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"addressLine2"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">}}</span>
+</code></pre></div>
 <h2 id="how-a-write-runs">How a write runs<a class="headerlink" href="#how-a-write-runs" title="Permanent link">&para;</a></h2>
 <p>Versions travel in the JSON, so the server keeps no session between calls:</p>
 <ol>
@@ -1384,7 +1391,9 @@ not retry blindly.</strong> The error tells it what to do, in words and with the
 <li><strong>Never retry a logical conflict.</strong> When the row no longer meets the operation's condition, such as adding a line
    to an order someone just shipped, the message says so and <code>details.conditionHolds</code> is <code>false</code>.</li>
 </ol>
-<p>Under changed-attributes locking, <code>details.attributes</code> names the attributes that changed instead of versions.</p>
+<p>Under changed-attributes locking, <code>details.attributes</code> names the attributes that changed instead of versions
+(names only: the agent reads the values with the refresh call), and "still applies" means retrying with <code>expected</code>
+set to the values it has just read.</p>
 <h2 id="errors">Errors<a class="headerlink" href="#errors" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
