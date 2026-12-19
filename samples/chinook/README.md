@@ -250,7 +250,7 @@ drivers:
   "mcpServers": {
     "chinook": {
       "command": "/opt/homebrew/opt/openjdk@21/bin/java",
-      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.2.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/chinook/music-store",
                "--drivers", "/path/to/Persidom-MCP/target/chinook/drivers"],
       "env": { "CHINOOK_DB_PASSWORD": "store" }

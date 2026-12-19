@@ -29,10 +29,10 @@ The same files can be built locally, without GitHub, with `etc/release/build-rel
   published is `0.1.0-alpha.2` (`0.1.0-alpha.1` was withdrawn for the rename and never published again). The tag is the version with a `v` in front (`v0.1.0-alpha.2`). The release workflow refuses
   any other form.
 - A version with a suffix is marked **pre-release** on GitHub, so it never becomes the repository's "Latest" release.
-- **`main` always keeps a `-SNAPSHOT` version** (now `0.1.0-SNAPSHOT`). The release build sets the version only in
+- **`main` always keeps a `-SNAPSHOT` version** (now `0.2.0-SNAPSHOT`). The release build sets the version only in
   its own checkout (`versions:set`), so no release commit or version bump lands on `main`, and the tag points at an
   ordinary `main` commit. The JAR built from that commit at the release version is the release.
-- Move `main` to the next snapshot (`0.2.0-SNAPSHOT`) in an ordinary PR when the next release's scope changes the
+- Move `main` to the next snapshot (`0.3.0-SNAPSHOT` after `0.2.0`) in an ordinary PR when the next release's scope changes the
   minor version. Pre-releases of the same version (`0.1.0-alpha.1`, `-alpha.2`, `-rc.1`, then `0.1.0`) don't need a
   bump.
 - A version is released once. If something is wrong after publishing, release the next version; never move or

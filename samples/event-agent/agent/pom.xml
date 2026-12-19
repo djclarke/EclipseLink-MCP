@@ -24,7 +24,7 @@
 
     <groupId>io.github.djclarke</groupId>
     <artifactId>persidom-mcp-sample-event-agent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <name>Persidom MCP sample: event agent</name>
 
     <properties>

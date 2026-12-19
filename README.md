@@ -57,7 +57,7 @@ Current state, a POC: a working MCP server over stdio, read-only by default, wit
 Requires Java 21 and Maven.
 
 ```sh
-mvn package          # builds target/persidom-mcp-server-0.1.0-SNAPSHOT.jar and runs the tests
+mvn package          # builds target/persidom-mcp-server-0.2.0-SNAPSHOT.jar and runs the tests
 ```
 
 The tests create the sample "existing" database, an H2 file at `target/test-db/sales` with customers, products, orders and order lines, plus a read-only `MCP_READER` account and an `MCP_ORDER_DESK` account for the write sample (`samples/order-desk`). To build or reset just that database, without running the tests:
@@ -73,10 +73,10 @@ export SALES_DB_URL="jdbc:h2:file:$PWD/target/test-db/sales;AUTO_SERVER=TRUE"
 export SALES_DB_USER=MCP_READER SALES_DB_PASSWORD=reader
 
 # check the definition against the database
-java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db --validate
+java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar --definition samples/sales-db --validate
 
 # serve MCP on stdio
-java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db
+java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar --definition samples/sales-db
 ```
 
 An MCP client starts the server with `java` and these arguments. In Claude Desktop and Claude Code, that is an entry in `mcpServers`; other clients take the same command, arguments and environment in their own settings ([Connecting agents and clients](docs/connecting-clients.md)):
@@ -86,7 +86,7 @@ An MCP client starts the server with `java` and these arguments. In Claude Deskt
   "mcpServers": {
     "sales-db": {
       "command": "java",
-      "args": ["-jar", "/path/to/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/persidom-mcp-server-0.2.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/sales-db"],
       "env": {
         "SALES_DB_URL": "jdbc:h2:file:/path/to/Persidom-MCP/target/test-db/sales;AUTO_SERVER=TRUE",
@@ -98,7 +98,7 @@ An MCP client starts the server with `java` and these arguments. In Claude Deskt
 }
 ```
 
-Use the full path of the JAR that `mvn package` built (`target/persidom-mcp-server-0.1.0-SNAPSHOT.jar`); the client reports "Unable to access jarfile" otherwise.
+Use the full path of the JAR that `mvn package` built (`target/persidom-mcp-server-0.2.0-SNAPSHOT.jar`); the client reports "Unable to access jarfile" otherwise.
 
 **Several copies of the server.** MCP clients may start more than one copy of a server: Claude Desktop, for example, starts one for its chat and more for Cowork and Claude Code sessions. Each copy is its own process, and an embedded H2 file database can be opened by only one process at a time. `;AUTO_SERVER=TRUE` lets them share it: the first process serves the file on a local port and the others connect through it with the same user and password, including the read-only `MCP_READER` account. If the first one exits, the others carry on. Without it, every copy after the first stops with "The H2 database file is in use by another process ... Add ;AUTO_SERVER=TRUE". `init` adds it to H2 file URLs it writes. Client/server databases (PostgreSQL, Oracle and so on) need nothing extra.
 
@@ -107,7 +107,7 @@ Use the full path of the JAR that `mvn package` built (`target/persidom-mcp-serv
 Only the H2 driver is bundled in the runtime JAR. For any other database, put its driver JAR in a `drivers/` folder inside the server definition, point `connection.drivers` in the descriptor at a directory, or pass `--drivers <dir>` on the command line (it wins over both). See [server definition 3.3](design/server-definition.md#33-jdbc-drivers).
 
 ```sh
-java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar --definition ./hr-db --drivers ~/jdbc/postgresql
+java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar --definition ./hr-db --drivers ~/jdbc/postgresql
 ```
 
 ### Credentials
@@ -119,7 +119,7 @@ The definition never holds a password. It refers to one: `${env:SALES_DB_PASSWOR
 `init` reads JDBC metadata for the tables you select and writes a starter definition:
 
 ```sh
-DB_PW=reader java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar init \
+DB_PW=reader java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar init \
   --url "jdbc:h2:file:$PWD/target/test-db/sales;AUTO_SERVER=TRUE" --user MCP_READER --password-env DB_PW \
   --table ORDERS --follow-fks 1 --fk-direction both --out /tmp/sales-gen
 ```
@@ -131,8 +131,8 @@ It never scans a whole database unless asked (`--include '*'`). Tables come from
 `edit` makes validated model changes (rename, remove, unlink, describe, and `set-kind`, which says who changes an entity's rows: `reference` data is cached, `external` data, the default, is read from the database on every call, and only `writable` entities can have write tools; see [entity kinds](docs/entity-kinds.md)), and `call` prints the JSON a tool returns:
 
 ```sh
-java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar edit --definition /tmp/sales-gen rename-entity Orders Order
-java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar call --definition /tmp/sales-gen find_entity '{"entity":"Order","id":1001}'
+java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar edit --definition /tmp/sales-gen rename-entity Orders Order
+java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar call --definition /tmp/sales-gen find_entity '{"entity":"Order","id":1001}'
 ```
 
 The design-time skill [`skills/configure-server-from-schema`](skills/configure-server-from-schema/SKILL.md) drives the whole loop with you: table selection, `init`, simplification, then named queries and reports. It is a plain [Agent Skills](https://agentskills.io) `SKILL.md` that only runs the commands above, so any coding agent that supports Agent Skills and can run shell commands can use it. You need no clone: each [release](https://github.com/djclarke/Persidom-MCP/releases) carries the skills as a zip for any agent's skills folder, this repository is also a Claude Code plugin marketplace (`/plugin marketplace add djclarke/Persidom-MCP`, then `/plugin install persidom-mcp@persidom`), and the skill downloads the released runtime JAR and checks its checksum ([Install the skill](docs/building-a-definition.md#install-the-skill)). A clone links it from `.claude/skills/` (Claude Code) and `.agents/skills/` (OpenAI Codex, and VS Code's local agent). The [Chinook walkthrough](samples/chinook/from-scratch/README.md) runs it from stock Chinook in PostgreSQL to a working server. This video (3:49) shows the conversation in Claude Code:
