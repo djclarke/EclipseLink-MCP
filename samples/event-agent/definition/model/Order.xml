@@ -40,12 +40,23 @@
             <hint name="mcp.param.customerId" value="Optional customer id"/>
         </named-query>
         <named-query name="Order.orderDetails">
-            <description>One order as it is now, with its customer, its lines and their products. Sum the lines' lineTotal for the order's value. Use it first when an event names an order.</description>
+            <description>One order as it is now, with its customer, its lines and their products. Use it first when an event names an order. For the order's value, use report_order_value, which adds up the lines in the database.</description>
             <query>
                 SELECT o FROM Order o
                 WHERE o.id = :orderId
             </query>
             <hint name="mcp.title" value="Order details"/>
+            <hint name="mcp.param.orderId" value="The order's id"/>
+        </named-query>
+        <named-query name="Order.orderValue">
+            <description>One order's value: the sum of its lines' lineTotal, added up by the database, with how many lines it has. Quote this figure rather than adding up the lines yourself.</description>
+            <query>
+                SELECT o.id AS orderId, COUNT(l.id) AS lineCount, SUM(l.lineTotal) AS orderValue
+                FROM Order o JOIN o.lines l
+                WHERE o.id = :orderId
+                GROUP BY o.id
+            </query>
+            <hint name="mcp.title" value="Order value"/>
             <hint name="mcp.param.orderId" value="The order's id"/>
         </named-query>
         <named-query name="Order.overdueOrders">

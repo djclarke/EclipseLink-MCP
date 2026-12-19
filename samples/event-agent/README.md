@@ -21,7 +21,7 @@ official Eclipse Foundation or EclipseLink project.
 | [agent.properties](agent.properties) | The watches, the model endpoint, the server. Configuration only, no code |
 | [agent/](agent) | The host application: the watcher ([Watcher.java](agent/src/main/java/io/github/djclarke/persidom/sample/events/Watcher.java)) and a logged agent loop ([AgentLoop.java](agent/src/main/java/io/github/djclarke/persidom/sample/events/AgentLoop.java)) |
 | [db/](db) | The PostgreSQL database: [orders-postgresql.sql](db/orders-postgresql.sql) (schema, made-up data, accounts) and [setup-postgresql.sh](db/setup-postgresql.sh) |
-| [definition/](definition) | The Persidom MCP server definition: read-only, with the two watched queries (`overdue_orders`, `cancelled_orders`), `order_details`, `customers` and the `late_orders` report |
+| [definition/](definition) | The Persidom MCP server definition: read-only, with the two watched queries (`overdue_orders`, `cancelled_orders`), `order_details`, `customers` and the `order_value` and `late_orders` reports |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the driver, the agent's libraries) |
 
 ## Quick start (macOS)
@@ -85,8 +85,9 @@ The open orders are 1023, 1026, 1029, 1064, 1078, 1100, 1103, 1105, 1106, 1108 a
   model, so a quiet day costs one query per watch per interval and no tokens. Its memory (the keys that matched
   last time) is a file per watch in `target/state/`, so it carries on after a restart.
 - **The agent runs only when something happened.** It gets the task for that watch, with the row that triggered
-  it, reads the current order with `query_order_details`, looks at the customer's history with
-  `report_late_orders` and `query_cancelled_orders`, and writes a brief. It only reads: the server has no write
+  it, reads the current order with `query_order_details` and its value with `report_order_value`, looks at the
+  customer's history with `report_late_orders`, `query_overdue_orders` and `query_cancelled_orders`, and writes a
+  brief. It only reads: the server has no write
   tools, and the brief goes to a person, who decides what to do.
 
 ### The rules for an event
