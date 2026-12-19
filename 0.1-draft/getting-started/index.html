@@ -1204,7 +1204,7 @@
 
 <h1 id="getting-started">Getting started<a class="headerlink" href="#getting-started" title="Permanent link">&para;</a></h1>
 <p>You can run the runtime from a release download (<a href="#from-a-release">From a release</a>; the newest is the pre-release
-<code>0.1.0-alpha.6</code>), but the rest of this page starts from a clone of this repository. The clone holds the
+<code>0.1.0</code>), but the rest of this page starts from a clone of this repository. The clone holds the
 runtime's source, the samples, and the design-time skill that generates a server for your own database. You build the
 runtime once, then either run a sample or generate your own server, both from the clone.</p>
 <p>A second way needs no clone and no Maven build: install only the skills, as a plain skills download for any agent
@@ -1244,16 +1244,16 @@ mvn<span class="w"> </span>-Peclipselink-snapshot<span class="w"> </span>package
 <p>Builds on 6.0 are for trying it out. Releases are built on 5.0 until EclipseLink 6.0 is released.</p>
 <h3 id="from-a-release">From a release<a class="headerlink" href="#from-a-release" title="Permanent link">&para;</a></h3>
 <blockquote>
-<p><strong>Pre-release.</strong> <code>0.1.0-alpha.6</code> is a pre-release of an incubator project. Pre-releases can still change commands
+<p><strong>Pre-release.</strong> <code>0.1.0</code> is a pre-release of an incubator project. Pre-releases can still change commands
 and formats, and there is no support.</p>
 </blockquote>
 <p>A release of Persidom MCP is a <a href="https://github.com/djclarke/Persidom-MCP/releases">GitHub Release</a> with the
 runtime JAR, the design-time skills as a zip, the licenses and notices, and a <code>SHA256SUMS</code> file. With a release you
 need Java 21 or later, but no clone and no Maven:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.6/persidom-mcp-server-0.1.0-alpha.6.jar
-curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0-alpha.6/SHA256SUMS
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0/persidom-mcp-server-0.1.0.jar
+curl<span class="w"> </span>-LO<span class="w"> </span>https://github.com/djclarke/Persidom-MCP/releases/download/v0.1.0/SHA256SUMS
 sha256sum<span class="w"> </span>-c<span class="w"> </span>--ignore-missing<span class="w"> </span>SHA256SUMS<span class="w">        </span><span class="c1"># macOS: shasum -a 256 -c --ignore-missing SHA256SUMS</span>
-java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server-0.1.0-alpha.6.jar<span class="w"> </span>--help
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server-0.1.0.jar<span class="w"> </span>--help
 </code></pre></div>
 <p>The JAR is the same runtime the other pages call <code>persidom-mcp-server.jar</code>. The skills zip
 (<code>persidom-mcp-skills-&lt;version&gt;.zip</code>) holds one folder per skill, in Agent Skills format, to unzip into your
