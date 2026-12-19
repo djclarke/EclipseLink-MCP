@@ -1266,7 +1266,7 @@ for you, and the tool name is the <code>name</code> inside. <code>model/Order.up
 <tbody>
 <tr>
 <td><code>set</code></td>
-<td>Attributes the caller passes. For a to-one relationship, the caller passes the target's key. <code>required</code>, <code>allowed</code>, <code>min</code> and <code>max</code> constrain values. On update, an attribute left out is unchanged, and <code>null</code> clears it</td>
+<td>Attributes the caller passes. For a to-one relationship, the caller passes the target's key. <code>required</code>, <code>allowed</code>, <code>min</code> and <code>max</code> constrain values. On create, an attribute whose column is <code>NOT NULL</code> is required unless a <code>copy</code> fills it or it says <code>required: false</code>. On update, an attribute left out is unchanged, and <code>null</code> clears it, except for a <code>NOT NULL</code> column</td>
 </tr>
 <tr>
 <td><code>fixed</code></td>
@@ -1294,6 +1294,13 @@ for you, and the tool name is the <code>name</code> inside. <code>model/Order.up
 </tr>
 </tbody>
 </table>
+<p>A <code>NOT NULL</code> column (mapped <code>nullable="false"</code>, which <code>init</code> writes) needs a value in every row, so a create's input
+schema lists it under <code>required</code> without saying so in the YAML, and an update that passes <code>null</code> for it is refused
+before anything is written. Write <code>required: false</code> only when the database fills the value itself, such as with a
+trigger. To require a value the database allows to be empty, there are two ways. <code>required: true</code> in one
+write's <code>set</code> requires it for that tool only, and existing rows may still be empty. <a href="../building-a-definition/#refine-it-edit"><code>edit required
+&lt;Entity&gt;.&lt;attr&gt;</code></a> makes it required across the model, for reads and every
+write, and needs every row to have a value first.</p>
 <p>Versions can never be set by a caller, and keys can't be changed. On create, a key the database or EclipseLink
 generates is left out, and any other key (a code, a composite key) is a required input. Which applies to each
 entity is its key generation: see <a href="../building-a-definition/#keys-on-create">keys on create</a>. Good patterns:</p>
