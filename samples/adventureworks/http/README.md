@@ -49,7 +49,7 @@ subject and client. `docker compose down` stops everything. The data resets with
    (RFC 9728) names Keycloak as the authorization server, which is how an MCP client finds where to sign in.
 2. **Two people sign in.** Both tokens carry the server's URL, `http://localhost:8080/mcp`, as audience; only
    the order desk's carries the realm role `adventureworks:write`.
-3. **Same server, different tools.** `tools/list` gives the analyst 11 tools and the order desk 15.
+3. **Same server, different tools.** `tools/list` gives the analyst 11 tools and the order desk 16.
 4. **Reads for everyone.** The analyst runs `report_sales_by_territory`.
 5. **Writes refused by token.** The analyst calls `update_sales_order` anyway: `403 insufficient_scope`,
    before the database is touched.
