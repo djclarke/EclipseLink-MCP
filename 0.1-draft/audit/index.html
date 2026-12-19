@@ -1138,7 +1138,8 @@ and <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-de
 </tr>
 </tbody>
 </table>
-<p>Failed calls and calls to unknown tools are logged too. The token itself is never logged. To turn audit lines off,
+<p>Failed calls and calls to unknown tools are logged too. Requests the server refuses before any tool runs (a missing or
+invalid token, or a missing scope, over HTTP) are not audit lines yet; they go to the server log. The token itself is never logged. To turn audit lines off,
 set <code>logging.audit: false</code> in the descriptor.</p>
 <p>Lines go to stderr, because stdout carries MCP messages on stdio. A container platform, or the MCP client's own log,
 collects them. Other sinks are an <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/open-questions.md#q12-audit-sink">open question</a>.</p>

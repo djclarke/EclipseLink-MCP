@@ -1203,6 +1203,8 @@ the other ways to connect, such as Claude Code with a token in a header.</p>
 <h2 id="not-built-yet">Not built yet<a class="headerlink" href="#not-built-yet" title="Permanent link">&para;</a></h2>
 <ul>
 <li>TLS served from a keystore, maximum concurrent calls, and per-caller rate limits.</li>
+<li>Security events for refused requests (<code>401</code> and <code>403</code>) in the audit stream, for collection by a SIEM. Today they
+  go to the server log only.</li>
 <li>Dynamic client registration in the sample realm, so clients register themselves.</li>
 <li>Opaque tokens (introspection). Only JWT access tokens are supported.</li>
 <li>Notifications from server to client over HTTP.</li>
