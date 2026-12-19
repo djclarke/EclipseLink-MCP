@@ -18,11 +18,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 import java.util.Map;
 
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -120,6 +123,31 @@ class DefinitionLoaderTest {
         DefinitionException e = assertThrows(DefinitionException.class,
                 () -> loader.resolve("${file:secrets/missing}", dir));
         assertTrue(e.getMessage().contains("Secret file not found"), e.getMessage());
+    }
+
+    @Test
+    void secretFileReadableByOthersGivesAWarning() throws IOException {
+        Assumptions.assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"),
+                "POSIX permissions only");
+        Path secret = Files.writeString(dir.resolve("db-password"), "hunter2\n");
+        Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString("rw-------"));
+        DefinitionLoader loader = new DefinitionLoader(n -> null);
+        assertEquals("hunter2", loader.resolve("${file:db-password}", dir));
+        assertEquals(List.of(), loader.warnings(), "600: no warning");
+
+        Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString("rw-r--r--"));
+        assertEquals("hunter2", loader.resolve("${file:db-password}", dir), "still resolves");
+        loader.resolve("${file:db-password}", dir);
+        assertEquals(1, loader.warnings().size(), "644: one warning, however often it is read");
+        String warning = loader.warnings().get(0);
+        assertTrue(warning.contains(secret.toString()) && warning.contains("rw-r--r--")
+                && warning.contains("chmod 600"), warning);
+        assertFalse(warning.contains("hunter2"), warning);
+
+        Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString("rw-r-----"));
+        DefinitionLoader group = new DefinitionLoader(n -> null);
+        group.resolve("${file:db-password}", dir);
+        assertEquals(1, group.warnings().size(), "640: the group can read it too");
     }
 
     @Test

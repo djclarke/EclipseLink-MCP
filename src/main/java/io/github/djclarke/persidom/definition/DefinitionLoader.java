@@ -84,6 +84,14 @@ public final class DefinitionLoader {
         return new DefinitionLoader(new SecretResolvers(name -> null, DefinitionLoader.class.getClassLoader()), true);
     }
 
+    /**
+     * Warnings from resolving references so far, such as a {@code ${file:...}} secret that other users can read.
+     * They name files, never secrets. The server prints them at startup and with {@code --validate}.
+     */
+    public List<String> warnings() {
+        return resolvers.warnings();
+    }
+
     /** What an offline loader puts in place of a reference that has no default. */
     public static final String OFFLINE_VALUE = "offline-check";
 

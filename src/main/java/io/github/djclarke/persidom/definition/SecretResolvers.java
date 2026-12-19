@@ -16,7 +16,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.TreeMap;
@@ -30,10 +36,11 @@ final class SecretResolvers {
     private static final Pattern ENV_NAME = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 
     private final Map<String, SecretResolver> byScheme = new TreeMap<>();
+    private final List<String> warnings = new ArrayList<>();
 
     SecretResolvers(Function<String, String> environment, ClassLoader plugins) {
         add(new Env(environment));
-        add(new FileSecret());
+        add(new FileSecret(warnings));
         try {
             for (SecretResolver r : ServiceLoader.load(SecretResolver.class, plugins)) {
                 add(r);
@@ -53,6 +60,11 @@ final class SecretResolvers {
             throw new DefinitionException("Two secret resolvers for scheme '" + r.scheme() + "': "
                     + previous.getClass().getName() + " and " + r.getClass().getName());
         }
+    }
+
+    /** Warnings found while resolving, such as a secret file that other users can read. Never holds a secret. */
+    List<String> warnings() {
+        return List.copyOf(warnings);
     }
 
     SecretResolver get(String scheme) {
@@ -83,9 +95,19 @@ final class SecretResolvers {
     /**
      * {@code ${file:PATH}}: the content of a file, such as a Docker or Kubernetes secret mounted at
      * {@code /run/secrets/...}. Relative paths resolve against the definition directory. Trailing line breaks
-     * are removed, since secret files usually end with one.
+     * are removed, since secret files usually end with one. Where the file system has POSIX permissions, a file
+     * that its group or other users can read gives a warning, as {@code ssh} does for a private key.
      */
     private static final class FileSecret implements SecretResolver {
+        private static final Set<PosixFilePermission> SHARED = EnumSet.of(
+                PosixFilePermission.GROUP_READ, PosixFilePermission.OTHERS_READ);
+
+        private final List<String> warnings;
+
+        FileSecret(List<String> warnings) {
+            this.warnings = warnings;
+        }
+
         @Override
         public String scheme() {
             return "file";
@@ -100,11 +122,29 @@ final class SecretResolvers {
             if (!Files.isRegularFile(file)) {
                 return null;
             }
+            checkPermissions(file);
             try {
                 return Files.readString(file, StandardCharsets.UTF_8).replaceAll("[\\r\\n]+\\z", "");
             } catch (IOException e) {
                 // The message names the file, never its content.
                 throw new DefinitionException("Cannot read secret file " + file, e);
+            }
+        }
+
+        /** Warns when the group or other users can read the file. Skipped where there are no POSIX permissions. */
+        private void checkPermissions(Path file) {
+            Set<PosixFilePermission> perms;
+            try {
+                perms = Files.getPosixFilePermissions(file);
+            } catch (UnsupportedOperationException | IOException | SecurityException e) {
+                return; // Windows, or a file system without POSIX permissions: nothing to check
+            }
+            if (perms.stream().anyMatch(SHARED::contains)) {
+                String warning = "Secret file " + file + " can be read by other users (permissions "
+                        + PosixFilePermissions.toString(perms) + "); restrict it with: chmod 600 " + file;
+                if (!warnings.contains(warning)) {
+                    warnings.add(warning);
+                }
             }
         }
     }

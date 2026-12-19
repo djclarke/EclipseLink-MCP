@@ -23,7 +23,7 @@ Items agreed for later milestones, so they are not lost. Each one links to the s
   `check` and `repo`, [Your own repository](../docs/your-repository.md)). Every 0.1.0 item is done.
 - [0.2.0](https://github.com/djclarke/Persidom-MCP/milestone/2):
   [T1 and T2](#definition-tests-spec-server-definition-37) ([#98](https://github.com/djclarke/Persidom-MCP/issues/98)),
-  [C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)),
+  ~~[C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/Persidom-MCP/issues/73))~~ (done),
   [L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)),
   [M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
   ~~[E1](#eclipselink-versions) ([#139](https://github.com/djclarke/Persidom-MCP/issues/139))~~ (done),
@@ -86,7 +86,7 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | C7 | ⏳ | `vault` resolver: HashiCorp Vault | Cloud packaging | Kubernetes or AppRole authentication. |
 | C8 | ⏳ | Token-based database login: RDS IAM, Azure AD (Azure SQL, PostgreSQL), Cloud SQL IAM | Cloud packaging | A token provider hook that fetches a fresh token as connections are opened. Also enables rotation without a restart. |
 | C9 | ⏳ | Oracle Wallet | Docs | The driver reads a wallet from the JDBC URL (`TNS_ADMIN`). Document it, and add a sample. |
-| C10 | 🔜 | Warn at startup when a `file` secret can be read by other users ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)) | Next | POSIX permissions check. |
+| C10 | ✅ | ~~Warn at startup when a `file` secret can be read by other users ([#73](https://github.com/djclarke/Persidom-MCP/issues/73))~~ | Next | **Done**: a POSIX permissions check as each file secret is read; a warning on stderr at startup and with `--validate` when the group or others can read it; skipped where there are no POSIX permissions ([secret file permissions](../docs/connections-and-monitoring.md#secret-file-permissions)). |
 
 ## Packaging (spec: [server-definition 3.5](server-definition.md#35-building-packages-package))
 

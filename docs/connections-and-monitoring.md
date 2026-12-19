@@ -50,7 +50,27 @@ A literal password fails validation. References are substituted into parsed valu
 change the YAML's structure.
 
 On a desktop, prefer `${file:...}` with a file only you can read over putting the password in the MCP client's
-`env` block, which stores it in plain text. OS keychains and cloud secret managers are planned as plugins (see the
+`env` block, which stores it in plain text.
+
+### Secret file permissions
+
+On Linux and macOS, the server checks each `${file:...}` secret as it reads it. If the file's group or other users
+can read it, the server still starts, but prints a warning on stderr at startup and with `--validate`, the way `ssh`
+warns about a private key. The warning names the file and its permissions, never its content:
+
+```text
+WARNING: Secret file /run/secrets/sales-db-password can be read by other users (permissions rw-r--r--); restrict it with: chmod 600 /run/secrets/sales-db-password
+```
+
+Make the file readable only by the account that runs the server:
+
+```shell
+chmod 600 ~/.persidom/sales-db-password
+```
+
+In a container, set the mode where the secret is mounted, for example `defaultMode: 0400` on a Kubernetes secret
+volume (its default, `0644`, gives the warning), or `mode: 0400` on a Docker swarm secret. Where the file system
+has no POSIX permissions, such as on Windows, the check is skipped without a word. OS keychains and cloud secret managers are planned as plugins (see the
 [roadmap](../design/roadmap.md)).
 
 Use an account with only the grants the server needs: read-only for a read-only server, and only the tables and
