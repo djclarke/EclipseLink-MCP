@@ -256,10 +256,21 @@ Higher rates on the same Mac, with 800 agents and 4 sender threads:
 | 512 | 2011.8 | 18.9 (116) | 5 | 34 | 56 | 5448 | 0 | 0 | 218 | 803 (15.9) | 138 (164) | 614 |
 | 768 | 901.4 | 240.7 (924) | 118 | 496 | 643 | 2481 | 0 | 129 | 96 | 559 (11.5) | 236 (254) | 813 |
 
-It held 2,000 calls per second at a p95 of 34 ms and broke down at 768 sessions per second. Neither the harness nor
-Colima's VM was short of CPU then, and the 129 failures never reached the server, so the limit is probably Colima's
-port forwarding from the Mac into the VM rather than the server. Running the harness inside the Compose network would
-tell the two apart.
+It held 2,000 calls per second at a p95 of 34 ms and broke down at 768 sessions per second, with 129 calls that
+never reached the server. The same rates with the harness on the Compose network (`./load-test.sh --in-network`),
+which bypasses Colima's port forwarding from the Mac into its VM:
+
+| Sessions/s | Calls/s | In flight, mean (max) | p50 ms | p95 ms | p99 ms | CONFLICT | BUSY | Other errors | GC pauses | Pause ms, total (max) | Heap after GC, mean (max) MB | Allocated per call KB |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 512 | 2010.0 | 6.0 (64) | 2 | 10 | 24 | 5461 | 0 | 0 | 216 | 585 (18.4) | 140 (212) | 434 |
+| 640 | 2503.2 | 47.8 (309) | 6 | 75 | 111 | 6788 | 0 | 0 | 260 | 1069 (14.0) | 155 (234) | 730 |
+| 768 | 2147.1 | 2267.8 (3200) | 112 | 3312 | 3493 | 8619 | 0 | 0 | 308 | 2109 (38.6) | 364 (623) | 1060 |
+
+So the failed calls were Colima's forwarding: on the Compose network none failed. The server kept up at 640 sessions
+per second (2,500 calls per second, p95 75 ms) and fell behind at 768, with the pool full, about 70 calls waiting for a
+connection and the rest queued ahead of it, so again no `BUSY` (roadmap M14). Other Java tests started on the Mac
+during this run and left almost no idle CPU at 768, so 768 is not this Mac's true limit; measure the maximum on a
+machine that runs nothing else.
 
 ## Connect an MCP client
 
