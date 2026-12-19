@@ -40,7 +40,7 @@
             <hint name="mcp.param.customerId" value="Optional customer id"/>
         </named-query>
         <named-query name="Order.orderDetails">
-            <description>One order as it is now, with its customer, its lines and their products. Sum the lines' lineTotal for the order's value. Use it first when an event names an order.</description>
+            <description>One order as it is now, with its customer, its lines and their products. Use it first when an event names an order. For the order's value, use report_order_value, which adds up the lines in the database.</description>
             <query>
                 SELECT o FROM Order o
                 WHERE o.id = :orderId
@@ -48,15 +48,28 @@
             <hint name="mcp.title" value="Order details"/>
             <hint name="mcp.param.orderId" value="The order's id"/>
         </named-query>
+        <named-query name="Order.orderValue">
+            <description>One order's value: the sum of its lines' lineTotal, added up by the database, with how many lines it has. Quote this figure rather than adding up the lines yourself.</description>
+            <query>
+                SELECT o.id AS orderId, COUNT(l.id) AS lineCount, SUM(l.lineTotal) AS orderValue
+                FROM Order o JOIN o.lines l
+                WHERE o.id = :orderId
+                GROUP BY o.id
+            </query>
+            <hint name="mcp.title" value="Order value"/>
+            <hint name="mcp.param.orderId" value="The order's id"/>
+        </named-query>
         <named-query name="Order.overdueOrders">
-            <description>OPEN orders whose promised date is before asOf (today), oldest promise first, each with its customer. These are the orders the customer is already waiting for. For an order's lines, use find_entity on Order.</description>
+            <description>OPEN orders whose promised date is before asOf (today), oldest promise first, each with its customer, optionally for one customer. These are the orders the customer is already waiting for. An order promised for asOf itself is not overdue yet. For an order's lines, use query_order_details.</description>
             <query><![CDATA[
                 SELECT o FROM Order o
-                WHERE o.status = 'OPEN' AND o.promisedDate < :asOf
+                WHERE o.status = 'OPEN' AND o.promisedDate < :asOf AND o.customer.id = :customerId
                 ORDER BY o.promisedDate, o.id
             ]]></query>
             <hint name="mcp.title" value="Overdue orders"/>
+            <hint name="mcp.optional" value="customerId"/>
             <hint name="mcp.param.asOf" value="Today's date (YYYY-MM-DD): open orders promised before it are overdue"/>
+            <hint name="mcp.param.customerId" value="Optional customer id: only this customer's overdue orders"/>
         </named-query>
         <named-query name="Order.lateOrders">
             <description>Customers with late orders whose promised date falls in a date range, with how many were late. An order is late when it shipped after its promised date, or is still OPEN and its promised date is before asOf (today). Cancelled orders are never late. Use query_entities on Order for the individual orders.</description>

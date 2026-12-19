@@ -16,7 +16,7 @@ reach:
 | Caller | Tools |
 |---|---|
 | Anyone allowed to connect | Browse 20 entities; reports `sales_by_territory`, `sales_by_channel`, `store_sales` and `top_products`; queries `open_orders`, `list_price_history` and `customer_addresses` |
-| A caller allowed to write | The same, plus `create_sales_order` (with its lines), `add_order_line`, `update_sales_order` (approve, ship or cancel) and `update_email_address` |
+| A caller allowed to write | The same, plus `create_sales_order` (with its lines), `add_order_line`, `update_sales_order` (approve, ship or cancel), `update_email_address` and `update_address` (correct a street address) |
 
 The definition's `tools.writes` is the most any caller can do. Who gets the write tools is decided per caller:
 
@@ -82,7 +82,7 @@ Steps 1 to 3 run today: see [http/README.md](http/README.md) for the Compose dem
 
 ## Agentic scenarios
 
-[SCENARIOS.md](SCENARIOS.md) walks through five tasks an agent would do with this server, each with the
+[SCENARIOS.md](SCENARIOS.md) walks through six tasks an agent would do with this server, each with the
 user's prompt, the tools called in order, the result and what it shows: an analyst finding out why France's
 sales dipped, an order desk handling a customer's change request, the same request when a colleague changed
 the order first (`CONFLICT`, forced refresh, decide with the user), a pricing review, and an analyst asking
@@ -257,6 +257,10 @@ docker rm -f adventureworks && docker run -d --name adventureworks -p 5432:5432 
 dropdb adventureworks && PGHOST=localhost samples/adventureworks/db/install.sh   # 3b
 ```
 
+A database built before `update_address` was added lacks its grant, and the tool returns `PERMISSION_DENIED`.
+Rebuild the image (`docker compose build`, or `docker build` as in 3a) or run 3b's install again, or grant it by
+hand as the owner: `GRANT UPDATE ON person.address TO mcp_adventureworks;`.
+
 ## The database
 
 `db/install.sh` builds it, and the `Dockerfile` runs it while building the image:
@@ -269,13 +273,15 @@ dropdb adventureworks && PGHOST=localhost samples/adventureworks/db/install.sh  
    - moves each identity sequence past the loaded ids (the port leaves them at 1);
    - declares two foreign keys the schema implies (a line's product and special offer);
    - adds a `version` column to `person.emailaddress` (sales orders already have `revisionnumber`);
+     `person.address` keeps no version column on purpose: `update_address` shows changed-attributes locking on a
+     table as published (only a grant is added);
    - seeds 20 in-process orders, two per territory, dated around the build date, because every historical
      order is shipped;
    - creates the two accounts below.
 
 | Account | Password | Used by | May |
 |---|---|---|---|
-| `mcp_adventureworks` | `adventureworks` | the server, for every caller | read every table; insert and update sales orders and lines; update email addresses |
+| `mcp_adventureworks` | `adventureworks` | the server, for every caller | read every table; insert and update sales orders and lines; update email addresses and addresses |
 | `mcp_reader` | `reader` | design time: `init`, `edit` and `shape.sh` | read every table; its sessions are read-only |
 | `postgres` | none | | owner; connects only from inside the container |
 
@@ -286,7 +292,8 @@ To use your own PostgreSQL instead of Docker, see [step 3b](#3b-the-database-on-
 `selection.yaml` picks 20 of the 68 tables. [`shape.sh`](shape.sh) runs `init` over it, then the `edit`
 commands that turn the generated model into the definition's: it removes row timestamps,
 card details and reverse lists nobody navigates, renames entities and attributes back to AdventureWorks'
-own names (PostgreSQL folds unquoted names to lower case), locks order lines through their order, adds
+own names (PostgreSQL folds unquoted names to lower case), locks order lines through their order and addresses by the columns a write changes (`lock-changed`: their table
+has no version column), adds
 descriptions and audit marks, and sets each entity's kind. Each edit is checked against the database as it is
 made. The table and column comments in the database become the descriptions agents see.
 
