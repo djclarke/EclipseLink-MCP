@@ -135,3 +135,23 @@ the definition repository's GitHub owner, with a domain namespace as an option);
 publish (proposed: no, it only writes the file and the CI template (D4) may run `mcp-publisher`, so nothing is listed
 without the user's step); and whether the Chinook sample should be listed as a demo entry (proposed: no until a real
 user asks, since the public registry is for servers people install).
+
+### S27. Security events for a SIEM
+
+*Proposed (2026-12-18):* refused requests become security event lines on the audit stream (roadmap X1 to X8), and a
+deployment's own log pipeline or an OpenTelemetry Collector delivers them to its SIEM. The server does not push to
+any SIEM itself. Reasons: every SIEM already collects container logs and OpenTelemetry, so this is vendor-neutral with
+no new infrastructure; the server stays stateless, with no queue or retry when a SIEM is down; and a pipeline delivers
+within seconds, which is near real time for attack detection. This settles the security part of
+[Q12](#q12-audit-sink): the same sink as the audit lines. Open points:
+
+- **Subject on a `401`.** A rejected token's claims are not trusted. Proposed: leave them out by default; an option
+  adds `unverifiedSubject` and `unverifiedIssuer`, marked as such, because "a forged token claiming to be the admin"
+  is useful to an analyst.
+- **Format.** Proposed: the current JSON shape by default, OCSF as an option (X4). OCSF by default would suit SIEMs
+  better but changes the audit line everyone reads today.
+- **Push channel.** Proposed: OTLP logs only (X5); syslog only on request. A direct integration with one vendor
+  (Splunk HTTP Event Collector, Sentinel, Elastic) would stay out of the runtime.
+- **Sample stack (X6).** Proposed: Grafana Loki with a Grafana alert rule, added to the sample's existing `monitoring`
+  profile, plus the Sigma rules as files. The alternatives are Wazuh (a free SIEM, heavier: several containers) or
+  OpenSearch with its Security Analytics plugin, which runs Sigma rules directly.

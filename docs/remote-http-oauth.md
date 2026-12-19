@@ -109,6 +109,8 @@ the other ways to connect, such as Claude Code with a token in a header.
 ## Not built yet
 
 - TLS served from a keystore, maximum concurrent calls, and per-caller rate limits.
+- Security events for refused requests (`401` and `403`) in the audit stream, for collection by a SIEM. Today they
+  go to the server log only.
 - Dynamic client registration in the sample realm, so clients register themselves.
 - Opaque tokens (introspection). Only JWT access tokens are supported.
 - Notifications from server to client over HTTP.

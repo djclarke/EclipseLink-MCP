@@ -35,7 +35,8 @@ and [2.10](../design/server-definition.md#210-change-history-and-change-records)
 | `change` | For a successful write: action, entity, key, versions before and after, and attribute names |
 | `definition` | The definition's fingerprint |
 
-Failed calls and calls to unknown tools are logged too. The token itself is never logged. To turn audit lines off,
+Failed calls and calls to unknown tools are logged too. Requests the server refuses before any tool runs (a missing or
+invalid token, or a missing scope, over HTTP) are not audit lines yet; they go to the server log. The token itself is never logged. To turn audit lines off,
 set `logging.audit: false` in the descriptor.
 
 Lines go to stderr, because stdout carries MCP messages on stdio. A container platform, or the MCP client's own log,
