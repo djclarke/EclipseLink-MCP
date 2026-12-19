@@ -136,6 +136,23 @@ publish (proposed: no, it only writes the file and the CI template (D4) may run 
 without the user's step); and whether the Chinook sample should be listed as a demo entry (proposed: no until a real
 user asks, since the public registry is for servers people install).
 
+### S28. Wallet for Docker Compose
+
+*Proposed (2026-12-19):* the wallet that the Compose samples run, and that `${openbao:...}` reads from, is
+[OpenBao](https://openbao.org) (roadmap C7, C12; spec 5.3.2). There is no Eclipse secrets server (Eclipse projects
+such as the Dataspace Connector use HashiCorp Vault), so the choice follows the open-source rule:
+
+| Option | Licence | Containers | Notes |
+|---|---|---|---|
+| **OpenBao** (proposed) | MPL-2.0 (OSI) | 1 | Linux Foundation (OpenSSF) fork of Vault; 2.6 released August 2026. Vault's HTTP API, so one resolver serves both. Database secrets engine for later short-lived logins (C13). |
+| HashiCorp Vault | BSL 1.1 since 2023 (not OSI) | 1 | The best known. Rejected as the sample's wallet for its licence, as Gatling's report module was; still readable through the same resolver. |
+| Infisical | MIT core, enterprise directory under its own licence | 3 (with PostgreSQL and Redis) | Friendly UI; own API, so a second resolver. |
+| CyberArk Conjur OSS | LGPL-3.0 | 2 (with PostgreSQL) | Heavier; own API. |
+
+Open points: whether the HTTP sample uses OpenBao by default (proposed: yes, since showing it is the point) or only
+under a Compose profile; and the scheme name (proposed: `openbao`, after the product the samples test against, rather
+than `vault`).
+
 ### S27. Security events for a SIEM
 
 *Proposed (2026-12-18):* refused requests become security event lines on the audit stream (roadmap X1 to X8), and a

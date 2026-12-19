@@ -28,7 +28,9 @@ Items agreed for later milestones, so they are not lost. Each one links to the s
   [M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
   ~~[E1](#eclipselink-versions) ([#139](https://github.com/djclarke/Persidom-MCP/issues/139))~~ (done),
   and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68))
-  and ~~[S8](#samples-see-samplesreadmemd) ([#119](https://github.com/djclarke/Persidom-MCP/issues/119))~~ (done).
+  ~~[S8](#samples-see-samplesreadmemd) ([#119](https://github.com/djclarke/Persidom-MCP/issues/119))~~ (done),
+  and the credential stores: [C1 and C11](#credentials-spec-server-definition-53) ([#162](https://github.com/djclarke/Persidom-MCP/issues/162), OS keychain) and
+  [C7 and C12](#credentials-spec-server-definition-53) ([#163](https://github.com/djclarke/Persidom-MCP/issues/163), OpenBao wallet in Compose).
 
 ## Two ways to use Persidom MCP
 
@@ -77,16 +79,20 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 
 | # | | Item | Milestone | Notes |
 |---|:-:|---|---|---|
-| C1 | ⏳ | `keychain` resolver: macOS Keychain, Windows Credential Manager, Linux Secret Service | Desktop | Removes the clear-text password from the client config. |
+| C1 | 🔜 | `keychain` resolver: macOS Keychain, Windows Credential Manager, Linux Secret Service, `${keychain:NAME}` ([5.3.1](server-definition.md#531-os-keychain-keychain)) ([#162](https://github.com/djclarke/Persidom-MCP/issues/162)) | Next | Removes the clear-text password from the client config. macOS and Linux call the OS's own tool (`security`, `secret-tool`); Windows calls `CredReadW` through JNA. |
 | C2 | ⏳ | `plugins/` folder and `--plugins <dir>` for resolver JARs, through a child classloader | Cloud packaging | Same pattern as `drivers/` (3.3). |
 | C3 | ⏳ | `aws-sm` resolver: AWS Secrets Manager | Cloud packaging | Optional JAR. Authenticates with the workload's IAM role. |
 | C4 | ⏳ | `azure-kv` resolver: Azure Key Vault | Cloud packaging | Managed identity. |
 | C5 | ⏳ | `gcp-sm` resolver: GCP Secret Manager | Cloud packaging | Workload identity. |
 | C6 | ⏳ | `oci-vault` resolver: OCI Vault | Cloud packaging | Instance or resource principal. |
-| C7 | ⏳ | `vault` resolver: HashiCorp Vault | Cloud packaging | Kubernetes or AppRole authentication. |
+| C7 | 🔜 | `openbao` resolver: OpenBao, and HashiCorp Vault through the same HTTP API, `${openbao:MOUNT/PATH#FIELD}` ([5.3.2](server-definition.md#532-openbao-openbao)) ([#163](https://github.com/djclarke/Persidom-MCP/issues/163)) | Next | In the core JAR: plain HTTPS with the JDK's client, no vendor SDK. KV version 2; token or AppRole login. Kubernetes and JWT login are C14. |
 | C8 | ⏳ | Token-based database login: RDS IAM, Azure AD (Azure SQL, PostgreSQL), Cloud SQL IAM | Cloud packaging | A token provider hook that fetches a fresh token as connections are opened. Also enables rotation without a restart. |
 | C9 | ⏳ | Oracle Wallet | Docs | The driver reads a wallet from the JDBC URL (`TNS_ADMIN`). Document it, and add a sample. |
 | C10 | 🔜 | Warn at startup when a `file` secret can be read by other users ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)) | Next | POSIX permissions check. |
+| C11 | 🔜 | `persidom secret set` and `persidom secret check`: store a secret in the keychain without echoing it, and check that every reference in a definition resolves, without printing a value ([5.3.3](server-definition.md#533-the-secret-command)) ([#162](https://github.com/djclarke/Persidom-MCP/issues/162)) | Next | The CLI side of C1, so the skill and a person by hand use the same steps. |
+| C12 | 🔜 | Wallet in the AdventureWorks HTTP Compose sample: an OpenBao container, a one-shot init container, and a server that reads its database password from OpenBao ([5.3.2](server-definition.md#532-openbao-openbao)) ([#163](https://github.com/djclarke/Persidom-MCP/issues/163)) | Next | The password leaves `compose.yaml`'s `mcp` service. Verified on a Mac with Colima, since the cloud container cannot pull images. |
+| C13 | ⏳ | Short-lived database logins from OpenBao's database secrets engine: a fresh PostgreSQL user per server start, revoked when its lease ends | Later | Needs the token provider hook (C8) to renew without a restart. |
+| C14 | ⏳ | More `openbao` logins: Kubernetes service account, JWT/OIDC (for example a Keycloak client credentials token), TLS client certificate | On request | AppRole and token cover Compose and most VMs. |
 
 ## Packaging (spec: [server-definition 3.5](server-definition.md#35-building-packages-package))
 

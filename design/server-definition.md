@@ -544,7 +544,7 @@ Claude Desktop / Claude Code (`mcpServers`), stdio. Other clients take the same 
 
 HTTP (later milestone): `{ "type": "http", "url": "https://host/mcp" }`.
 
-The client's `env` block keeps the password in clear text in the client's config file. Until a keychain resolver exists (5.3), a desktop user can set the descriptor's password to `${file:/Users/me/.secrets/sales-db.pw}` and leave the password out of `env`. That file should be readable by the user alone. Use an absolute path, because `~` is not expanded.
+The client's `env` block keeps the password in clear text in the client's config file. A desktop user can set the descriptor's password to `${keychain:sales-db}` (5.3.1, *proposed*) and store it once with `persidom secret set keychain:sales-db`, or to `${file:/Users/me/.secrets/sales-db.pw}`, and leave the password out of `env`. A secret file should be readable by the user alone. Use an absolute path, because `~` is not expanded.
 
 Clients may start several copies of one server (Claude Desktop starts extra copies for Cowork and Claude Code sessions), so a definition must tolerate concurrent processes. Client/server databases do. An embedded H2 file database needs `;AUTO_SERVER=TRUE` in its URL; `init` adds it, and the runtime explains a locked file in one line instead of failing with a stack trace.
 
@@ -1168,14 +1168,16 @@ connection:
 |---|---|---|
 | `env` | Environment variable | Built in (POC) |
 | `file` | File content, trailing line breaks removed; relative to the definition directory | Built in (POC) |
-| `keychain` | macOS Keychain, Windows Credential Manager, Linux Secret Service | Planned: desktop |
-| `aws-sm`, `azure-kv`, `gcp-sm`, `oci-vault`, `vault` | AWS Secrets Manager, Azure Key Vault, GCP Secret Manager, OCI Vault, HashiCorp Vault | Planned: cloud packaging |
+| `keychain` | macOS Keychain, Windows Credential Manager, Linux Secret Service (5.3.1) | *Proposed 2026-12-19:* built in, 0.2.0 |
+| `openbao` | OpenBao, or HashiCorp Vault through the same API (5.3.2) | *Proposed 2026-12-19:* built in, 0.2.0 |
+| `aws-sm`, `azure-kv`, `gcp-sm`, `oci-vault` | AWS Secrets Manager, Azure Key Vault, GCP Secret Manager, OCI Vault | Planned: cloud packaging, as plugins |
 
 A resolver implements `SecretResolver` (`scheme()`, `resolve(reference, definitionDir)`). Plugins are found with Java's `ServiceLoader`, so each cloud provider is a separate optional JAR and the core runtime has no cloud SDK. An unknown scheme fails startup and lists the available ones. *Proposed:* plugins load from a `plugins/` folder (and `--plugins <dir>`) through a child classloader, as JDBC drivers do (3.3). The POC finds plugins on the runtime classpath only.
 
 **Where each fits.**
 
-- **Desktop (stdio):** `env` from the client config works but keeps the password in clear text in that file. `file` with an owner-only file is better. A `keychain` resolver removes the secret from disk entirely.
+- **Desktop (stdio):** `env` from the client config works but keeps the password in clear text in that file. `file` with an owner-only file is better. The `keychain` resolver (5.3.1) removes the secret from disk entirely.
+- **Docker Compose and VMs without a cloud secret manager:** the `openbao` resolver (5.3.2) reads the password from an OpenBao server, so it appears in no Compose file, image or environment variable.
 - **Containers:** Kubernetes, ECS, Cloud Run and Docker inject secrets as environment variables or mounted files, so `env` and `file` cover them with no plugin.
 - **Cloud, direct from a secret manager:** the provider plugin, authenticated by the workload's own identity (IAM role, managed identity, workload identity). The plugin holds no credentials of its own.
 - **No stored password:** some databases accept a short-lived token from the workload's identity: AWS RDS IAM authentication, Azure AD for Azure SQL and PostgreSQL, Cloud SQL IAM. *Planned:* a token provider hook on the connection that fetches a fresh token as connections are opened, rather than once at startup.
@@ -1188,6 +1190,96 @@ A resolver implements `SecretResolver` (`scheme()`, `resolve(reference, definiti
 - Secrets are resolved once at startup, and are held only in the connection settings passed to EclipseLink. Rotation needs a restart until the token provider hook exists.
 - *Proposed:* warn at startup when a `file` secret can be read by other users.
 - The database account should be read-only and limited to the mapped tables. The runtime opens connections read-only where the driver supports it.
+
+#### 5.3.1 OS keychain (`keychain`)
+
+*Proposed 2026-12-19 (roadmap C1 and C11, 0.2.0).* For a server on a person's own computer, started by a desktop client.
+
+```yaml
+connection:
+  password: ${keychain:sales-db}
+```
+
+`NAME` is an entry in the operating system's credential store, under the service `persidom-mcp` and the account
+`NAME` (letters, digits, `.`, `_` and `-`). One fixed service keeps Persidom's entries together and easy to find in
+Keychain Access or Credential Manager. A missing entry resolves to null, so a `${keychain:NAME:-default}` default
+applies as for any reference, and without one startup fails with a hint to run `persidom secret set keychain:NAME`.
+
+| System | Store | How the resolver reads it |
+|---|---|---|
+| macOS | Login keychain, generic password | `/usr/bin/security find-generic-password -s persidom-mcp -a NAME -w`, which ships with macOS |
+| Linux | Secret Service over D-Bus (GNOME Keyring, KWallet 5.97 and later, KeePassXC) | `secret-tool lookup service persidom-mcp account NAME` (package `libsecret-tools`); a missing tool fails with that hint |
+| Windows | Credential Manager, generic credential `persidom-mcp/NAME` | `CredReadW` through JNA (Apache-2.0), the only new dependency |
+
+Reasons: the OS tools are maintained with the OS, so the runtime carries no keychain library (the Java ones are thin
+or unmaintained: `java-keyring`'s last release was 2023, Microsoft's `credential-secure-storage-for-java` was archived
+in 2025). On macOS, an entry written by `security` lets `security` read it back without a prompt, so a server that a
+desktop client starts in the background never waits on a dialog. The value goes from the tool's standard output
+into the connection settings only; the command line carries the name, never the value.
+
+A headless Linux machine usually has no unlocked Secret Service. There, use `file` or `openbao`.
+
+#### 5.3.2 OpenBao (`openbao`)
+
+*Proposed 2026-12-19 (roadmap C7 and C12, 0.2.0), wallet choice pending Doug ([S28](open-questions.md#s28-wallet-for-docker-compose)).*
+[OpenBao](https://openbao.org) is an open-source secrets server (MPL-2.0, under the Linux Foundation's OpenSSF), a
+fork of HashiCorp Vault that keeps Vault's HTTP API. One container runs it, so it fits a Docker Compose deployment
+that has no cloud secret manager. Because the API is the same, the resolver also reads from HashiCorp Vault; the
+samples and tests use OpenBao.
+
+```yaml
+connection:
+  user: ${openbao:secret/adventureworks/db#username}
+  password: ${openbao:secret/adventureworks/db#password}
+```
+
+The reference is `MOUNT/PATH#FIELD` for a KV version 2 secrets engine mounted at `MOUNT`: the resolver reads
+`GET /v1/MOUNT/data/PATH` and returns `FIELD`. `#FIELD` may be left out when the secret has exactly one field. A
+missing secret or field resolves to null, so a default applies. Each secret is read once at startup and cached for
+the rest of startup, so `user` and `password` from one secret cost one request.
+
+Where the server is and how it logs in come from the environment, with OpenBao's own variable names, so the
+definition stays the same in every deployment and holds no login:
+
+| Variable | Meaning |
+|---|---|
+| `BAO_ADDR` | Server URL, such as `https://bao.example.com:8200`. Required. `http://` works, with a warning at startup, for a Compose network. |
+| `BAO_TOKEN_FILE` or `BAO_TOKEN` | A token, preferably from a mounted file. |
+| `BAO_ROLE_ID` and `BAO_SECRET_ID_FILE` | AppRole login (`POST /v1/auth/approle/login`), used when no token is set. The secret ID is read from a file. |
+| `BAO_NAMESPACE` | Optional namespace. |
+| `BAO_CACERT` | Optional PEM file of the CA that signed the server's certificate. |
+
+`VAULT_*` names are accepted as fallbacks, so an existing Vault setup works unchanged. After reading, the resolver
+revokes a token it got from an AppRole login (`revoke-self`), so no live token stays in the server's memory.
+Resolver errors name the reference and the HTTP status, never a value or a token. The client is the JDK's
+`java.net.http.HttpClient` with the JSON parser the runtime already has: no vendor SDK, so the resolver ships in the
+core JAR.
+
+**The Compose sample** (`samples/adventureworks/http`, C12). An `openbao` service runs the server; a one-shot
+`openbao-init` service enables KV version 2 and AppRole, stores the database login, writes a policy that can only
+read `secret/data/adventureworks/db`, and writes the AppRole's role ID and secret ID to a volume that only the
+`mcp` service mounts. The `mcp` service no longer carries the database password. The demo runs OpenBao in dev mode
+(in memory, unsealed, a fixed root token that only `openbao-init` uses), and the README says what a real deployment
+does instead: persistent storage, unsealing, TLS, and no root token after setup.
+
+Later (C13): OpenBao's database secrets engine creates a short-lived PostgreSQL user for each server start and drops
+it when its lease ends, so no long-lived database password exists at all. That needs the token provider hook (C8).
+
+#### 5.3.3 The `secret` command
+
+*Proposed 2026-12-19 (roadmap C11).*
+
+```
+persidom secret set keychain:NAME        # prompt for the value without echo, and store it
+persidom secret check <definition>       # resolve every reference; print found or missing, never a value
+```
+
+`set` reads the value from the console without echo, or from standard input when it is not a terminal, and writes
+it with the same tool the resolver reads with (`security -i` fed `add-generic-password -U` on standard input,
+`secret-tool store`, which reads the value from standard input, or `CredWriteW`), so the value never appears on a
+command line, and a person, a script and the configuration skill all use one step. Only `keychain:` can be set; OpenBao secrets are
+written with OpenBao's own tools. `check` exits non-zero when a reference without a default is missing, so it fits a
+startup script or CI.
 
 ### 5.4 HTTP endpoint and OAuth
 
