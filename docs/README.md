@@ -22,6 +22,7 @@ to know what an agent can and cannot do with it. The precise rules for implement
 |---|---|
 | [Getting started](getting-started.md) | Clone and build, then run a sample or generate your own server; connect an MCP client, and check a definition with `--validate` |
 | [Building a server definition](building-a-definition.md) | Generate a definition from a database with `init`, refine it with `edit`, choose how creates get keys, preview tools with `call`, and the design-time skill that drives the loop |
+| [Testing a definition](testing-a-definition.md) | Tests in `tests/*.yaml` that call tools and check the JSON agents get, run with `--test` (each rolled back), with JUnit XML for CI |
 | [Your own repository](your-repository.md) | Check what your machine needs (`check`), generate into your own git repository on its own branch with one commit per accepted step (`repo start`, `repo commit`, `repo create`), and test and package with Maven (`repo build-file`) |
 
 ## Using a server

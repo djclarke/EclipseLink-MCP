@@ -15,6 +15,7 @@ package io.github.djclarke.persidom;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -105,5 +106,20 @@ class OrderDeskSampleTest {
                 Map.of("name", "Stark Industries", "region", "EAST")).get("item");
         assertEquals(100L, item.get("id"));
         assertEquals(1, ((Number) item.get("version")).intValue());
+    }
+
+    @Test
+    void theSampleDefinitionTestsPass() {
+        int orders = ((List<?>) tools.call("query_entities", Map.of("entity", "Order", "pageSize", 500))
+                .get("items")).size();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        int code = new io.github.djclarke.persidom.testing.TestCommand(env,
+                new java.io.PrintStream(out, true, java.nio.charset.StandardCharsets.UTF_8), System.err)
+                .run(new String[] {"--definition", DEFINITION.toString(), "--test"});
+        String printed = out.toString(java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(0, code, printed);
+        assertTrue(printed.contains("2 tests: 2 passed, 0 failed, 0 skipped"), printed);
+        assertEquals(orders, ((List<?>) tools.call("query_entities", Map.of("entity", "Order", "pageSize", 500))
+                .get("items")).size(), "the tests' orders were rolled back");
     }
 }

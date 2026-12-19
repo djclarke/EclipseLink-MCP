@@ -34,7 +34,7 @@ sales-db/                          # one server definition
 ├── prompts/
 │   └── quarterly-review.md        # author-defined MCP prompts (optional)
 ├── tests/
-│   └── order-details.yaml         # definition tests: tool calls and expected results; not served (optional, proposed, 3.7)
+│   └── order-details.yaml         # definition tests: tool calls and expected results; not served (optional, 3.7)
 ├── drivers/                       # JDBC driver JARs (optional, see 3.3)
 └── README.md                      # generated summary of the definition
 ```
@@ -773,8 +773,9 @@ server:
 
 ### 3.7 Definition tests: `tests/`
 
-*Proposed (2026-12-16), not built; roadmap T1 to T6, open points in
-[S20](open-questions.md#s20-definition-tests).* `--validate` (6) proves that a definition loads and that every tool
+*Proposed 2026-12-16; T1 and T2 built 2026-12-19 ([#98](https://github.com/djclarke/Persidom-MCP/issues/98)) as
+described here; T3 to T6 not built (roadmap); open points in [S20](open-questions.md#s20-definition-tests).* User
+guide: [Testing a definition](../docs/testing-a-definition.md). `--validate` (6) proves that a definition loads and that every tool
 resolves against the database; it says nothing about what a tool returns. Definition tests record what the user
 expects agents to see, as plain YAML beside the definition, so a model edit, a schema change in the database or a
 runtime upgrade that changes a result fails a test instead of reaching an agent.
@@ -818,15 +819,39 @@ steps:
 - **Assertions.** `count`, `minCount` and `maxCount` on the items, report rows or a collection; `fields` with exact
   values, `in`, `matches` (a regular expression), `present` or `absent`; `shape`, the attribute names every item has;
   and `error` with the expected code (`CONFLICT`, `PRECONDITION_FAILED`, `INVALID_PARAMETER`, `NOT_FOUND`, or a write
-  refused because `tools.writes` does not allow it). A step with no `expect` must simply succeed. Whole-result golden
-  files are not part of the proposal (S20).
+  refused because `tools.writes` does not allow it, which is `INVALID_PARAMETER` with an "Unknown tool" or "not
+  enabled" message). A step with no `expect` must simply succeed. Whole-result golden files are not part of the
+  proposal (S20).
+  - A top-level count counts the result's first list of `items`, `rows`, `versions` or `entities`, or 1 for `item`.
+  - Numbers compare by value, so `2.97` matches the decimal string `"2.97"` (4.2.1).
+  - `shape` lists the attribute names exactly, as the JSON has them.
+  - `${step.path}` works in `arguments` and in expected values. A string that is only a reference keeps the value's
+    JSON type; a reference inside text is replaced by its text.
+  - An unknown key in a test, step or `expect`, a bad path or regular expression, or a reference to a step that does
+    not exist fails the test with the file and step named, so a typo is never a silent pass.
 - **Transactions.** Each test runs in one database transaction that is rolled back at the end, like `call`'s dry run
   (7.5), so a write test leaves no rows, history or change records and can be run again. `--commit` does not apply.
   A later step in the test sees the earlier steps' writes, so a test can create the order it then reads (T6).
+  - *As built:* the test's EntityManager uses EclipseLink's exclusive connection mode (`Always`), so its read-only
+    queries run on the transaction's connection and see the test's own writes. A write's commit is a flush, and the
+    persistence context is cleared after every step, as each MCP call gets a fresh one.
+  - Each step runs under a JDBC savepoint. A step that fails (an expected `CONFLICT`, a constraint violation) is
+    rolled back to it, so the test goes on with the earlier steps' writes; on PostgreSQL a failed statement would
+    otherwise abort the whole transaction. The database must support savepoints (H2, PostgreSQL and Oracle do).
+  - The shared cache is cleared after each test, so nothing a rolled-back test read stays cached.
+  - Keys from sequences and identity columns are used up by rolled-back creates, as for any rolled-back insert.
+  - A write the account may not make (`PERMISSION_DENIED` on a write tool, not expected by the step) skips the test
+    with the reason (S20). `skip: <reason>` on a test skips it on purpose.
 - **Running.** `java -jar persidom-mcp-server.jar --definition <dir> --test [<test>...] [--test-report <dir>]` runs
   the tests against the descriptor's database, prints pass, fail or skipped per test with the first failed assertion
   and the JSON it saw, writes JUnit XML to `--test-report` for CI, and exits non-zero when a test fails. Test calls are
   audited like any call (5.5), with `"test": true` in the record.
+  - A test's name is its file's path under `tests/` without `.yaml`. Writes run as the definition enables them
+    (`tools.writes`), not as `call`'s dry run, which would also offer writes that are not enabled.
+  - The report is `<dir>/TEST-persidom-<server name>.xml`, one `testsuite` with a `testcase` per test.
+  - Exit codes: 0 when no test failed (skips allowed) or there is no `tests/` folder, 1 when a test failed or the
+    definition is invalid or its database cannot be reached, 2 for a usage error such as an unknown test name.
+  - The build file (D10) runs `--test --test-report target/persidom-tests` in `mvn verify`, after `--validate`.
 - **Not served, not packaged.** `tests/` is left out of the definition fingerprint (5.5) and out of every package
   (3.5.6): tests never change what agents see, and a package carries only what it serves.
 - **Who writes them.** The design-time skill writes one test for each query, report and write the user accepts, from

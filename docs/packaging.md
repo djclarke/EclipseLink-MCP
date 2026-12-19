@@ -54,6 +54,8 @@ A desktop bundle and a container image serve the same definition in two differen
   `--drivers <dir|jar>`. H2 is built in; any other database needs its driver in the package.
 - **Choose the writes.** The package carries exactly the writes in `tools.writes` and no more. Nothing at install or
   run time can add an entity or an action ([writes](writes-and-locking.md)).
+- **Run the tests** with `--test` ([Testing a definition](testing-a-definition.md)). They check what agents will get;
+  the package itself does not carry them.
 
 `package` checks the definition without its database, because the build machine often cannot reach it: the files,
 the mappings, entity kinds, locks, queries, reports and writes, against an empty in-memory database. Tables are
@@ -184,7 +186,7 @@ Every form holds the same pieces:
 | Path | What |
 |---|---|
 | `server/persidom-mcp-server.jar` | The Persidom MCP server |
-| `definition/` | The definition, unchanged (hidden files left out), with its `drivers/` |
+| `definition/` | The definition, unchanged (hidden files and [`tests/`](testing-a-definition.md) left out), with its `drivers/` |
 | `drivers/` | JDBC drivers given with `--drivers` or kept outside the definition |
 | `runtime/` | The Java runtime for the target (desktop bundle only) |
 | `manifest.json` | The MCP Bundle manifest (desktop bundle only) |
