@@ -1228,7 +1228,7 @@ your own git repository, one commit per step, with a Maven build that tests and 
 <span class="nb">cd</span><span class="w"> </span>Persidom-MCP
 mvn<span class="w"> </span>package
 </code></pre></div>
-<p>This builds the runtime, <code>target/persidom-mcp-server-0.1.0-SNAPSHOT.jar</code>, and runs the tests. The other pages
+<p>This builds the runtime, <code>target/persidom-mcp-server-0.2.0-SNAPSHOT.jar</code>, and runs the tests. The other pages
 call it <code>persidom-mcp-server.jar</code>. Use the full path to the JAR you built.</p>
 <p>The tests also create the sample database, an H2 file at <code>target/test-db/sales</code> with customers, products, orders
 and order lines. It has a read-only account, <code>MCP_READER</code>, and an account for the write sample, <code>MCP_ORDER_DESK</code>. To
@@ -1306,14 +1306,14 @@ summary, and exits. It exits non-zero on any error, so you can run it in CI.</p>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">SALES_DB_URL</span><span class="o">=</span><span class="s2">"jdbc:h2:file:</span><span class="nv">$PWD</span><span class="s2">/target/test-db/sales;AUTO_SERVER=TRUE"</span>
 <span class="nb">export</span><span class="w"> </span><span class="nv">SALES_DB_USER</span><span class="o">=</span>MCP_READER<span class="w"> </span><span class="nv">SALES_DB_PASSWORD</span><span class="o">=</span>reader
 
-java<span class="w"> </span>-jar<span class="w"> </span>target/persidom-mcp-server-0.1.0-SNAPSHOT.jar<span class="w"> </span>--definition<span class="w"> </span>samples/sales-db<span class="w"> </span>--validate
+java<span class="w"> </span>-jar<span class="w"> </span>target/persidom-mcp-server-0.2.0-SNAPSHOT.jar<span class="w"> </span>--definition<span class="w"> </span>samples/sales-db<span class="w"> </span>--validate
 </code></pre></div>
 <p>The summary lists each entity with its <a href="../entity-kinds/">kind</a>, the tools that will be served, the pool settings,
 and where metrics go. The server checks the same things every time it starts, and refuses to start, with a clear
 message, if anything is wrong. Typical causes are a column that no longer exists, a report path that doesn't
 resolve, or a write tool on an entity with no optimistic lock.</p>
 <h2 id="run-it">Run it<a class="headerlink" href="#run-it" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>target/persidom-mcp-server-0.1.0-SNAPSHOT.jar<span class="w"> </span>--definition<span class="w"> </span>samples/sales-db
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>target/persidom-mcp-server-0.2.0-SNAPSHOT.jar<span class="w"> </span>--definition<span class="w"> </span>samples/sales-db
 </code></pre></div>
 <p>By default the server speaks MCP over stdio, so an MCP client starts it as a child process. Logs and audit lines
 go to stderr, because stdout carries MCP messages. The server stops when the client closes its input (stdin), which
@@ -1364,7 +1364,7 @@ configuration:</p>
 <span class="w">  </span><span class="nt">"mcpServers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"sales-db"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"java"</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-jar"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/path/to/persidom-mcp-server-0.1.0-SNAPSHOT.jar"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"args"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"-jar"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/path/to/persidom-mcp-server-0.2.0-SNAPSHOT.jar"</span><span class="p">,</span>
 <span class="w">               </span><span class="s2">"--definition"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/path/to/Persidom-MCP/samples/sales-db"</span><span class="p">],</span>
 <span class="w">      </span><span class="nt">"env"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="nt">"SALES_DB_URL"</span><span class="p">:</span><span class="w"> </span><span class="s2">"jdbc:h2:file:/path/to/Persidom-MCP/target/test-db/sales;AUTO_SERVER=TRUE"</span><span class="p">,</span>
