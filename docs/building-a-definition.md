@@ -29,7 +29,8 @@ ask for. It shows you the agent's JSON after each change.
 
 You don't need a clone of this repository. Install the skill (below), open your coding agent in your own folder,
 ideally the git repository where the definition will live, and ask it to "configure a Persidom MCP server for my
-database". The skill fetches the runtime JAR for you: its script, `scripts/persidom-runtime.sh`, downloads the
+database". In a repository it works on its own branch and commits each step you accept, with the decision behind it
+([Your own repository](your-repository.md)). The skill fetches the runtime JAR for you: its script, `scripts/persidom-runtime.sh`, downloads the
 runtime release the skill was shipped with from [GitHub Releases](https://github.com/djclarke/Persidom-MCP/releases)
 once, into `~/.persidom-mcp/runtime/`, and checks it against the release's `SHA256SUMS`. It fetches a JDBC driver from
 Maven Central the same way, checked against Central's checksum. You need Java 21 or later, `curl` or `wget`, and

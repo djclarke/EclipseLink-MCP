@@ -2,7 +2,7 @@
 name: configure-server-from-schema
 description: Build a Persidom MCP server definition from an existing database with the user. Choose tables precisely, generate with init, simplify the model with validated edits, ask once whether the database is multitenant (and only then which entities belong to a tenant), classify each entity's kind, add named queries and named reports, and, only when the user asks, enable specific write scenarios with optimistic locking and change history for compliance evidence, checking the agent-facing JSON after every step.
 license: EPL-2.0 OR BSD-3-Clause
-compatibility: Needs a shell that can run java (Java 21 or later), and curl or wget with sha256sum or shasum to download the Persidom MCP runtime JAR from its GitHub release (scripts/persidom-runtime.sh); in a clone of the Persidom-MCP repository it uses the JAR the clone built instead. Works with any agent that supports Agent Skills; written and tested with Claude Code.
+compatibility: Needs a shell that can run java (Java 21 or later), and curl or wget with sha256sum or shasum to download the Persidom MCP runtime JAR from its GitHub release (scripts/persidom-runtime.sh); in a clone of the Persidom-MCP repository it uses the JAR the clone built instead. To generate into the user's git repository it also uses git, and Maven for the build file; gh or glab only to create that repository. Works with any agent that supports Agent Skills; written and tested with Claude Code.
 ---
 
 # Configure a Persidom MCP server from a schema
@@ -24,6 +24,7 @@ Persidom MCP is an incubator project: the definition format can still change. Wh
 - **One change at a time:** run it, show the result, and agree the next change.
 - **Read-only by default.** Never enable writes unless the user asks for a specific change agents should make. Then enable only the entities and actions agreed with them, settle each entity's lock, and recommend change history for it (step 8). For updates, write one `update_<entity>` operation over the attributes agents may change, and a named operation with a condition for each state change (`ship_order`). Versions are never settable, and keys never change; confirm how a created row gets its key before enabling a create (step 8c).
 - **Never commit a write while designing.** `call` runs write tools as a dry run (rolled back). Do not pass `--commit`.
+- **One git commit per accepted step** when the definition lives in a repository (step 0): once the user accepts a step, commit it with `repo commit`, which validates first and refuses a definition that fails. The message records what you asked and what the user answered. Never commit a step the user has not accepted, never commit on the default branch, never squash, and never push without asking.
 
 The skill needs no clone of the Persidom-MCP repository. Work in the user's own folder, ideally the git repository where the definition will live. First find the runtime JAR with the script in this skill's folder, and use the path it prints as `$JAR`:
 
@@ -41,15 +42,44 @@ java -jar $JAR edit --definition <dir> <operation> ...      # validated model ch
 java -jar $JAR relationships --definition <dir> [<Entity>...]   # to-one relationships, collections, rows per parent
 java -jar $JAR call --definition <dir> <tool> '<json>'      # the JSON an agent would get
 java -jar $JAR --definition <dir> --validate                # summary: entities, reports, queries, tools
+java -jar $JAR check [--url <jdbc-url> --user <user> --password-env <VAR> --drivers <jar>]   # prerequisites
+java -jar $JAR repo start --repo <dir|url> --path <path>    # the repository, its branch and the definition's folder
+java -jar $JAR repo commit --definition <dir> --step <step> --subject <change> --body <decisions>
+java -jar $JAR repo build-file --definition <dir>           # pom.xml: mvn verify validates, mvn package packages
 ```
 
 For databases other than H2, add `--drivers <jar or dir>` to `init`. It copies the driver into the definition's `drivers/` folder, so the other commands need no `--drivers`.
+
+## 0. The machine and the repository
+
+**a. Check the machine.** Run `java -jar $JAR check`. It reports Java 21 or later, git, Maven, and the optional `gh` and `glab`, and for anything missing it says how to get it on the user's platform. Pass those hints on; install nothing yourself unless the user asks. If `java -jar` fails with `UnsupportedClassVersionError`, Java is older than 21: suggest Eclipse Temurin 21 or later (https://adoptium.net). Git and Maven are needed only for the repository and its build; a user who just wants to try the skill can go on without them, in a plain folder, and skip the commit steps.
+
+**b. Choose the repository, once.** Ask: "Which git repository should the server definition go in, and where in it? For example `mcp/<name>` beside the application that owns the database." Then:
+
+- **An existing repository** (a local checkout, or a URL that git clones with the user's own credentials): `java -jar $JAR repo start --repo <dir or url> --path mcp/<name>`. It refuses uncommitted changes, a path holding other files, and a repository with no commits, and switches to the branch `persidom/<name>` (or `--branch`); it never works on the default branch. Explain a refusal and let the user fix it; do not stash or discard their changes. To continue a definition later, run the same command: it switches back to its branch.
+- **A new repository:** if `check` shows `gh` (GitHub) or `glab` (GitLab) signed in, offer to create it: "Shall I create a private repository `<name>` on GitHub with your gh sign-in?" Only after a yes: `java -jar $JAR repo create <name>` (`--host gitlab` for glab; `--public` only if the user asks), then `repo start` on the clone it names. Otherwise, or in a cloud session without the user's sign-in, ask the user to create an empty repository with a README on their host, then use it as above.
+- **No repository:** work in a plain folder; skip every `repo commit`, and suggest committing the folder at the end.
+
+In a repository, `init --out` is the definition folder `repo start` printed.
+
+**c. Committing a step.** After each step the user accepts (`init`, a group of `edit`s, the kinds, tenancy, each query, report or write), commit it:
+
+```sh
+java -jar $JAR repo commit --definition <dir> --step kinds --subject "Country and Currency are reference data" --body "Asked: can countries or currencies change while the server runs?
+Answer: only with a release.
+Applied: edit set-kind Country,Currency reference
+Checked: --validate passed"
+```
+
+The subject is `<change>`, and the command puts `<step>: ` in front (at most 72 characters in all). Steps: `init`, `edit`, `kinds`, `tenancy`, `queries`, `reports`, `writes`, `history`, `tests`, `build`, `ci`, `runtime`. The body has `Asked` and `Answer` for each question (in the user's words where they gave reasons, or `Answer: accepted the default`), `Applied` with the commands or files, and `Checked` with what you ran. Never put data values beyond the example the user already saw, and never a secret. The command adds the `Skill-Step`, `Runtime` and `Definition-Fingerprint` trailers; add the user's co-author trailer with `--trailer` only if they want one. The first commit writes a `.gitignore` in the definition folder (driver JARs, local secret files, build output). If the command says nothing changed, there is nothing to commit; if it says the definition does not pass `--validate`, fix that first.
 
 ## 1. Connection
 
 Ask for the JDBC URL, the user, and the name of the environment variable that holds the password. Suggest a read-only account limited to the tables of interest: the server can read whatever that account can (requirements 5.0). The user runs `export <VAR>=...` themselves.
 
 Only the H2 driver is bundled. For any other database, ask where the driver JAR is. If the user has none, offer to fetch it from Maven Central with the same script, which checks Central's checksum and prints the JAR's path (for PostgreSQL, `sh <this skill's folder>/scripts/persidom-runtime.sh driver org.postgresql:postgresql:42.7.4`), and pass that path with `--drivers`. A `No suitable driver` error means the driver is missing or does not match the URL.
+
+Then confirm the driver and the database answer: `java -jar $JAR check --url <jdbc-url> --user <user> --password-env <VAR> --drivers <jar>`. It names a missing driver's Maven coordinates, and shows the database's product, version and the user it connected as.
 
 ## 2. Choose the tables
 
@@ -375,7 +405,8 @@ If the user declines, respect it and note it in the definition's `README.md` und
 ## 9. Finish
 
 - Run `--validate` once more, and list the tools the server will expose. Say whether it is read-only, and if not, list the write tools, the account they need, each writable entity's lock, and whether it keeps row history and change records. List which entities are cached (`reference`), which are read fresh every call (`external`, `writable`), and, if the model is multitenant, which entities are shared and where the tenant comes from.
-- Suggest the user commit the definition folder to git. It contains no secrets.
+- **In a repository**, offer the build file: `java -jar $JAR repo build-file --definition <dir>` writes a `pom.xml` at the repository root that pins the runtime this skill used, fetches it from its GitHub release (checked against `SHA256SUMS`) and the JDBC driver from Maven Central, validates the definition in `mvn verify` and packages it as one JAR in `mvn package`. It never overwrites a `pom.xml` it did not write: if the repository already has one (a Java application), use `--out mcp/pom.xml`. Run `mvn verify` once with the user, then commit it with step `build` and the `--include` paths the command prints. Then offer to push the branch (`git push -u origin <branch>`, with the user's own git sign-in) and tell them to open the pull request on their host and merge with a merge commit or rebase merge, not a squash, so the step commits stay. Only push after a yes. The user guide page is `docs/your-repository.md`.
+- **Without a repository**, suggest the user commit the definition folder to git. It contains no secrets.
 - Ask which MCP client the user will connect with, and give its configuration with the definition path (spec 3.4; `docs/connecting-clients.md` covers Claude Desktop, Claude Code, VS Code, Eclipse Theia and your own agent). Every client needs the same command (`java -jar <JAR> --definition <dir>`) and the environment variable names from the descriptor. Remind the user the password goes in their environment, not in the file.
 - **Monitoring starts off.** `init` writes `monitoring.metrics: none`: no metrics are measured or sent, and a package leaves the OpenTelemetry libraries out. Do not turn metrics on yourself. Only if the user asks to watch the server (latency, errors, connection pool), set `metrics` to `prometheus` (a scrape endpoint on its own port) or `otlp` (pushed to an OpenTelemetry collector over HTTP) in the descriptor, or `${env:NAME:-none}` so each deployment chooses, and point them to `docs/connections-and-monitoring.md`. A package then keeps the OpenTelemetry libraries.
 - If the user will hand the server to colleagues, offer `package` (docs/packaging.md): `--as mcpb --target <platforms they name>` for a desktop bundle (Claude Desktop and other MCP Bundle clients) that asks for the connection at install and has writes off by default, `--as jar` for one JAR, or `--as image --target linux-x64` for HTTP hosting (needs `transport.http.auth`). Ask which platforms; never guess them. `server.version` must be set first.

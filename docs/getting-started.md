@@ -7,9 +7,9 @@ runtime once, then either run a sample or generate your own server, both from th
 
 A second way needs no clone and no Maven build: install only the skills, as a plain skills download for any agent
 that supports [Agent Skills](https://agentskills.io) or as a Claude Code plugin, and the skill downloads the released
-runtime JAR for you ([Install the skill](building-a-definition.md#install-the-skill)). Generating the server into
-your own git repository, with its build and CI, is still to come (roadmap
-[D1 and D2](../design/roadmap.md#two-ways-to-use-persidom-mcp)).
+runtime JAR for you ([Install the skill](building-a-definition.md#install-the-skill)), and generates the server into
+your own git repository, one commit per step, with a Maven build that tests and packages it
+([Your own repository](your-repository.md)).
 
 ## What you need
 
@@ -100,8 +100,9 @@ sales-db/
 The definition and the runtime are versioned separately. The descriptor's `apiVersion: persidom/v1` names the
 definition's format, and the runtime refuses a format it does not know. A definition does not yet name the runtime
 release it was tested with, so it runs on whichever runtime JAR starts it: run it with the build you tested, or
-[package](packaging.md) it, which bundles that runtime and records its checksum. Pinning the runtime release in the
-definition, with CI and packaging using exactly that release, is proposed on the
+[package](packaging.md) it, which bundles that runtime and records its checksum. In your own repository, the
+[build file](your-repository.md#4-test-and-package-with-maven) pins the release and checks its checksum. Pinning
+the release in the definition itself is proposed on the
 [roadmap](../design/roadmap.md#definition-repositories-spec-server-definition-36)
 (D7, D8).
 

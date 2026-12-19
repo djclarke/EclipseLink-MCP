@@ -47,6 +47,8 @@ import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
  * java -jar persidom-mcp-server.jar edit --definition &lt;dir&gt; &lt;operation&gt; ...
  * java -jar persidom-mcp-server.jar call --definition &lt;dir&gt; &lt;tool&gt; ['&lt;json&gt;']
  * java -jar persidom-mcp-server.jar package --definition &lt;dir&gt; --as jar|mcpb|image [--target ...]
+ * java -jar persidom-mcp-server.jar check [--definition &lt;dir&gt; | --url &lt;jdbc-url&gt; ...]
+ * java -jar persidom-mcp-server.jar repo create|start|commit|build-file ...
  * java -jar &lt;name&gt;-&lt;version&gt;.jar [--writes none] [--transport http]   (a bundled JAR, no --definition)
  * </pre>
  *
@@ -62,11 +64,11 @@ public final class Main {
         // started without LANG) the JVM would print every non-ASCII character as '?'. The stdio transport
         // writes UTF-8 bytes itself, so only the command line output needs this.
         System.setErr(utf8(FileDescriptor.err));
-        if ((args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate").contains(args[0]))
+        if ((args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo").contains(args[0]))
                 || List.of(args).contains("--validate")) {
             System.setOut(utf8(FileDescriptor.out));
         }
-        if (args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate").contains(args[0])) {
+        if (args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo").contains(args[0])) {
             String[] rest = java.util.Arrays.copyOfRange(args, 1, args.length);
             configureLogging("warn");
             int code = switch (args[0]) {
@@ -75,6 +77,10 @@ public final class Main {
                 case "relationships" -> new RelationshipsCommand(System::getenv, System.out, System.err).run(rest);
                 case "package" -> new PackageCommand(System::getenv, System.out, System.err).run(rest);
                 case "migrate" -> new io.github.djclarke.persidom.migrate.MigrateCommand(System.out, System.err).run(rest);
+                case "check" -> new io.github.djclarke.persidom.repo.CheckCommand(System::getenv, System.out, System.err)
+                        .run(rest);
+                case "repo" -> new io.github.djclarke.persidom.repo.RepoCommand(System::getenv, System.out, System.err)
+                        .run(rest);
                 default -> new CallCommand(System::getenv, System.out, System.err).run(rest);
             };
             if (code != 0) {
@@ -331,6 +337,7 @@ public final class Main {
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool),");
         out.println("package (JAR, desktop bundle or container image to hand to others):");
         out.println("  ... init --help | edit --help | relationships --help | call --definition <dir> <tool> '<json>' | package --help");
+        out.println("Your repository: check (prerequisites), repo create|start|commit|build-file (repo --help)");
         out.println("Upgrade: migrate --definition <dir> converts YAML queries, reports and writes (0.1.0-alpha.3 and earlier)");
     }
 
