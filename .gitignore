@@ -25,3 +25,7 @@ replay_pid*
 target/
 samples/retrieval-agent/.theia/
 samples/retrieval-agent/.agents/
+
+# Python bytecode (the docs build hooks)
+__pycache__/
+*.pyc

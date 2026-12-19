@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import io.github.djclarke.persidom.definition.DefinitionLoader;
 import io.github.djclarke.persidom.model.ModelRuntime;
 import io.github.djclarke.persidom.tools.ToolException;
 import io.github.djclarke.persidom.tools.ToolService;
@@ -200,5 +203,31 @@ class ToolServiceTest {
         assertEquals(ToolException.Code.INVALID_PARAMETER, assertThrows(ToolException.class,
                 () -> tools.call("report_sales_by_region",
                         Map.of("fromDate", "2026-07-01", "toDate", "2026-10-01", "groupBy", "status"))).code());
+    }
+    /**
+     * EclipseLink turns a named query whose WHERE is the primary key into a ReadObjectQuery (for a cache hit). It is
+     * still a read, and its tool returns a page like any other query (issue #119: the event agent sample's
+     * Order.orderDetails was rejected at startup).
+     */
+    @Test
+    void namedQueryByPrimaryKeyIsAQuery() throws Exception {
+        Path dir = TestDatabase.copyOf(TestDatabase.SAMPLE_DEFINITION);
+        Path orm = dir.resolve("model/Order.xml");
+        String byKey = """
+                <named-query name="Order.orderById">
+                    <description>One order by its id.</description>
+                    <query>SELECT o FROM Order o WHERE o.id = :orderId</query>
+                </named-query>
+                """;
+        String xml = Files.readString(orm);
+        int at = xml.indexOf("<named-query ");
+        Files.writeString(orm, xml.substring(0, at) + byKey + xml.substring(at));
+        try (ModelRuntime byKeyModel = ModelRuntime.start(new DefinitionLoader(TestDatabase.environment()).load(dir))) {
+            ToolService byKeyTools = new ToolService(byKeyModel);
+            Map<String, Object> out = byKeyTools.call("query_order_by_id", Map.of("orderId", 1004));
+            List<?> items = (List<?>) out.get("items");
+            assertEquals(List.of(1004L), items.stream().map(i -> ((Map<?, ?>) i).get("id")).toList());
+            assertTrue(((List<?>) byKeyTools.call("query_order_by_id", Map.of("orderId", 9999)).get("items")).isEmpty());
+        }
     }
 }

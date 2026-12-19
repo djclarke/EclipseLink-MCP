@@ -22,7 +22,7 @@ set -euo pipefail
 
 DRIVERS=${1:?usage: shape.sh <dir with the PostgreSQL JDBC driver>}
 HERE=samples/adventureworks
-JAR=$(ls target/persidom-mcp-server-*.jar | grep -v original | head -1)
+JAR=$(ls -t target/persidom-mcp-server-*.jar | grep -v original | head -1)
 export AW_DB_URL=${AW_DB_URL:-jdbc:postgresql://localhost:5432/adventureworks}
 export AW_READER_PASSWORD=${AW_READER_PASSWORD:-reader}
 WORK=$(mktemp -d)
