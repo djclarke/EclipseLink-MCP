@@ -657,8 +657,10 @@ order-desk-0.1.0-macos-aarch64.mcpb     # a zip
 
 ### 3.6 Generating into a git repository
 
-*Proposed (2026-12-16), not built; roadmap D1 to D5.* Today `init` writes to a local folder and the user commits it
-themselves. The design-time skill will instead generate the definition into a git repository the user chooses:
+*Proposed (2026-12-16); roadmap D1 to D5. As built (2026-12-19): D1, D2, D6, D9 and D10, as the runtime's `check`
+and `repo` commands ([docs](../docs/your-repository.md)); pushing (D3), the CI template (D4), provenance (D5) and the
+runtime pin in the descriptor (3.6.2) are not built.* The design-time skill generates the definition into a git
+repository the user chooses:
 
 - **Target.** An existing repository the user has created (a local checkout, or one the skill clones with the user's
   credentials), and a path in it, such as `mcp/sales-db/` beside the application that owns the database. The definition is the
@@ -679,10 +681,14 @@ themselves. The design-time skill will instead generate the definition into a gi
 - **Provenance.** `package` records the commit and whether the tree was clean in `package.json`; the startup line and
   audit records (5.5) carry the commit next to the definition fingerprint when it is known, so the two can be checked
   against each other.
-- **Build file.** *Proposed (D10).* The skill writes a build file at the repository root (Maven `pom.xml` first; no
+- **Build file.** *Built (D10, `repo build-file`).* The skill writes a build file at the repository root (Maven `pom.xml` first; no
   code) that fetches the pinned runtime and the JDBC driver, runs `--validate` and `--test` in `mvn verify`, and
   `package` in `mvn package`, so the user tests and packages the server from their own code base and CI runs the same
-  build.
+  build. Until the descriptor names the runtime (3.6.2), the build file's `persidom-mcp.version` property is the pin:
+  `generate-resources` downloads that release's JAR and `SHA256SUMS` from GitHub Releases into `~/.persidom-mcp/runtime/`
+  (the skill's cache), refuses and deletes a JAR whose SHA-256 does not match, and copies the JDBC driver from Maven
+  Central; `-Dpersidom-mcp.jar=<path>` uses another JAR. A repository whose root already has a `pom.xml` keeps it: the
+  command writes elsewhere with `--out`.
 - **Runtime version.** The definition names the runtime release it was built and tested with (3.6.2), so the
   repository says which Persidom MCP it needs, and CI and `package` use exactly that release.
 
@@ -713,7 +719,7 @@ Definition-Fingerprint: sha256:4f1c...e9
 ```
 
 - **Subject:** `<step>: <the change>` in under 72 characters. Steps are `init`, `edit`, `kinds`, `tenancy`, `queries`,
-  `reports`, `writes`, `history`, `tests`, `ci` and `runtime`.
+  `reports`, `writes`, `history`, `tests`, `build` (the build file, D10), `ci` and `runtime`.
 - **Body:** `Asked` and `Answer` for each question in the step (omitted for a step with no question, such as a
   default the user accepted without comment, which says `Answer: accepted the default`), `Applied` with the commands or
   files, and `Checked` with what was run. Generated text never includes data values beyond the example call the user
@@ -725,6 +731,10 @@ Definition-Fingerprint: sha256:4f1c...e9
   asks for a merge commit or rebase merge rather than a squash merge. A user who squashes anyway still has the pull
   request as the record.
 - **Changes by hand** need no special form; the skill only writes its own commits this way.
+- **As built** (2026-12-19): `repo commit --definition <dir> --step <step> --subject <change> --body <text>` validates
+  the definition against the database first and commits only if it passes, commits only the definition folder (and
+  `--include` paths) whatever else is staged, and adds the three trailers (plus any `--trailer`). It runs the user's own
+  `git`, so their identity, hooks and signing apply.
 
 #### 3.6.2 Which runtime a definition needs
 

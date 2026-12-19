@@ -77,6 +77,7 @@ nav:
   - Start here:
       - getting-started.md
       - building-a-definition.md
+      - your-repository.md
   - Using a server:
       - reading-data.md
       - queries-and-reports.md
