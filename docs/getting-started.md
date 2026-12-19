@@ -30,7 +30,7 @@ cd Persidom-MCP
 mvn package
 ```
 
-This builds the runtime, `target/persidom-mcp-server-0.1.0-SNAPSHOT.jar`, and runs the tests. The other pages
+This builds the runtime, `target/persidom-mcp-server-0.2.0-SNAPSHOT.jar`, and runs the tests. The other pages
 call it `persidom-mcp-server.jar`. Use the full path to the JAR you built.
 
 The tests also create the sample database, an H2 file at `target/test-db/sales` with customers, products, orders
@@ -117,7 +117,7 @@ summary, and exits. It exits non-zero on any error, so you can run it in CI.
 export SALES_DB_URL="jdbc:h2:file:$PWD/target/test-db/sales;AUTO_SERVER=TRUE"
 export SALES_DB_USER=MCP_READER SALES_DB_PASSWORD=reader
 
-java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db --validate
+java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar --definition samples/sales-db --validate
 ```
 
 The summary lists each entity with its [kind](entity-kinds.md), the tools that will be served, the pool settings,
@@ -128,7 +128,7 @@ resolve, or a write tool on an entity with no optimistic lock.
 ## Run it
 
 ```sh
-java -jar target/persidom-mcp-server-0.1.0-SNAPSHOT.jar --definition samples/sales-db
+java -jar target/persidom-mcp-server-0.2.0-SNAPSHOT.jar --definition samples/sales-db
 ```
 
 By default the server speaks MCP over stdio, so an MCP client starts it as a child process. Logs and audit lines
@@ -156,7 +156,7 @@ configuration:
   "mcpServers": {
     "sales-db": {
       "command": "java",
-      "args": ["-jar", "/path/to/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/persidom-mcp-server-0.2.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/sales-db"],
       "env": {
         "SALES_DB_URL": "jdbc:h2:file:/path/to/Persidom-MCP/target/test-db/sales;AUTO_SERVER=TRUE",

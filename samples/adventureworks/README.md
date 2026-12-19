@@ -224,7 +224,7 @@ the definition:
   "mcpServers": {
     "adventureworks": {
       "command": "/opt/homebrew/opt/openjdk@21/bin/java",
-      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.2.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/adventureworks/definition"],
       "env": { "AW_DB_PASSWORD": "adventureworks" }
     }

@@ -19,7 +19,7 @@
 
     <groupId>io.github.djclarke</groupId>
     <artifactId>persidom-mcp-server</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>0.2.0-SNAPSHOT</version>
     <name>Persidom MCP Server</name>
     <description>Incubator: codeless MCP server over an existing database, built on EclipseLink dynamic persistence (experimental, not a supported release)</description>
 

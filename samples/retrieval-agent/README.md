@@ -347,7 +347,7 @@ Anthropic's hosted models, so it is not the offline setup. In Claude Desktop's `
   "mcpServers": {
     "orders": {
       "command": "java",
-      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.1.0-SNAPSHOT.jar",
+      "args": ["-jar", "/path/to/Persidom-MCP/target/persidom-mcp-server-0.2.0-SNAPSHOT.jar",
                "--definition", "/path/to/Persidom-MCP/samples/retrieval-agent/definition",
                "--writes", "none"],
       "env": {
