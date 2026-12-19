@@ -36,8 +36,14 @@ final class SecretResolvers {
     private final Map<String, SecretResolver> byScheme = new TreeMap<>();
 
     SecretResolvers(Function<String, String> environment, ClassLoader plugins) {
+        this(environment, plugins, OsKeychain.system());
+    }
+
+    SecretResolvers(Function<String, String> environment, ClassLoader plugins, OsKeychain keychain) {
         add(new Env(environment));
         add(new FileSecret());
+        add(new KeychainSecret(keychain));
+        add(new OpenBaoSecret(environment));
         try {
             for (SecretResolver r : ServiceLoader.load(SecretResolver.class, plugins)) {
                 add(r);
@@ -56,6 +62,18 @@ final class SecretResolvers {
         if (previous != null) {
             throw new DefinitionException("Two secret resolvers for scheme '" + r.scheme() + "': "
                     + previous.getClass().getName() + " and " + r.getClass().getName());
+        }
+    }
+
+    /** Refuses a secret file that the group or other users can read (decision C10). */
+    static void checkSecretFile(Path file) {
+        FileSecret.checkPermissions(file);
+    }
+
+    /** Tells every resolver that the definition's references are resolved ({@link SecretResolver#done()}). */
+    void done() {
+        for (SecretResolver r : byScheme.values()) {
+            r.done();
         }
     }
 
@@ -118,7 +136,7 @@ final class SecretResolvers {
         }
 
         /** Refuses a file that the group or other users can read. Skipped where there are no POSIX permissions. */
-        private void checkPermissions(Path file) {
+        static void checkPermissions(Path file) {
             Set<PosixFilePermission> perms;
             try {
                 perms = Files.getPosixFilePermissions(file);
@@ -130,6 +148,19 @@ final class SecretResolvers {
                         + PosixFilePermissions.toString(perms) + "); restrict it to the account that runs the "
                         + "server, for example: chmod 600 " + file);
             }
+        }
+    }
+
+    /** {@code ${keychain:NAME}}: an entry in the operating system's credential store (spec 5.3.1). */
+    private record KeychainSecret(OsKeychain keychain) implements SecretResolver {
+        @Override
+        public String scheme() {
+            return "keychain";
+        }
+
+        @Override
+        public String resolve(String name, Path definitionDir) {
+            return keychain.read(name);
         }
     }
 }

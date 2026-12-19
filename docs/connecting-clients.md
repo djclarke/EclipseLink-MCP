@@ -73,8 +73,9 @@ stays on that page, where the user changes its settings later. See
 
 **Config file.** Without a bundle, add the server to the `mcpServers` section of `claude_desktop_config.json`,
 with `java` as the command and the bundled JAR as its argument, as in [Bundled JAR](packaging.md#bundled-jar).
-This needs Java 21 or later and leaves the password in the config file unless the descriptor reads it from a
-`${file:...}` secret ([Credentials](connections-and-monitoring.md#credentials)).
+This needs Java 21 or later and leaves the password in the config file unless the descriptor reads it from your
+computer's keychain with `${keychain:...}` or from a `${file:...}` secret
+([Credentials](connections-and-monitoring.md#credentials)).
 
 Claude Desktop may start more than one copy of a stdio server, for example for Cowork. A client/server database
 such as PostgreSQL needs nothing for this; an embedded H2 file needs `;AUTO_SERVER=TRUE`
@@ -186,8 +187,8 @@ rights through the identity provider, not through separate servers.
 | Route | Password |
 |---|---|
 | Desktop bundle | Entered at install, kept in the system's credential store by the client |
-| Client config | In the client's config as an environment variable, or in a file the descriptor reads with `${file:...}` |
-| Hosted server | With the deployment only, as an environment variable or a mounted secret. Users never see it |
+| Client config | In your computer's keychain (`${keychain:...}`, stored with `persidom secret set`), in a file the descriptor reads with `${file:...}`, or in the client's config as an environment variable |
+| Hosted server | With the deployment only, as an environment variable, a mounted secret, or in a secrets server such as OpenBao (`${openbao:...}`). Users never see it |
 
 ## Not built yet
 

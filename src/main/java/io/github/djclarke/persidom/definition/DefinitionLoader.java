@@ -35,7 +35,7 @@ import tools.jackson.dataformat.yaml.YAMLMapper;
 /**
  * Reads a server definition directory and validates its structure.
  *
- * <p>String values may use {@code ${env:NAME}}, {@code ${file:PATH}}, references of plugin
+ * <p>String values may use {@code ${env:NAME}}, {@code ${file:PATH}}, {@code ${keychain:NAME}}, references of plugin
  * {@link SecretResolver}s, a {@code :-default} on any of these, and {@code ${definition.dir}}.
  * Substitution happens on parsed values, so an environment value can never change the YAML structure.
  */
@@ -68,6 +68,11 @@ public final class DefinitionLoader {
      */
     public DefinitionLoader(Function<String, String> environment, ClassLoader plugins) {
         this(new SecretResolvers(environment, plugins), false);
+    }
+
+    /** For tests: {@code ${keychain:...}} reads {@code keychain} instead of the machine's own. */
+    public DefinitionLoader(Function<String, String> environment, OsKeychain keychain) {
+        this(new SecretResolvers(environment, DefinitionLoader.class.getClassLoader(), keychain), false);
     }
 
     private DefinitionLoader(SecretResolvers resolvers, boolean offline) {
@@ -111,7 +116,11 @@ public final class DefinitionLoader {
 
         JsonNode tree = readTree(descriptorFile);
         checkNoLiteralPassword(tree);
-        substitute(tree, dir);
+        try {
+            substitute(tree, dir);
+        } finally {
+            resolvers.done();
+        }
         Descriptor descriptor = convert(tree, Descriptor.class, descriptorFile);
         validate(descriptor, dir);
 
@@ -287,6 +296,14 @@ public final class DefinitionLoader {
         }
     }
 
+    /**
+     * Lets the resolvers drop what they hold after {@link #resolve} calls made outside {@link #load}, such as an
+     * OpenBao login token.
+     */
+    public void releaseSecrets() {
+        resolvers.done();
+    }
+
     public String resolve(String value, Path dir) {
         Matcher m = PLACEHOLDER.matcher(value);
         StringBuilder out = new StringBuilder();
@@ -323,6 +340,8 @@ public final class DefinitionLoader {
         return switch (scheme) {
             case "env" -> "Environment variable " + reference + " is not set";
             case "file" -> "Secret file not found: " + dir.resolve(reference).normalize();
+            case "keychain" -> "No keychain entry '" + reference + "' (service " + OsKeychain.SERVICE
+                    + "); store it with: persidom secret set keychain:" + reference;
             default -> "Secret ${" + scheme + ":" + reference + "} not found";
         };
     }

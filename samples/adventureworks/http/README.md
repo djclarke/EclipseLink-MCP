@@ -9,7 +9,7 @@ token, not from which server they reach:
 | `analyst` (`analyst`) | none | 11 read tools: entities, reports, named queries |
 | `orderdesk` (`orderdesk`) | `adventureworks:write` | The same, plus `create_sales_order`, `add_order_line`, `update_sales_order`, `update_email_address`, `update_address` |
 
-Three containers, started by one Compose file:
+Four containers and a one-shot setup, started by one Compose file:
 
 ```mermaid
 flowchart LR
@@ -17,10 +17,12 @@ flowchart LR
     keycloak["Keycloak :8180<br/>realm adventureworks"]
     mcp["Persidom MCP :8080/mcp<br/>stateless HTTP on Jetty,<br/>JWT checks with Nimbus"]
     db[("PostgreSQL<br/>adventureworks")]
+    bao["OpenBao<br/>the wallet: database login"]
     client -- "1 sign in, get a token" --> keycloak
     client -- "2 MCP + Bearer token" --> mcp
     mcp -. "signing keys (JWKS)" .-> keycloak
     mcp -- "JDBC, account mcp_adventureworks" --> db
+    mcp -. "0 at startup: AppRole login, read the password" .-> bao
 ```
 
 ## Run it
@@ -32,7 +34,7 @@ inside Docker from this checkout.
 ```sh
 cd samples/adventureworks/http
 docker compose up -d --build     # first time: a few minutes (loads the database, builds the server)
-docker compose ps                # db and keycloak "healthy", mcp "running"
+docker compose ps                # db, keycloak and openbao "healthy", mcp "running"
 ./demo.sh                        # the guided tour; Enter moves to the next step
 ```
 
@@ -47,7 +49,7 @@ subject and client. `docker compose down` stops everything. The data resets with
    (RFC 9728) names Keycloak as the authorization server, which is how an MCP client finds where to sign in.
 2. **Two people sign in.** Both tokens carry the server's URL, `http://localhost:8080/mcp`, as audience; only
    the order desk's carries the realm role `adventureworks:write`.
-3. **Same server, different tools.** `tools/list` gives the analyst 11 tools and the order desk 15.
+3. **Same server, different tools.** `tools/list` gives the analyst 11 tools and the order desk 16.
 4. **Reads for everyone.** The analyst runs `report_sales_by_territory`.
 5. **Writes refused by token.** The analyst calls `update_sales_order` anyway: `403 insufficient_scope`,
    before the database is touched.
@@ -57,6 +59,41 @@ subject and client. `docker compose down` stops everything. The data resets with
    order past the cache. Each server instance reads writable entities from the database every time, so several
    instances behind a load balancer cannot serve each other stale orders.
 8. **Audit.** Each call is logged with the token's subject and client id, never the token.
+
+## The wallet
+
+The server's database password is not in `compose.yaml`'s `mcp` service, its image or its environment. The
+server reads it from [OpenBao](https://openbao.org), an open-source secrets server (MPL-2.0) with HashiCorp Vault's
+API, when it starts:
+
+1. `openbao` runs OpenBao in dev mode. `openbao-init` runs [`openbao/init.sh`](openbao/init.sh) once: it stores
+   the database login at `secret/adventureworks/db`, writes a policy that can only read that secret, creates an
+   AppRole `adventureworks-mcp` with that policy, and puts the AppRole's role ID and a secret ID in the `approle`
+   volume, mode `600`, owned by the server's user. Then it exits.
+2. The `mcp` service mounts that volume read-only. Its image's definition says
+   `password: ${openbao:secret/adventureworks/db#password}`, and its environment says where OpenBao is and where
+   the AppRole files are (`BAO_ADDR`, `BAO_ROLE_ID_FILE`, `BAO_SECRET_ID_FILE`).
+3. At startup the server logs in with the AppRole, reads the secret once, and revokes its login token. Its
+   log shows a warning that OpenBao is reached over plain HTTP, which is fine on the Compose network only.
+
+See what is stored, and that the server's policy can read nothing else:
+
+```sh
+docker compose exec -e BAO_TOKEN=demo-root-token openbao bao kv get -mount=secret adventureworks/db
+docker compose exec -e BAO_TOKEN=demo-root-token openbao bao policy read adventureworks-mcp
+docker compose logs openbao-init mcp | grep -i openbao
+```
+
+The shared definition, [`../definition/persidom.yaml`](../definition/persidom.yaml), reads the password from
+`${env:AW_DB_PASSWORD}`, for the stdio flow of the [sample README](../README.md). The demo's `Dockerfile`
+changes that one line as it builds the image, and fails if the line isn't there.
+
+**Before you use this pattern for real.** Dev mode keeps everything in memory, starts unsealed, and has a fixed
+root token. A real deployment runs OpenBao with persistent storage, sealed and unsealed by its operators (or
+auto-unseal), with TLS (`BAO_ADDR=https://...`, and `BAO_CACERT` for a private CA), and no root token left after
+setup. An operator stores the login and creates the policy and AppRole once; the platform delivers the secret ID
+to the server (for example as an orchestrator secret mounted with mode `400`) rather than a shared volume. The
+server's options are in [Credentials](../../../docs/connections-and-monitoring.md#a-secrets-server-openbao).
 
 ## Watch it run: metrics
 
@@ -186,6 +223,7 @@ under `transport.http`, filled from environment variables that [`compose.yaml`](
 
 | Variable | Demo value | Meaning |
 |---|---|---|
+| `BAO_ADDR`, `BAO_ROLE_ID_FILE`, `BAO_SECRET_ID_FILE` | `http://openbao:8200`, `/run/openbao/role-id`, `/run/openbao/secret-id` | Where the wallet is, and the AppRole login the server uses to read its database password ([The wallet](#the-wallet)) |
 | `AW_PUBLIC_URL` | `http://localhost:8080/mcp` | The endpoint's URL as clients reach it: the OAuth resource and the audience every token must carry |
 | `AW_OAUTH_ISSUER` | `http://localhost:8180/realms/adventureworks` | Tokens must come from this issuer (`iss`) |
 | `AW_OAUTH_JWKS_URI` | `http://keycloak:8080/.../certs` | Where the server fetches the signing keys. Needed here because the server reaches Keycloak on the Compose network, not at `localhost:8180`; by default the keys are found through the issuer's discovery document |
@@ -228,6 +266,7 @@ The `compose.yaml` services other than the server pull these images. None is bui
 
 | What | Image | Licence | Used for |
 |---|---|---|---|
+| OpenBao | `openbao/openbao:2.7.4` | [MPL-2.0](https://github.com/openbao/openbao/blob/main/LICENSE) | The wallet that holds the database login, and the one-shot `openbao-init` setup. Run unmodified, as separate containers; the server only calls its HTTP API |
 | Keycloak | `quay.io/keycloak/keycloak:26.8.2` | [Apache-2.0](https://github.com/keycloak/keycloak/blob/main/LICENSE.txt) | The demo's authorization server |
 | Prometheus | `prom/prometheus:v3.16.0` | [Apache-2.0](https://github.com/prometheus/prometheus/blob/main/LICENSE) | `monitoring` profile: scrapes and stores the metrics |
 | Grafana | `grafana/grafana:13.3.3` | [AGPL-3.0](https://github.com/grafana/grafana/blob/main/LICENSE) | `monitoring` profile: the dashboard. Run unmodified; the dashboard JSON and provisioning files are this sample's own |

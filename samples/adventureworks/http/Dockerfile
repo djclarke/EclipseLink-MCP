@@ -27,10 +27,16 @@ RUN --mount=type=cache,target=/root/.m2 \
  && cp "$(ls target/persidom-mcp-server-*.jar | grep -v original)" /out/persidom-mcp-server.jar
 
 FROM eclipse-temurin:21-jre
-RUN useradd --system --no-create-home mcp
+# A fixed uid, so openbao-init can give the AppRole files to this user (compose.yaml).
+RUN useradd --system --no-create-home --uid 10001 mcp
 COPY --from=build /out/persidom-mcp-server.jar /opt/persidom-mcp/server/
 COPY --from=build /out/drivers /opt/persidom-mcp/drivers
 COPY samples/adventureworks/definition /opt/persidom-mcp/definition
+# The shared definition reads the password from ${env:AW_DB_PASSWORD}, for the stdio flow. This image reads it
+# from the OpenBao wallet instead (README.md, "The wallet"); the build fails if the line is not there to change.
+RUN grep -q 'password: ${env:AW_DB_PASSWORD}' /opt/persidom-mcp/definition/persidom.yaml \
+ && sed -i 's|password: ${env:AW_DB_PASSWORD}|password: ${openbao:secret/adventureworks/db#password}|' \
+        /opt/persidom-mcp/definition/persidom.yaml
 USER mcp
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/opt/persidom-mcp/server/persidom-mcp-server.jar", \

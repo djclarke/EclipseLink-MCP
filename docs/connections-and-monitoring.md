@@ -44,13 +44,102 @@ connection:
 |---|---|
 | `${env:NAME}` | An environment variable |
 | `${file:PATH}` | A file's content, such as a Docker or Kubernetes secret. Use an absolute path (`~` isn't expanded) |
+| `${keychain:NAME}` | An entry in your computer's keychain: macOS Keychain, Windows Credential Manager or Linux Secret Service ([below](#your-computers-keychain)) |
+| `${openbao:MOUNT/PATH#FIELD}` | A field of a secret in OpenBao, or HashiCorp Vault ([below](#a-secrets-server-openbao)) |
 | `${definition.dir}` | The definition folder |
 
 A literal password fails validation. References are substituted into parsed values, so an environment value can't
 change the YAML's structure.
 
-On a desktop, prefer `${file:...}` with a file only you can read over putting the password in the MCP client's
-`env` block, which stores it in plain text.
+On a desktop, keep the password in your computer's keychain with `${keychain:...}`, or in a file only you can read
+with `${file:...}`, rather than in the MCP client's `env` block, which stores it in plain text.
+
+### Your computer's keychain
+
+Store the password once, then refer to it by name:
+
+```shell
+java -jar persidom-mcp-server.jar secret set keychain:sales-db
+```
+
+```yaml
+connection:
+  password: ${keychain:sales-db}
+```
+
+`secret set` asks for the value twice without showing it, or reads it from standard input when that isn't a
+terminal (`printf '%s' "$PW" | ... secret set keychain:sales-db`). It replaces an existing entry. The name is up to
+128 letters, digits, `.`, `_` or `-`. Every entry is stored under the service `persidom-mcp`, so you can find,
+change or delete it with your system's own tools:
+
+| System | Where it is | The tool the server uses |
+|---|---|---|
+| macOS | Login keychain, *Keychain Access*: name `persidom-mcp`, account `sales-db` | `/usr/bin/security`, part of macOS |
+| Windows | *Credential Manager*, Windows Credentials: `persidom-mcp/sales-db` | PowerShell, part of Windows |
+| Linux | Your desktop keyring through Secret Service (GNOME Keyring, KWallet, KeePassXC): attributes `service persidom-mcp`, `account sales-db` | `secret-tool`, from the `libsecret-tools` package (Debian, Ubuntu) or `libsecret` (Fedora, Arch) |
+
+The server adds no keychain library: it asks the system's own tool, and the value travels only on that tool's
+standard input and output, never on a command line. On macOS the entry is written by `security`, which can read it
+back without a prompt, so a server your MCP client starts in the background never waits on a dialog. A missing entry
+stops the server with the command that stores it, unless the reference has a default
+(`${keychain:sales-db:-...}`).
+
+A server or container with no desktop session usually has no unlocked keyring. Use `${file:...}` or
+`${env:...}` there.
+
+### A secrets server: OpenBao
+
+Where there is no cloud secret manager, such as a Docker Compose deployment or a few VMs, the server can read its
+database login from [OpenBao](https://openbao.org), an open-source secrets server (MPL-2.0, under the Linux
+Foundation) that keeps HashiCorp Vault's HTTP API. The [AdventureWorks HTTP sample](../samples/adventureworks/http/README.md#the-wallet)
+runs one in Compose.
+
+```yaml
+connection:
+  user: ${openbao:secret/sales/db#username}
+  password: ${openbao:secret/sales/db#password}
+```
+
+The reference is `MOUNT/PATH#FIELD` in a KV version 2 secrets engine mounted at `MOUNT` (the first part of the
+path). `#FIELD` can be left out when the secret has one field. A missing secret or field uses the reference's
+default, if it has one. Each secret is read once, so `user` and `password` from one secret cost one request.
+
+Where OpenBao is and how the server logs in come from the environment, with OpenBao's own names, so the
+definition is the same in every deployment:
+
+| Variable | Meaning |
+|---|---|
+| `BAO_ADDR` | The server's URL, such as `https://bao.example.com:8200`. Required. `http://` works, with a warning in the log, for a private network such as Compose's |
+| `BAO_TOKEN_FILE` or `BAO_TOKEN` | A token. Prefer the file |
+| `BAO_ROLE_ID` (or `BAO_ROLE_ID_FILE`) and `BAO_SECRET_ID_FILE` (or `BAO_SECRET_ID`) | An AppRole login, used when no token is set. `BAO_APPROLE_MOUNT` names its mount if it isn't `approle` |
+| `BAO_NAMESPACE` | A namespace, sent as `X-Vault-Namespace` |
+| `BAO_CACERT` | A PEM file of the CA that signed OpenBao's certificate, for a private CA |
+
+The token, role ID and secret ID files follow the same rule as `${file:...}`: the server stops if others can read
+them. After an AppRole login, the server revokes its token once every reference is resolved, so no live token stays
+in its memory. A missing login, a refused request (`HTTP 403`) or an unreachable server stops the server with a
+message that names the reference and OpenBao's own error text, never a value or a token. Give the server's role a
+policy that can read only its own secret, such as:
+
+```hcl
+path "secret/data/sales/db" {
+  capabilities = ["read"]
+}
+```
+
+**HashiCorp Vault** has the same API, so the same reference reads from it, and `VAULT_ADDR`, `VAULT_TOKEN` and the
+other `VAULT_*` names work as fallbacks. It is not part of the tests (roadmap C15). Azure Key Vault, AWS, GCP and
+OCI have their own APIs and are planned as their own schemes (roadmap C3 to C6).
+
+### Checking a definition's secrets
+
+```shell
+java -jar persidom-mcp-server.jar secret check my-definition
+```
+
+lists every `${...}` reference in `persidom.yaml` with `found`, `not set, default used` or `missing` and the reason,
+never a value, and exits with 1 when a reference without a default is missing. Run it after `secret set`, or in a
+startup script.
 
 ### Secret file permissions
 
@@ -80,8 +169,8 @@ There is no setting to turn the check off. In a container, set the mode where th
 - **Docker Compose** (without swarm): the secret is the host file, with its owner and mode. Give the file to the
   container's user on the host (`chown`) and `chmod 600` it.
 
-Where the file system has no POSIX permissions, such as on Windows, the check is skipped. OS keychains and cloud secret managers are planned as plugins (see the
-[roadmap](../design/roadmap.md)).
+Where the file system has no POSIX permissions, such as on Windows, the check is skipped. Cloud secret managers
+are planned (see the [roadmap](../design/roadmap.md#credentials-spec-server-definition-53)).
 
 Use an account with only the grants the server needs: read-only for a read-only server, and only the tables and
 actions its write operations change otherwise. Any caller can read whatever this account can read.
@@ -212,4 +301,5 @@ Prometheus and Grafana with a dashboard that has a pool sizing row, and a script
 
 - An external connection pool or JNDI `DataSource` (`connection.dataSource`).
 - Traces per tool call.
-- Keychain and cloud secret manager plugins.
+- Cloud secret managers (roadmap C3 to C6), and short-lived database logins from OpenBao's database secrets engine
+  (C13).

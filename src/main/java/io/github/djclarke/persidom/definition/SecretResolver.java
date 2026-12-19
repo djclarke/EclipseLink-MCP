@@ -34,4 +34,11 @@ public interface SecretResolver {
      * @throws DefinitionException when the reference is malformed or the store cannot be read
      */
     String resolve(String reference, Path definitionDir);
+
+    /**
+     * Called once every reference in a definition has been resolved, so a resolver can drop what it no longer
+     * needs, such as a login token. The default does nothing.
+     */
+    default void done() {
+    }
 }
