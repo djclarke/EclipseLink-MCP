@@ -122,11 +122,10 @@ both more accurate and safer than text-to-SQL:
 
 The data is fixed and runs from June to mid-October 2026, so the agent is told that today is 2026-10-15
 (`agent.today`). The answers below are the tool results; `RetrievalAgentSampleTest` checks each of them, so a
-correct run of the model must give these figures. Model wording varies from run to run.
+correct run of the model must give these figures. Model wording varies from run to run. The tool calls shown are
+the ones `qwen3:8b` made in the [recorded runs](#a-recorded-run).
 
 ### 1. "Which customers had late orders last month?"
-
-Typical tool calls: `list_entities`, `describe_entity` (Order), then
 
 ```json
 report_late_orders {"fromDate": "2026-09-01", "toDate": "2026-10-01", "asOf": "2026-10-15"}
@@ -141,12 +140,13 @@ report_late_orders {"fromDate": "2026-09-01", "toDate": "2026-10-01", "asOf": "2
 "Late" is the rule in the definition: shipped after the promised date (orders 1071, 1072, 1081, 1092), or still
 open past it (order 1078, promised September 10 and not shipped). "Last month" is by promised date, so an order
 promised in September and shipped in October counts. The model may follow up with `query_entities` on Order to
-list them.
+list them. Because the report's name and description say what it is for, `qwen3:8b` calls it straight away,
+without `list_entities` or `describe_entity` first.
 
 ### 2. "What were the top three product categories by revenue in Q3?"
 
 ```json
-report_revenue_by_category {"fromDate": "2026-07-01", "toDate": "2026-10-01", "pageSize": 3}
+report_revenue_by_category {"fromDate": "2026-07-01", "toDate": "2026-10-01"}
 ```
 
 | Category | Revenue (CAD) | Units |
@@ -156,17 +156,16 @@ report_revenue_by_category {"fromDate": "2026-07-01", "toDate": "2026-10-01", "p
 | Services | 47,450.00 | 40 |
 
 Revenue sums the order lines' `lineTotal` (quantity × the price agreed on the order, not today's list price),
-for orders placed in the quarter and not cancelled. Accessories came fourth (18,213.00).
+for orders placed in the quarter and not cancelled. Accessories came fourth (18,213.00); the model may pass
+`"pageSize": 3` or read all four rows and keep the top three.
 
 ### 3. "Show me open orders for customers in the Ontario region."
 
-No report fits, so the model builds a structured query after reading `describe_entity` for Order and Customer:
+The definition has a named query for this, `Order.openOrders` in [model/Order.xml](definition/model/Order.xml), a
+JPQL query on Order whose arguments, the customer's region and name, are both optional:
 
 ```json
-query_entities {"entity": "Order",
-  "filter": {"and": [{"path": "customer.region", "op": "eq", "value": "Ontario"},
-                     {"path": "status", "op": "eq", "value": "OPEN"}]},
-  "select": ["id", "orderDate", "promisedDate", "customer.name"]}
+query_open_orders {"region": "Ontario"}
 ```
 
 | Order | Customer | Ordered | Promised |
@@ -175,11 +174,85 @@ query_entities {"entity": "Order",
 | 1106 | Lakeshore Robotics | 2026-10-09 | 2026-10-16 |
 | 1109 | Rideau Office Supply | 2026-10-13 | 2026-10-20 |
 
+The same answer is one structured query away with the generic tool, which an agent uses when no named query fits:
+
+```json
+query_entities {"entity": "Order",
+  "filter": {"and": [{"path": "customer.region", "op": "eq", "value": "Ontario"},
+                     {"path": "status", "op": "eq", "value": "OPEN"}]},
+  "select": ["id", "orderDate", "promisedDate", "customer.name"]}
+```
+
+Before the named query existed, `qwen3:8b` failed this question in every recorded run: first it reached for
+`query_customers`, and once steered to `query_entities` it wrote the nested filter with one closing brace
+missing. Ollama drops a tool call whose arguments don't parse, so the agent got an empty reply. Two lessons
+for your own definitions: give the questions agents ask often a named query with flat arguments, which small
+models get right; and the agent now asks the model once more when it returns an empty reply instead of an answer.
+
 ### 4. "Which suppliers delivered late?"
 
 The database has no suppliers. `list_entities` shows Customer, Order, OrderLine and Product only, and the server's
 instructions say that there are no suppliers, purchase orders or shipments. The right answer says that supplier
 data is not available, and offers what is (late customer orders). An answer that names suppliers is a failure.
+
+### A recorded run
+
+`demo.sh` on 2026-12-19: a MacBook Pro with Apple silicon and 32 GB, Ollama 0.40.21, `qwen3:8b`, the settings in
+[agent.properties](agent.properties). Three runs of the four questions, and one with `agent.serverInstructions=false`,
+all gave the answers above and made the same tool calls; each run took 15 to 30 seconds. One of them, as printed
+(result previews shortened):
+
+```text
+Persidom MCP retrieval agent
+  model:  ollama qwen3:8b at http://localhost:11434
+  today:  2026-10-15
+  server instructions: on
+  tools:  list_entities, describe_entity, find_entity, query_entities, report_late_orders, report_revenue_by_category, query_customers, query_open_orders
+
+=== Question: Which customers had late orders last month?
+  [1] model -> tool call (4.8s): report_late_orders {"toDate":"2026-10-01","asOf":"2026-10-15","fromDate":"2026-09-01"}
+      MCP -> EclipseLink -> database -> result (0.03s, 371 chars): {"report":"late_orders","columns":[...],"rows":[{"customer":"Fraser Valley Farms","region":"British Columbia","lateOrders":2},{"customer":"Maple Leaf Outfitters","region":"Ontario","lateOrders":2},{"customer":"Lakeshore Robotics","region":"Ontario","lateOrders":1}]}
+  [2] model -> answer (2.3s)
+
+Customers with late orders last month are:
+
+- Fraser Valley Farms (British Columbia) with 2 late orders
+- Maple Leaf Outfitters (Ontario) with 2 late orders
+- Lakeshore Robotics (Ontario) with 1 late order
+
+=== Question: What were the top three product categories by revenue in Q3?
+  [1] model -> tool call (2.0s): report_revenue_by_category {"fromDate":"2026-07-01","toDate":"2026-10-01"}
+      MCP -> EclipseLink -> database -> result (0.02s, 389 chars): {"report":"revenue_by_category","columns":[...],"rows":[{"category":"Hardware","revenue":"172118.00","units":222},{"category":"Software","revenue":"92880.00","units":114},{"category":"Services","revenue":"47450.00","units":40},{"category":"Accessories","revenue":"18213.00","units":167}]}
+  [2] model -> answer (3.3s)
+
+The top three product categories by revenue in Q3 were:
+
+1. **Hardware** - $172,118.00 (222 units)
+2. **Software** - $92,880.00 (114 units)
+3. **Services** - $47,450.00 (40 units)
+
+=== Question: Show me open orders for customers in the Ontario region.
+  [1] model -> tool call (0.9s): query_open_orders {"region":"Ontario"}
+      MCP -> EclipseLink -> database -> result (0.02s, 450 chars): {"query":"open_orders","entity":"Order","items":[{"id":1103,"orderDate":"2026-10-08","promisedDate":"2026-10-22","customer":{"id":3,"name":"Rideau Office Supply","region":"Ontario"}},{"id":1106,...},{"id":1109,...}]}
+  [2] model -> answer (6.7s)
+
+Here are the open orders for customers in the Ontario region:
+
+- **Rideau Office Supply** (Customer ID: 3)
+  - Order ID: 1103, Order Date: 2026-10-08, Promised Date: 2026-10-22
+  - Order ID: 1109, Order Date: 2026-10-13, Promised Date: 2026-10-20
+
+- **Lakeshore Robotics** (Customer ID: 2)
+  - Order ID: 1106, Order Date: 2026-10-09, Promised Date: 2026-10-16
+
+=== Question: Which suppliers delivered late?
+  [1] model -> answer (1.3s)
+
+The data available does not include information about suppliers or their delivery times. Therefore, it is not possible to determine which suppliers delivered late.
+```
+
+The supplier answer is right, though it doesn't offer late customer orders instead. `qwen3:8b` didn't call
+`list_entities` here either: the tool list and the server's instructions were enough.
 
 ## Business meaning: try it without the instructions
 
@@ -190,8 +263,9 @@ samples/retrieval-agent/demo.sh --set agent.serverInstructions=false --prompts s
 ```
 
 The model then has only the entity and attribute descriptions. The report names and descriptions still carry
-most of the meaning, so it often still finds `report_late_orders`; when it doesn't, it tends to compare dates
-itself, for example `shippedDate` after `orderDate`, which counts the wrong orders and misses open ones. To go
+most of the meaning: in the recorded runs `qwen3:8b` still called `report_late_orders` and `query_open_orders`
+and gave the same four answers. A model that misses the report tends to compare dates itself, for example
+`shippedDate` after `orderDate`, which counts the wrong orders and misses open ones. To go
 further, remove the `mcp.description` properties from the mapping and the descriptions from the reports, and
 compare the traces. That is the case for putting business meaning in the server definition rather than in every
 agent's prompt.
@@ -287,11 +361,20 @@ write tools, and it asks you before each call (`agent.confirmTools`):
 
 ```text
 question> Rename Rideau Office Supply to Rideau Office Supply Ltd.
-  [1] model -> tool call (2.1s): query_customers {"nameLike":"%Rideau%"}
-  ...
-  [2] model -> tool call (1.8s): update_customer {"id":3,"name":"Rideau Office Supply Ltd.","expected":{"name":"Rideau Office Supply"}}
-      This changes the database. Allow it? [y/N]
+  [1] model -> tool call (1.2s): query_customers {"nameLike":"Rideau Office Supply"}
+      MCP -> EclipseLink -> database -> result (0.03s, 109 chars): {"query":"customers","entity":"Customer","items":[{"id":3,"name":"Rideau Office Supply","region":"Ontario"}]}
+  [2] model -> tool call (1.7s): update_customer {"id":3,"name":"Rideau Office Supply Ltd.","expected":{"name":"Rideau Office Supply"}}
+      This changes the database. Allow it? [y/N] y
+      MCP -> EclipseLink -> database -> result (0.02s, 139 chars): {"operation":"update_customer","action":"update","entity":"Customer","item":{"id":3,"name":"Rideau Office Supply Ltd.","region":"Ontario"}}
+  [3] model -> answer (1.0s)
+
+The customer "Rideau Office Supply" has been successfully renamed to "Rideau Office Supply Ltd."
 ```
+
+That is a recorded run with `qwen3:8b` (2026-12-19). Adding Prairie Seed Co. in Alberta took one call,
+`create_customer {"name":"Prairie Seed Co.","region":"Alberta"}`, which got id 100. An early version of
+`update_customer`'s description gave an example with a real id, and the model copied it instead of reading the
+customer; the description now shows only the shape and says to call `query_customers` first.
 
 In `-i` the agent also keeps the conversation (`agent.keepHistory`), so "rename DCD Enterprises" after "list
 customers" uses the id the list returned instead of a guess. Had it guessed, the lock would have caught it:
