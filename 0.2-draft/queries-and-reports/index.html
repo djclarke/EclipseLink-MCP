@@ -1378,7 +1378,8 @@ it.</p>
 name. EclipseLink compiles the JPQL, so a path, entity or parameter that doesn't resolve fails startup with a message
 naming the query and its file. The server also refuses:</p>
 <ul>
-<li>anything but a <code>SELECT</code> (an <code>UPDATE</code> or <code>DELETE</code> belongs in a <a href="../writes-and-locking/">named write</a>);</li>
+<li>anything but a <code>SELECT</code> (an <code>UPDATE</code> or <code>DELETE</code> belongs in a <a href="../writes-and-locking/">named write</a>). A <code>SELECT</code> by primary
+  key, such as <code>WHERE o.id = :orderId</code>, is fine: its tool returns one row, or none;</li>
 <li>native SQL in the JPQL: <code>FUNCTION</code>, <code>SQL</code>, <code>OPERATOR</code>, <code>COLUMN</code> and <code>TABLE</code>;</li>
 <li>positional parameters (<code>?1</code>), hints it doesn't know, and <code>mcp.optional</code> or <code>mcp.param</code> entries for parameters the
   query doesn't use.</li>
