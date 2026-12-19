@@ -28,7 +28,7 @@ Items agreed for later milestones, so they are not lost. Each one links to the s
   ~~[L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75))~~ (done),
   [M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
   ~~[E1](#eclipselink-versions) ([#139](https://github.com/djclarke/Persidom-MCP/issues/139))~~ (done),
-  and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68))
+  the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68)),
   ~~[S8](#samples-see-samplesreadmemd) ([#119](https://github.com/djclarke/Persidom-MCP/issues/119))~~ (done),
   and the credential stores: [C1 and C11](#credentials-spec-server-definition-53) ([#162](https://github.com/djclarke/Persidom-MCP/issues/162), OS keychain) and
   [C7 and C12](#credentials-spec-server-definition-53) ([#163](https://github.com/djclarke/Persidom-MCP/issues/163), OpenBao wallet in Compose).
