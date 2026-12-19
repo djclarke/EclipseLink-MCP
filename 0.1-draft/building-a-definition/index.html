@@ -1518,6 +1518,8 @@ generated definition keeps a copy, so you can regenerate it later.</p>
 <li>Columns of types the server can't represent (<code>uuid</code>, <code>xml</code> and similar) are skipped with a warning in the README.</li>
 </ul>
 <h3 id="the-model-folder">The model folder<a class="headerlink" href="#the-model-folder" title="Permanent link">&para;</a></h3>
+<p>A <code>NOT NULL</code> column is mapped with <code>nullable="false"</code>, so <code>describe_entity</code> tells agents the value is always there.
+<code>init</code> writes the files in the same layout <code>edit</code> does, so the first edit of a file changes only the lines it means to.</p>
 <p>The mappings are standard EclipseLink ORM XML, one file per entity, so a change to an entity shows up in a review as
 a change to its own file:</p>
 <div class="highlight"><pre><span></span><code>model/

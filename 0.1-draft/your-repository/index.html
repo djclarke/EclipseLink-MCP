@@ -1181,27 +1181,19 @@ persidom<span class="w"> </span>repo<span class="w"> </span>commit<span class="w
 <span class="w">  </span>--subject<span class="w"> </span><span class="s2">"validate and package with Maven"</span>
 </code></pre></div>
 <p><code>repo build-file</code> writes a <code>pom.xml</code> at the root of the repository, with no code to compile:</p>
-<table>
-<thead>
-<tr>
-<th>Command</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>mvn verify</code></td>
-<td>Downloads the pinned Persidom MCP release from <a href="https://github.com/djclarke/Persidom-MCP/releases">GitHub Releases</a> into <code>~/.persidom-mcp/runtime/</code> (the same cache as the skill), checks it against the release's <code>SHA256SUMS</code>, copies the JDBC driver from Maven Central into the definition's <code>drivers/</code>, and validates the definition against its database</td>
-</tr>
-<tr>
-<td><code>mvn package</code></td>
-<td>The same, then <a href="../packaging/">packages</a> the server as one runnable JAR in <code>target/packages/</code></td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li><strong>The runtime is pinned</strong> in the <code>persidom-mcp.version</code> property: the release the definition was built with. A
-  release that fails its checksum is deleted and not used. Change the version in its own commit, with step <code>runtime</code>.</li>
+<p><code>mvn package</code> (or <code>mvn verify</code>, which runs the same steps) then:</p>
+<ol>
+<li>downloads the pinned Persidom MCP release from <a href="https://github.com/djclarke/Persidom-MCP/releases">GitHub Releases</a>
+   into <code>~/.persidom-mcp/runtime/</code> (the same cache as the skill) and checks it against the release's <code>SHA256SUMS</code>;</li>
+<li>copies the JDBC driver from Maven Central into the definition's <code>drivers/</code>;</li>
+<li>validates the definition against its database;</li>
+<li>
+<p><a href="../packaging/">packages</a> the server as one runnable JAR in <code>target/packages/</code>.</p>
+</li>
+<li>
+<p><strong>The runtime is pinned</strong> in the <code>persidom-mcp.version</code> property: the release the definition was built with. A
+  release that fails its checksum is deleted and not used. Change the version in its own commit, with step <code>runtime</code>.</p>
+</li>
 <li><strong>The database settings</strong> come from the environment, as the descriptor says, so the same build runs on your
   machine and in CI with the CI system's secrets. <code>-DskipTests</code> skips the database check.</li>
 <li><strong>Your own runtime build:</strong> <code>mvn verify -Dpersidom-mcp.jar=&lt;path to the JAR&gt;</code>.</li>
@@ -1210,7 +1202,7 @@ persidom<span class="w"> </span>repo<span class="w"> </span>commit<span class="w
 <li><strong>Behind a proxy,</strong> give Maven <code>-Dhttps.proxyHost=... -Dhttps.proxyPort=...</code> (for example in <code>MAVEN_OPTS</code>).</li>
 <li>The driver comes from the JAR in the definition's <code>drivers/</code> folder, or the usual driver for the URL; give
   <code>--driver groupId:artifactId:version</code> for another. H2 needs none, since the runtime bundles it.</li>
-</ul>
+</ol>
 <p>The runtime must be a release: in a development build of the runtime, give <code>--runtime &lt;release&gt;</code>.</p>
 <h2 id="not-yet">Not yet<a class="headerlink" href="#not-yet" title="Permanent link">&para;</a></h2>
 <p>These are on the <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/roadmap.md#definition-repositories-spec-server-definition-36">roadmap</a>:</p>
