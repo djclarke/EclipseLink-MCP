@@ -48,16 +48,19 @@ model:
 tools:
   # The most any caller can do: entities that may be written and the actions allowed on each. Sales orders
   # are locked by their revision number. A line is locked through its order, so SalesOrderDetail: [create]
-  # exposes add_order_line and existing lines stay as they are. EmailAddress has its own version.
+  # exposes add_order_line and existing lines stay as they are. EmailAddress has its own version. Address has
+  # none and the sample leaves its table as published, so it is locked by the values of the columns a write
+  # changes (changed-attributes locking): update_address takes them back in 'expected'.
   writes:
     SalesOrderHeader: [create, update]
     SalesOrderDetail: [create]
     EmailAddress: [update]
+    Address: [update]
 
 audit:
   # One change record per write call, in the same transaction (see db/overlay.sql for the table and grants).
   # Order status and line quantities are marked audit: values in the model, so their old and new values are
-  # recorded; email addresses and names are confidential and never logged. Over HTTP the caller is the token's
+  # recorded; email addresses, street lines and names are confidential and never logged. Over HTTP the caller is the token's
   # subject; on stdio it is this identity.
   changes: audit.mcp_change
   caller: ${env:USER:-local}

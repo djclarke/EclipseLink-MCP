@@ -7,7 +7,7 @@ token, not from which server they reach:
 | User (password) | Keycloak realm role | Tools |
 |---|---|---|
 | `analyst` (`analyst`) | none | 11 read tools: entities, reports, named queries |
-| `orderdesk` (`orderdesk`) | `adventureworks:write` | The same, plus `create_sales_order`, `add_order_line`, `update_sales_order`, `update_email_address` |
+| `orderdesk` (`orderdesk`) | `adventureworks:write` | The same, plus `create_sales_order`, `add_order_line`, `update_sales_order`, `update_email_address`, `update_address` |
 
 Three containers, started by one Compose file:
 

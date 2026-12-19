@@ -21,7 +21,7 @@ set -eu
 
 HERE=$(dirname "$0")
 OUT=${1:-target/chinook/music-store}
-JAR=${JAR:-$(ls target/persidom-mcp-server-*.jar | grep -v original | head -1)}
+JAR=${JAR:-$(ls -t target/persidom-mcp-server-*.jar | grep -v original | head -1)}
 
 rm -rf "$OUT"
 mkdir -p "$OUT"

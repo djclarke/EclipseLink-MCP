@@ -22,7 +22,7 @@ set -euo pipefail
 
 DRIVERS=${1:?usage: shape.sh <dir with the PostgreSQL JDBC driver>}
 HERE=samples/adventureworks
-JAR=$(ls target/persidom-mcp-server-*.jar | grep -v original | head -1)
+JAR=$(ls -t target/persidom-mcp-server-*.jar | grep -v original | head -1)
 export AW_DB_URL=${AW_DB_URL:-jdbc:postgresql://localhost:5432/adventureworks}
 export AW_READER_PASSWORD=${AW_READER_PASSWORD:-reader}
 WORK=$(mktemp -d)
@@ -37,10 +37,10 @@ sed -i.bak 's/ADVENTUREWORKS_DB_URL/AW_DB_URL/; s/ADVENTUREWORKS_DB_USER/AW_DB_U
 edit() { java -jar "$JAR" edit --definition "$OUT" --drivers "$DRIVERS" "$@"; }
 
 # ---- 1. Remove what agents do not need ------------------------------------------------------------------
-# Row timestamps, except on the three tables the write operations change (they set them).
+# Row timestamps, except on the four tables the write operations change (they set them).
 for e in Customer Store Salesperson Salespersonquotahistory Salesterritory Specialoffer Product \
          Productsubcategory Productcategory Productlistpricehistory Shipmethod Person Businessentity \
-         Businessentityaddress Address Addresstype Stateprovince; do
+         Businessentityaddress Addresstype Stateprovince; do
     edit remove-attribute "$e" modifieddate
 done
 # Card details and keys of tables outside the model; a geography value as raw bytes.
@@ -185,6 +185,7 @@ Address addressid addressId
 Address addressline1 addressLine1
 Address addressline2 addressLine2
 Address postalcode postalCode
+Address modifieddate modifiedDate
 Address stateprovince stateProvince
 StateProvince stateprovinceid stateProvinceId
 StateProvince stateprovincecode stateProvinceCode
@@ -201,6 +202,9 @@ NAMES
 # ---- 3. Locking and descriptions ----------------------------------------------------------------------------
 # A line has no version of its own: it is locked through its order's revision number.
 edit lock-through SalesOrderDetail salesOrder
+# An address has no version column, and the sample leaves its table as published: it is locked by the values
+# of the columns a write changes (changed-attributes locking, spec 4.9).
+edit lock-changed Address
 edit describe SalesOrderHeader.status "1 in process, 2 approved, 3 backordered, 4 rejected, 5 shipped, 6 cancelled"
 edit describe SalesOrderHeader.revisionNumber "Optimistic lock version: send it back unchanged with a change to the order or its lines"
 edit describe SalesOrderHeader.lines "The order's lines"
@@ -215,7 +219,8 @@ edit describe EmailAddress.version "Optimistic lock version"
 # records, with their old and new values; a person's name and email address are never shown or recorded.
 edit audit SalesOrderHeader.status values
 edit audit SalesOrderDetail.orderQty values
-for a in Person.firstName Person.middleName Person.lastName EmailAddress.emailAddress; do
+for a in Person.firstName Person.middleName Person.lastName EmailAddress.emailAddress Address.addressLine1 \
+         Address.addressLine2; do
     edit audit "$a" confidential
 done
 
@@ -228,9 +233,9 @@ edit set-kind SpecialOffer reference --ttl 1h
 # Products, people, stores and territories change during the day (prices, running sales totals): external,
 # read from the database on every call. That is the default; set it so the choice is recorded.
 edit set-kind Product,ProductListPriceHistory,Customer,Store,SalesPerson,SalesPersonQuotaHistory,SalesTerritory,\
-Person,BusinessEntity,BusinessEntityAddress,Address,StateProvince external
+Person,BusinessEntity,BusinessEntityAddress,StateProvince external
 # What the write operations change. A line is locked through its order, so it would follow the order anyway.
-edit set-kind SalesOrderHeader,SalesOrderDetail,EmailAddress writable
+edit set-kind SalesOrderHeader,SalesOrderDetail,EmailAddress,Address writable
 
 # The committed model carries the repository's license header after the XML declaration.
 HEADER='<!--

@@ -185,7 +185,8 @@ Every named query is checked when the server starts and on `--validate`, which l
 name. EclipseLink compiles the JPQL, so a path, entity or parameter that doesn't resolve fails startup with a message
 naming the query and its file. The server also refuses:
 
-- anything but a `SELECT` (an `UPDATE` or `DELETE` belongs in a [named write](writes-and-locking.md));
+- anything but a `SELECT` (an `UPDATE` or `DELETE` belongs in a [named write](writes-and-locking.md)). A `SELECT` by primary
+  key, such as `WHERE o.id = :orderId`, is fine: its tool returns one row, or none;
 - native SQL in the JPQL: `FUNCTION`, `SQL`, `OPERATOR`, `COLUMN` and `TABLE`;
 - positional parameters (`?1`), hints it doesn't know, and `mcp.optional` or `mcp.param` entries for parameters the
   query doesn't use.

@@ -36,7 +36,7 @@ import io.github.djclarke.persidom.tools.ToolService;
 
 /**
  * The AdventureWorks sample (samples/adventureworks): one definition, read-only for callers without writes
- * and with four write tools for those allowed them. The offline check runs in every build. The database tests
+ * and with five write tools for those allowed them. The offline check runs in every build. The database tests
  * run only when {@code AW_DB_URL} points at the sample's PostgreSQL database (its README), with the PostgreSQL
  * driver in samples/adventureworks/drivers: they change data, so reset the database afterwards.
  */
@@ -46,11 +46,12 @@ class AdventureWorksSampleTest {
     static final Path DEFINITION = SAMPLE.resolve("definition");
 
     @Test
-    void oneDefinitionWithFourWriteOperations() {
+    void oneDefinitionWithFiveWriteOperations() {
         var definition = new DefinitionLoader(Map.of("AW_DB_PASSWORD", "unused")::get).load(DEFINITION);
-        assertEquals(Set.of("create_sales_order", "update_sales_order", "add_order_line", "update_email_address"),
+        assertEquals(Set.of("create_sales_order", "update_sales_order", "add_order_line", "update_email_address",
+                        "update_address"),
                 Set.copyOf(definition.writes().stream().map(w -> w.name()).toList()));
-        assertEquals(Set.of("SalesOrderHeader", "SalesOrderDetail", "EmailAddress"),
+        assertEquals(Set.of("SalesOrderHeader", "SalesOrderDetail", "EmailAddress", "Address"),
                 definition.descriptor().tools().writes().keySet());
     }
 
@@ -103,7 +104,7 @@ class AdventureWorksSampleTest {
                 assertEquals(Set.of("ProductCategory", "ProductSubcategory", "ShipMethod", "AddressType",
                         "SpecialOffer"), kinds.entrySet().stream().filter(k -> k.getValue().equals("reference"))
                         .map(Map.Entry::getKey).collect(java.util.stream.Collectors.toSet()), kinds.toString());
-                assertEquals(Set.of("SalesOrderHeader", "SalesOrderDetail", "EmailAddress"), kinds.entrySet()
+                assertEquals(Set.of("SalesOrderHeader", "SalesOrderDetail", "EmailAddress", "Address"), kinds.entrySet()
                         .stream().filter(k -> k.getValue().equals("writable")).map(Map.Entry::getKey)
                         .collect(java.util.stream.Collectors.toSet()));
                 assertEquals("external", kinds.get("Product"), "prices change during the day");
@@ -127,7 +128,7 @@ class AdventureWorksSampleTest {
             try (ModelRuntime model = start()) {
                 ToolService tools = new ToolService(model); // a caller allowed to write
                 assertEquals(Set.of("create_sales_order", "update_sales_order", "add_order_line",
-                                "update_email_address"),
+                                "update_email_address", "update_address"),
                         Set.copyOf(tools.exposedWrites().stream().map(w -> w.definition().name()).toList()));
 
                 // Store customer 29490 (Bicycle Accessories and Kits) and its main office address.
@@ -215,12 +216,81 @@ class AdventureWorksSampleTest {
             }
         }
 
+        /**
+         * person.address has no version column (roadmap L2): update_address is locked by the values of the columns
+         * it changes. Two agents that read the same address change different columns and both succeed; an agent
+         * whose read of the column it changes is stale gets CONFLICT, re-reads with refresh and retries.
+         */
+        @Test
+        void anAddressWithoutAVersionIsLockedByTheColumnsAWriteChanges() throws java.sql.SQLException {
+            String row = "SELECT CONCAT_WS('|', addressline1, city, postalcode) FROM person.address "
+                    + "WHERE addressid = 887";
+            try (ModelRuntime model = start()) { // loads the PostgreSQL driver from the definition's drivers folder
+                assertEquals("Lewiston Mall|Lewiston|83501", value(row), "store 304's main office, as published");
+                ToolService tools = new ToolService(model);
+                try {
+                    Map<?, ?> lock = (Map<?, ?>) tools.call("describe_entity", Map.of("entity", "Address")).get("lock");
+                    assertEquals(Map.of("policy", "changed-attributes", "input", "expected"), lock);
+
+                    // Agents A and B both read the address.
+                    Map<?, ?> read = (Map<?, ?>) tools.call("find_entity", Map.of("entity", "Address", "id", 887))
+                            .get("item");
+                    assertEquals("83501", read.get("postalCode"));
+                    assertFalse(read.containsKey("version"), "nothing to send back but the values read");
+
+                    // B corrects the street line; A, from the same read, corrects the postal code: different columns.
+                    tools.call("update_address", Map.of("id", 887, "addressLine1", "1 Lewiston Mall",
+                            "expected", Map.of("addressLine1", read.get("addressLine1"))));
+                    Map<?, ?> a = (Map<?, ?>) tools.call("update_address", Map.of("id", 887, "postalCode", "83502",
+                            "expected", Map.of("postalCode", read.get("postalCode")))).get("item");
+                    assertEquals("1 Lewiston Mall", a.get("addressLine1"), "B's change is kept");
+                    assertEquals("83502", a.get("postalCode"));
+
+                    // A, still holding its first read, changes the street line again: B changed it, so CONFLICT,
+                    // naming the attribute (not its value), with the call to re-read. Nothing is changed.
+                    ToolException stale = assertThrows(ToolException.class, () -> tools.call("update_address",
+                            Map.of("id", 887, "addressLine1", "Lewiston Mall, Suite 2",
+                                    "expected", Map.of("addressLine1", read.get("addressLine1")))));
+                    assertEquals(ToolException.Code.CONFLICT, stale.code(), stale.getMessage());
+                    Map<?, ?> details = (Map<?, ?>) stale.details();
+                    assertEquals(List.of("addressLine1"), details.get("attributes"));
+                    assertEquals(Map.of("tool", "find_entity", "arguments",
+                            Map.of("entity", "Address", "id", 887, "refresh", true)), details.get("refresh"));
+                    assertFalse(stale.getMessage().contains("1 Lewiston Mall"), "values stay out of the message");
+                    assertEquals("1 Lewiston Mall|Lewiston|83502", value(row));
+
+                    // A re-reads as told, and (the user agreeing the change still applies) retries with what it read.
+                    Map<?, ?> fresh = (Map<?, ?>) tools.call("find_entity",
+                            Map.of("entity", "Address", "id", 887, "refresh", true)).get("item");
+                    tools.call("update_address", Map.of("id", 887, "addressLine1", "1 Lewiston Mall, Suite 2",
+                            "expected", Map.of("addressLine1", fresh.get("addressLine1"))));
+                    assertEquals("1 Lewiston Mall, Suite 2|Lewiston|83502", value(row));
+
+                    // An attribute set without its expected value is refused, so the check cannot be skipped.
+                    ToolException missing = assertThrows(ToolException.class, () -> tools.call("update_address",
+                            Map.of("id", 887, "city", "Clarkston", "expected", Map.of())));
+                    assertEquals(ToolException.Code.INVALID_PARAMETER, missing.code(), missing.getMessage());
+                } finally { // put the published address back, so the test can run again
+                    update("UPDATE person.address SET addressline1 = 'Lewiston Mall', city = 'Lewiston', "
+                            + "postalcode = '83501' WHERE addressid = 887");
+                }
+            }
+        }
+
         /** One value from SQL run as the sample's account. */
         private String value(String sql) throws java.sql.SQLException {
             try (var c = java.sql.DriverManager.getConnection(System.getenv("AW_DB_URL"), "mcp_adventureworks",
                     "adventureworks");
                  var rs = c.createStatement().executeQuery(sql)) {
                 return rs.next() ? rs.getString(1) : null;
+            }
+        }
+
+        /** Runs a change as the sample's account. */
+        private void update(String sql) throws java.sql.SQLException {
+            try (var c = java.sql.DriverManager.getConnection(System.getenv("AW_DB_URL"), "mcp_adventureworks",
+                    "adventureworks")) {
+                c.createStatement().executeUpdate(sql);
             }
         }
 
