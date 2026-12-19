@@ -147,6 +147,28 @@ public final class Mappings {
         return id;
     }
 
+    /**
+     * Whether a basic attribute's column is NOT NULL ({@code nullable="false"} in the orm XML, which {@code init}
+     * writes for NOT NULL columns), so every row has a value for it.
+     */
+    public static boolean notNull(DatabaseMapping m) {
+        return m.isDirectToFieldMapping() && m.getField() != null && !m.getField().isNullable();
+    }
+
+    /**
+     * The attributes every row has a value for: the key attributes, then the other basic attributes whose
+     * column is NOT NULL, in mapping order.
+     */
+    public static List<String> requiredAttributes(ClassDescriptor descriptor) {
+        List<String> required = keyAttributes(descriptor);
+        for (DatabaseMapping m : of(descriptor)) {
+            if (notNull(m) && !required.contains(m.getAttributeName())) {
+                required.add(m.getAttributeName());
+            }
+        }
+        return required;
+    }
+
     public static boolean isKey(ClassDescriptor descriptor, DatabaseMapping m) {
         return descriptor.getObjectBuilder().getPrimaryKeyMappings().contains(m);
     }

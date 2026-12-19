@@ -188,7 +188,7 @@ public final class NamedWrite {
         }
 
         /** Checks a caller's arguments for this part: no unknown names, required ones present. */
-        void check(Map<?, ?> args, List<String> alsoKnown, String prefix, String operation) {
+        void check(Map<?, ?> args, List<String> alsoKnown, String prefix, String operation, Action action) {
             for (Object a : args.keySet()) {
                 if (!set.containsKey(a) && !alsoKnown.contains(a)) {
                     List<String> known = new ArrayList<>(alsoKnown);
@@ -200,6 +200,12 @@ public final class NamedWrite {
             set.forEach((name, f) -> {
                 if (f.required() && args.get(name) == null) {
                     throw new ToolException(Code.INVALID_PARAMETER, "'" + prefix + name + "' is required");
+                }
+                if (action == Action.UPDATE && args.containsKey(name) && args.get(name) == null
+                        && Mappings.notNull(f.mapping())) {
+                    throw new ToolException(Code.INVALID_PARAMETER, "'" + prefix + name + "' cannot be cleared: "
+                            + "every " + descriptor.getAlias() + " has a value for it (its column is NOT NULL). Leave "
+                            + "it out to keep the current value. Nothing was changed.");
                 }
             });
         }
@@ -424,7 +430,8 @@ public final class NamedWrite {
                             + ordered.describe() + "; only a create or an update can take it, with no allowed, min "
                             + "or max");
                 }
-                set.put(e.getKey(), new Field(ordered.position(), f.required(), null, f.description() != null
+                set.put(e.getKey(), new Field(ordered.position(), Boolean.TRUE.equals(f.required()), null,
+                        f.description() != null
                         ? f.description() : (action == Action.CREATE
                         ? "Where to put it in " + ordered.describe() + ": 0 for the first; leave out to add it at the end"
                         : "Where to move it in " + ordered.describe() + ": 0 for the first"), null, null));
@@ -442,7 +449,10 @@ public final class NamedWrite {
                     allowed.add(Mappings.convert(v, Mappings.attributeType(m), e.getKey()));
                 }
             }
-            set.put(e.getKey(), new Field(m, f.required(), allowed, f.description(), null, null));
+            // Not stated: a create must give a NOT NULL column its value, unless a copy is its default.
+            boolean required = f.required() != null ? f.required()
+                    : action == Action.CREATE && Mappings.notNull(m) && !defCopy.containsKey(e.getKey());
+            set.put(e.getKey(), new Field(m, required, allowed, f.description(), null, null));
         }
         if (ordered != null && ordered.position() != null) {
             String name = ordered.position().getAttributeName();
@@ -1229,7 +1239,7 @@ public final class NamedWrite {
             known.add(lock.inputName());
         }
         items.forEach(i -> known.add(i.name()));
-        part.check(args, known, "", definition.name());
+        part.check(args, known, "", definition.name(), action);
         for (ItemsPart i : items) {
             Object v = args.get(i.name());
             if (v == null && i.min() == 0) {
@@ -1243,7 +1253,7 @@ public final class NamedWrite {
                 if (!(rows.get(n) instanceof Map<?, ?> row)) {
                     throw new ToolException(Code.INVALID_PARAMETER, "'" + i.name() + "[" + n + "]' must be an object");
                 }
-                i.part().check(row, List.of(), i.name() + "[" + n + "].", definition.name());
+                i.part().check(row, List.of(), i.name() + "[" + n + "].", definition.name(), Action.CREATE);
             }
         }
         for (String k : keyInputs) {

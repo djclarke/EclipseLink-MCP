@@ -25,6 +25,17 @@ tools:
   query_entities: false   # list_entities, describe_entity, find_entity, reports and queries stay on
 ```
 
+### `describe_entity`
+
+Each attribute shows its type, an example value, whether it is part of the key, and whether it is `nullable`. An
+attribute whose column is `NOT NULL` (mapped `nullable="false"`, which `init` writes) has `"nullable": false`, and
+the entity's `jsonSchema` lists it under `required` with the key attributes, so an agent knows every row has a value
+for it. For example, a customer whose name and region columns are `NOT NULL`:
+
+```json
+"jsonSchema": { "type": "object", "properties": { ... }, "required": ["id", "name", "region"] }
+```
+
 ### `find_entity`
 
 ```json

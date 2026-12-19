@@ -172,7 +172,9 @@ defs/sales/
 
 ### The model folder
 
-A `NOT NULL` column is mapped with `nullable="false"`, so `describe_entity` tells agents the value is always there.
+A `NOT NULL` column is mapped with `nullable="false"`, so `describe_entity` tells agents the value is always there:
+the attribute shows `"nullable": false` and is listed under `required` in the entity's JSON Schema. Write tools
+use it too: a create requires it, and an update can't clear it (see [writes](writes-and-locking.md)).
 `init` writes the files in the same layout `edit` does, so the first edit of a file changes only the lines it means to.
 
 The mappings are standard EclipseLink ORM XML, one file per entity, so a change to an entity shows up in a review as

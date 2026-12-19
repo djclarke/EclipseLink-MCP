@@ -619,6 +619,36 @@ class WriteToolsTest {
         assertTrue(required.getMessage().contains("is copied and required"), required.getMessage());
     }
 
+    /** A NOT NULL column (nullable="false") is required on create unless stated otherwise, and can't be cleared. */
+    @Test
+    void notNullColumnsAreRequiredOnCreateAndCannotBeCleared() throws IOException {
+        Path dir = copy(TestDatabase.ORDER_DESK_DEFINITION);
+        Path orm = dir.resolve("model/Customer.xml");
+        Files.writeString(orm, Files.readString(orm)
+                .replace("<column name=\"EMAIL\"/>", "<column name=\"EMAIL\" nullable=\"false\"/>")
+                .replace("<column name=\"CREDIT_LIMIT\"", "<column name=\"CREDIT_LIMIT\" nullable=\"false\""));
+        Path create = dir.resolve("model/Customer.create_write.yaml");
+        Files.writeString(create, Files.readString(create).replace("creditLimit: {", "creditLimit: { required: false,"));
+        model.close();
+        model = withWritable(dir, Map.of("Customer", List.of("create", "update")));
+        tools = new ToolService(model);
+
+        // email is NOT NULL and its write says nothing, so it is required; creditLimit opts out explicitly.
+        assertEquals(List.of("name", "region", "email"), schema("create_customer").get("required"));
+        assertEquals(List.of("id", "version"), schema("update_customer").get("required"), "updates stay partial");
+        ToolException missing = fails(ToolException.Code.INVALID_PARAMETER, "create_customer", "name", "Wayne",
+                "region", "EAST");
+        assertTrue(missing.getMessage().contains("'email' is required"), missing.getMessage());
+        call("create_customer", "name", "Wayne", "region", "EAST", "email", "bruce@wayne.example", "creditLimit", "0");
+
+        ToolException cleared = fails(ToolException.Code.INVALID_PARAMETER, "update_customer", "id", 100, "version", 1,
+                "email", null);
+        assertTrue(cleared.getMessage().contains("'email' cannot be cleared"), cleared.getMessage());
+        assertEquals("bruce@wayne.example", db("SELECT EMAIL FROM CUSTOMER WHERE ID = 100"));
+        Map<?, ?> d = tools.call("describe_entity", Map.of("entity", "Customer"));
+        assertEquals(List.of("id", "creditLimit", "email"), ((Map<?, ?>) d.get("jsonSchema")).get("required"));
+    }
+
     @Test
     void createCustomerGeneratesTheIdAndStartsAtVersionOne() {
         Map<?, ?> item = (Map<?, ?>) call("create_customer", "name", "Stark Industries", "region", "EAST",
