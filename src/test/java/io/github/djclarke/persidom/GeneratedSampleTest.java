@@ -122,7 +122,7 @@ class GeneratedSampleTest {
         assertEquals(true, removed.get(0).contains("name=\"region\""), removed.get(0));
     }
 
-    /** NOT NULL columns are mapped nullable="false", so describe_entity does not call them nullable. */
+    /** NOT NULL columns are mapped nullable="false", so describe_entity does not call them nullable, and requires them. */
     @Test
     void requiredColumnsAreNotNullable() {
         TestDatabase.environment();
@@ -137,6 +137,8 @@ class GeneratedSampleTest {
             }
             assertEquals(false, nullable.get("name"), nullable.toString());
             assertEquals(true, nullable.get("email"), nullable.toString());
+            // The JSON Schema requires the key and every NOT NULL column, so agents know the value is always there.
+            assertEquals(List.of("id", "name", "region", "version"), ((Map<?, ?>) d.get("jsonSchema")).get("required"));
         }
     }
 

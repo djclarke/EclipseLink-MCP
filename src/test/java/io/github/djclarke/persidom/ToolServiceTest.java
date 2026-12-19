@@ -78,6 +78,7 @@ class ToolServiceTest {
         assertEquals(Map.of("type", "string", "format", "decimal", "scale", 2, "description", "Order total in USD"),
                 props.get("total"));
         assertEquals("Order total in USD", ((Map<?, ?>) props.get("total")).get("description"));
+        assertEquals(List.of("id"), ((Map<?, ?>) d.get("jsonSchema")).get("required"), "no NOT NULL columns mapped");
     }
 
     @Test

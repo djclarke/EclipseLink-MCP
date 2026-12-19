@@ -59,13 +59,21 @@ condition:                          # the row must match, or the call fails with
 
 | Key | What it does |
 |---|---|
-| `set` | Attributes the caller passes. For a to-one relationship, the caller passes the target's key. `required`, `allowed`, `min` and `max` constrain values. On update, an attribute left out is unchanged, and `null` clears it |
+| `set` | Attributes the caller passes. For a to-one relationship, the caller passes the target's key. `required`, `allowed`, `min` and `max` constrain values. On create, an attribute whose column is `NOT NULL` is required unless a `copy` fills it or it says `required: false`. On update, an attribute left out is unchanged, and `null` clears it, except for a `NOT NULL` column |
 | `fixed` | Values the server sets on every call. `$today` and `$now` take the server's clock |
 | `copy` | Values copied from a related row when the write is made, such as a line's price from its product, so later price changes don't touch the line |
 | `items` | Create only. Child rows created in the same call, such as an order's lines. `sum` sets a parent total from them |
 | `recompute` | Create only. Recomputes the lock holder's attributes, such as an order's total when a line is added |
 | `condition` | A filter the row must meet, checked in the same transaction |
 | `locking: none` | A last resort for a table with no lock of any kind. The tool says "last write wins" |
+
+A `NOT NULL` column (mapped `nullable="false"`, which `init` writes) needs a value in every row, so a create's input
+schema lists it under `required` without saying so in the YAML, and an update that passes `null` for it is refused
+before anything is written. Write `required: false` only when the database fills the value itself, such as with a
+trigger. To require a value the database allows to be empty, there are two ways. `required: true` in one
+write's `set` requires it for that tool only, and existing rows may still be empty. [`edit required
+<Entity>.<attr>`](building-a-definition.md#refine-it-edit) makes it required across the model, for reads and every
+write, and needs every row to have a value first.
 
 Versions can never be set by a caller, and keys can't be changed. On create, a key the database or EclipseLink
 generates is left out, and any other key (a code, a composite key) is a required input. Which applies to each

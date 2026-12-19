@@ -75,11 +75,10 @@ public record WriteDefinition(
      * @param min the smallest value allowed: a value in the type contract's format, or {@code {path:
      *            relationship.attribute}} for a value read from a related entity when the write is made; null for none
      * @param max the largest value allowed, in the same forms as {@code min}; null for none
+     * @param required whether the caller must pass it; null when not stated, so the server decides: on create, an
+     *            attribute whose column is NOT NULL is required unless a copy fills it
      */
     public record Field(Boolean required, List<Object> allowed, String description, Object min, Object max) {
-        public Field {
-            required = required != null && required;
-        }
     }
 
     /**

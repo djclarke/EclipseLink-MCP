@@ -172,7 +172,11 @@ defs/sales/
 
 ### The model folder
 
-A `NOT NULL` column is mapped with `nullable="false"`, so `describe_entity` tells agents the value is always there.
+A `NOT NULL` column is mapped with `nullable="false"`, so `describe_entity` tells agents the value is always there:
+the attribute shows `"nullable": false` and is listed under `required` in the entity's JSON Schema. Write tools
+use it too: a create requires it, and an update can't clear it (see [writes](writes-and-locking.md)).
+You can go further than the database: `edit required Customer.email` makes a nullable column required in the same
+way, once every row has a value for it (see [`edit`](#refine-it-edit)).
 `init` writes the files in the same layout `edit` does, so the first edit of a file changes only the lines it means to.
 
 The mappings are standard EclipseLink ORM XML, one file per entity, so a change to an entity shows up in a review as
@@ -340,6 +344,7 @@ until you update the write: simplify the model before writing writes.
 | `lock-through <Entity> <relationship>` | Locks a child through its parent's version, such as an order line through its order |
 | `lock-changed <Entity> [none]` | Locks a table with no version by the values each write changes |
 | `history <Entity> [<schema.table>\|none]` | Keeps [row history](history-and-as-of.md) in a history table |
+| `required <Entity>.<attr> [none]` | Makes a nullable column required for agents: `describe_entity` lists it as always there, creates must give it, and updates can't clear it. Refused while any row is missing the value. With `none`, optional again, unless the column is `NOT NULL` in the database |
 | `audit <Entity>.<attr> values\|confidential\|none` | What [audit lines and change records](audit.md) may show |
 | `key <Entity> [identity\|sequence <name> [allocation <n>]\|table <TABLE> [allocation <n>]\|uuid\|caller]` | How a create gets the key, checked against the database ([keys on create](#keys-on-create)). With no strategy, shows it |
 

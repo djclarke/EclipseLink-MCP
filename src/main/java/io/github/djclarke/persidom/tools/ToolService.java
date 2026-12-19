@@ -804,7 +804,7 @@ public final class ToolService {
                     a.put("description", "Optimistic lock version: always returned with the key; send it back "
                             + "unchanged to write tools");
                 }
-                a.put("nullable", m.getField() != null && m.getField().isNullable() && !Mappings.isKey(d, m));
+                a.put("nullable", m.getField() != null && !Mappings.notNull(m) && !Mappings.isKey(d, m));
                 if (!a.containsKey("description")) {
                     putIfNotNull(a, "description", Mappings.description(m));
                 }
@@ -835,7 +835,7 @@ public final class ToolService {
         Map<String, Object> jsonSchema = new LinkedHashMap<>();
         jsonSchema.put("type", "object");
         jsonSchema.put("properties", props);
-        jsonSchema.put("required", Mappings.keyAttributes(d));
+        jsonSchema.put("required", Mappings.requiredAttributes(d)); // keys, then NOT NULL columns
         out.put("jsonSchema", jsonSchema);
         return out;
     }

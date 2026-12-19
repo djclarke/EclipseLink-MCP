@@ -277,7 +277,7 @@ public record KeyGeneration(Strategy strategy, List<String> keys, String generat
     // ---- metadata ---------------------------------------------------------------------------------------------
 
     /** A column as JDBC metadata reports it. */
-    public record Column(String typeName, int size, boolean autoIncrement, String defaultValue) {
+    public record Column(String typeName, int size, boolean autoIncrement, String defaultValue, boolean nullable) {
     }
 
     /** The column's metadata, trying the name as mapped, then in upper and lower case; null when not found. */
@@ -297,7 +297,8 @@ public record KeyGeneration(Strategy strategy, List<String> keys, String generat
                                 auto = null;
                             }
                             return new Column(rs.getString("TYPE_NAME"), rs.getInt("COLUMN_SIZE"),
-                                    "YES".equalsIgnoreCase(auto), def == null || def.isBlank() ? null : def.strip());
+                                    "YES".equalsIgnoreCase(auto), def == null || def.isBlank() ? null : def.strip(),
+                                    rs.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls);
                         }
                     }
                 }

@@ -651,6 +651,47 @@ public final class ModelEditor {
     }
 
     /**
+     * Makes a basic attribute required ({@code nullable="false"} on its column), or optional again with
+     * {@code none}. A required attribute is in {@code describe_entity}'s required list, a create must give it, and
+     * an update can't clear it. The database is checked after the edit: see {@code EditCommand}.
+     */
+    public void required(String target, boolean required) {
+        int dot = target.indexOf('.');
+        if (dot < 0) {
+            throw new DefinitionException("required applies to an attribute: required <Entity>.<attribute> [none]");
+        }
+        Element a = attribute(entity(target.substring(0, dot)), target.substring(dot + 1));
+        switch (a.getLocalName()) {
+            case "id" -> throw new DefinitionException(target + " is part of the key, which is always required");
+            case "basic", "version" -> {
+            }
+            default -> throw new DefinitionException(target + " is a relationship; required applies to basic "
+                    + "attributes. To make a write require it, use required: true in the write's set");
+        }
+        Element column = first(a, "column");
+        if (required) {
+            if (column == null) {
+                column = a.getOwnerDocument().createElementNS(a.getNamespaceURI(), "column");
+                a.insertBefore(column, a.getFirstChild());
+            }
+            if ("false".equals(column.getAttribute("nullable"))) {
+                changes.add(target + " is already required");
+                return;
+            }
+            column.setAttribute("nullable", "false");
+            changes.add("Made " + target + " required: describe_entity lists it as always there, creates must "
+                    + "give it, and updates can't clear it");
+        } else {
+            if (column == null || !"false".equals(column.getAttribute("nullable"))) {
+                changes.add(target + " is already optional");
+                return;
+            }
+            column.removeAttribute("nullable");
+            changes.add("Made " + target + " optional");
+        }
+    }
+
+    /**
      * Sets how the audit treats an attribute's values ({@code mcp.audit}, spec 7.5): {@code values} lets them be
      * logged and recorded in change records, {@code confidential} keeps them out of both, even as a key, and
      * {@code none} removes the mark.

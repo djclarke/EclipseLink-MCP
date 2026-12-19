@@ -118,6 +118,7 @@ Walk the user through the model one entity at a time, and propose simplification
 | A relationship whose key value is enough | `unlink OrderLine product` (keeps `productId`) |
 | Columns agents should not see or do not need | `remove-attribute Customer email phone` (keys cannot be removed) |
 | A table that turned out to be irrelevant | `remove-entity AuditLog` (references to it become key attributes) |
+| A nullable column that every row should have (the database allows NULL, the business does not) | `required Customer.email` (refused while any row is empty; then suggest `required: true` in the write tools instead) |
 | Meaning that names do not carry | `describe Customer "A customer account"`, `describe Order.status "OPEN, SHIPPED or CANCELLED"` |
 
 Descriptions matter. They flow into tool descriptions and JSON Schema, which is how agents learn what the data means.
