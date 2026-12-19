@@ -11,11 +11,11 @@
       "source": {
         "source": "github",
         "repo": "djclarke/Persidom-MCP",
-        "ref": "v0.1.0-alpha.4"
+        "ref": "v0.1.0-alpha.5"
       },
       "description": "Design-time skills that generate and shape a Persidom MCP server definition from your database. The skill downloads the released runtime JAR (checksum verified); you need Java 21 or later.",
       "category": "database",
-      "version": "0.1.0-alpha.4"
+      "version": "0.1.0-alpha.5"
     }
   ]
 }
