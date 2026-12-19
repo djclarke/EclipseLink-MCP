@@ -111,8 +111,8 @@ class DefinitionTestsTest {
         Run r = run(ChinookDatabase.environment(), "--definition", dir.toString(), "--test", "--test-report",
                 report.toString());
         assertEquals(1, r.code(), r.out() + r.err());
-        assertTrue(r.out().contains("PASS  ok"), r.out());
-        assertTrue(r.out().contains("FAIL  wrong"), r.out());
+        assertTrue(r.out().contains("PASS  read  ok"), r.out());
+        assertTrue(r.out().contains("FAIL  read  wrong"), r.out());
         assertTrue(r.out().contains("step 1, report_top_artists: rows[0].artist: expected \"Metallica\", but found "
                 + "\"Iron Maiden\""), r.out());
         assertTrue(r.out().contains("it returned:"), r.out());
@@ -198,15 +198,15 @@ class DefinitionTestsTest {
         Run r = run(ChinookDatabase.environment(), "--definition", dir.toString(), "--test");
         assertEquals(1, r.code(), r.out() + r.err());
         String out = r.out();
-        assertTrue(out.contains("PASS  missing"), out);
-        assertTrue(out.contains("PASS  reference"), out);
-        assertTrue(out.contains("FAIL  unexpected-success (")
+        assertTrue(out.contains("PASS  read  missing"), out);
+        assertTrue(out.contains("PASS  read  reference"), out);
+        assertTrue(out.contains("FAIL  read  unexpected-success (")
                 && out.contains("expected error NOT_FOUND, but the call succeeded"), out);
         assertTrue(out.contains("the call failed with NOT_FOUND"), out);
         assertTrue(out.contains("item: expected attributes [id, name]; not expected [version]"), out);
         assertTrue(out.contains("${nope.item.id} names no earlier step called 'nope'"), out);
         assertTrue(out.contains("tests/typo.yaml step 1 has an unknown key 'expected'"), out);
-        assertTrue(out.contains("SKIP  skipped: needs the history overlay"), out);
+        assertTrue(out.contains("SKIP  read  skipped: needs the history overlay"), out);
         assertTrue(out.contains("8 tests: 2 passed, 5 failed, 1 skipped"), out);
     }
 
@@ -221,8 +221,30 @@ class DefinitionTestsTest {
                 """);
         Run r = run(ChinookDatabase.environment(), "--definition", dir.toString(), "--test");
         assertEquals(0, r.code(), r.out() + r.err());
-        assertTrue(r.out().contains("SKIP  write: step 1, create_artist: the database account may not make this "
+        assertTrue(r.out().contains("SKIP  write write: step 1, create_artist: the database account may not make this "
                 + "change"), r.out());
+    }
+
+    @Test
+    void writesNoneRunsOnlyTheReadTests() {
+        Function<String, String> env = ChinookDatabase.freshCopy("definitionTestsReadOnly");
+        Path report = temp.resolve("report");
+        // The store account could write, but --writes none never tries.
+        Run r = run(env, "--definition", ChinookDatabase.MUSIC_STORE_DEFINITION.toString(), "--test", "--writes",
+                "none", "--test-report", report.toString());
+        assertEquals(0, r.code(), r.out() + r.err());
+        assertTrue(r.out().contains("(2 read, 3 write)") && r.out().contains("--writes none: read tests only"),
+                r.out());
+        assertTrue(r.out().contains("PASS  read  best-selling-rock-artists"), r.out());
+        assertTrue(r.out().contains("PASS  read  read-only-data"), r.out());
+        assertTrue(r.out().contains("SKIP  write road-trip-playlist: a write test (calls create_playlist, "
+                + "add_playlist_track), and --writes none runs read tests only"), r.out());
+        assertTrue(r.out().contains("5 tests: 2 passed, 0 failed, 3 skipped"), r.out());
+        String xml = read(report.resolve("TEST-persidom-chinook-music-store.xml"));
+        assertTrue(xml.contains("classname=\"persidom.chinook-music-store.read\" name=\"read-only-data\""), xml);
+        assertTrue(xml.contains("classname=\"persidom.chinook-music-store.write\" name=\"sell-tracks\""), xml);
+        assertEquals(2, run(env, "--definition", ChinookDatabase.MUSIC_STORE_DEFINITION.toString(), "--test",
+                "--writes", "all").code());
     }
 
     @Test

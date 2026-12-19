@@ -100,9 +100,24 @@ leave no rows, no [row history](history-and-as-of.md) and no [change records](au
 again and again. Later steps see the earlier steps' writes, so a test can create the order it then reads. A step that
 fails (an expected `CONFLICT`, say) is undone on its own, and the test goes on.
 
-Write tests need an account that may write, even though nothing is kept. When the account may not make a change
-(the database answers `PERMISSION_DENIED`), the test is reported as skipped, with the reason, rather than failed. To
-skip a test on purpose, give it `skip: <reason>`.
+## Read tests and write tests
+
+A test that calls one of the definition's write operations is a **write test**; every other test is a **read test**.
+The runner works this out from the tools each test calls, so there are no folders or tags to keep up to date. The
+output and the JUnit report show which is which.
+
+Read tests are the common case, and run on the read-only account a server normally uses:
+
+```sh
+java -jar persidom-mcp-server.jar --definition my-server --test --writes none
+```
+
+`--writes none` runs the read tests and reports every write test as skipped, naming the writes it calls, before it
+reaches the database. The server offers no write tools in that run, as when it is served with `--writes none`.
+
+Write tests need an account that may write, even though nothing is kept. Without `--writes none`, a write test whose
+account may not make a change (the database answers `PERMISSION_DENIED`) is also reported as skipped, with the
+reason, rather than failed. To skip a test on purpose, give it `skip: <reason>`.
 
 Keys the database generates from a sequence or identity column are used up by rolled-back creates, as by any
 rolled-back insert, so a generated id can skip numbers. Assert on keys from earlier steps (`${order.item.id}`), not
@@ -114,6 +129,7 @@ on fixed numbers.
 java -jar persidom-mcp-server.jar --definition my-server --test
 java -jar persidom-mcp-server.jar --definition my-server --test two-editors-one-playlist
 java -jar persidom-mcp-server.jar --definition my-server --test --test-report target/persidom-tests
+java -jar persidom-mcp-server.jar --definition my-server --test --writes none
 ```
 
 `--test` runs every test in `tests/`, or the ones named (by file name, without `.yaml`), against the database in the
@@ -121,15 +137,16 @@ descriptor. It prints pass, fail or skip for each test, with the first failed as
 returned, and exits 1 when a test fails:
 
 ```text
-Running 2 tests of chinook-music-store (my-server/tests); each is rolled back
-  PASS  best-selling-rock-artists (95 ms)
-  FAIL  two-editors-one-playlist (16 ms): step 3, add_playlist_track: expected error CONFLICT, but the call succeeded
+Running 2 tests of chinook-music-store (1 read, 1 write) from my-server/tests; each is rolled back
+  PASS  read  best-selling-rock-artists (95 ms)
+  FAIL  write two-editors-one-playlist (16 ms): step 3, add_playlist_track: expected error CONFLICT, but the call succeeded
         it returned:
         { ... }
 2 tests: 1 passed, 1 failed, 0 skipped (0.782s)
 ```
 
-`--test-report <dir>` also writes JUnit XML (`TEST-persidom-<server>.xml`), which CI systems show as test results.
+`--test-report <dir>` also writes JUnit XML (`TEST-persidom-<server>.xml`), which CI systems show as test results,
+with read and write tests grouped as `persidom.<server>.read` and `persidom.<server>.write`.
 A definition with no `tests/` folder has nothing to run, and `--test` exits 0.
 
 Point the tests at a test database, through the descriptor's `${env:...}` settings: rolled back or not, a test runs

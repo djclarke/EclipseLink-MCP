@@ -848,7 +848,13 @@ steps:
   audited like any call (5.5), with `"test": true` in the record.
   - A test's name is its file's path under `tests/` without `.yaml`. Writes run as the definition enables them
     (`tools.writes`), not as `call`'s dry run, which would also offer writes that are not enabled.
-  - The report is `<dir>/TEST-persidom-<server name>.xml`, one `testsuite` with a `testcase` per test.
+  - A test that calls one of the definition's write operations (by tool name, whether or not `tools.writes`
+    enables it) is a write test; every other test is a read test. `--test --writes none` runs the read tests only:
+    each write test is skipped, naming the writes it calls, before it reaches the database, and the server offers
+    no write tools, as when served with `--writes none`. *Added 2026-12-19, at Doug's request: read tests on the
+    read-only account are the common case.*
+  - The report is `<dir>/TEST-persidom-<server name>.xml`, one `testsuite` with a `testcase` per test, its
+    `classname` `persidom.<server name>.read` or `.write`.
   - Exit codes: 0 when no test failed (skips allowed) or there is no `tests/` folder, 1 when a test failed or the
     definition is invalid or its database cannot be reached, 2 for a usage error such as an unknown test name.
   - The build file (D10) runs `--test --test-report target/persidom-tests` in `mvn verify`, after `--validate`.
