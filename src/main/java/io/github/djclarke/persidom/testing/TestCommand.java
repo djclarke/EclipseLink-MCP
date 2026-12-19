@@ -36,8 +36,10 @@ import io.github.djclarke.persidom.tools.ToolService;
  *
  * <pre>
  * java -jar persidom-mcp-server.jar --definition &lt;dir&gt; [--drivers &lt;dir&gt;] --test [&lt;test&gt;...]
- *     [--test-report &lt;dir&gt;]
+ *     [--test-report &lt;dir&gt;] [--writes none]
  * </pre>
+ * A test that calls one of the definition's write operations is a write test, and every other test a read test.
+ * {@code --writes none} runs the read tests only.
  */
 public final class TestCommand {
 
@@ -60,6 +62,7 @@ public final class TestCommand {
         Path drivers = null;
         Path report = null;
         Set<String> names = new LinkedHashSet<>();
+        boolean writes = true;
         boolean inNames = false;
         for (int i = 0; i < args.length; i++) {
             String a = args[i];
@@ -68,6 +71,14 @@ public final class TestCommand {
                 case "--drivers" -> drivers = i + 1 < args.length ? Path.of(args[++i]) : null;
                 case "--test-report" -> report = i + 1 < args.length ? Path.of(args[++i]) : null;
                 case "--test" -> inNames = true;
+                case "--writes" -> {
+                    String mode = i + 1 < args.length ? args[++i] : "";
+                    if (!mode.equals("none") && !mode.equals("definition")) {
+                        err.println("--writes takes none or definition");
+                        return usage();
+                    }
+                    writes = mode.equals("definition");
+                }
                 default -> {
                     if (inNames && !a.startsWith("--")) {
                         names.add(a.replaceFirst("^tests/", "").replaceFirst("\\.ya?ml$", ""));
@@ -111,11 +122,15 @@ public final class TestCommand {
         List<TestRunner.Result> results = new ArrayList<>();
         long start = System.nanoTime();
         try (ModelRuntime model = ModelRuntime.start(definition, drivers)) {
-            // Writes commit as they would for an agent, inside the test's transaction, which is rolled back.
-            ToolService tools = new ToolService(model, false, true);
-            TestRunner runner = new TestRunner(model, tools);
+            // Writes commit as they would for an agent, inside the test's transaction, which is rolled back. With
+            // --writes none the server offers no write tools at all, as when it is served that way.
+            ToolService tools = new ToolService(model, false, writes);
+            TestRunner runner = new TestRunner(model, tools, !writes);
+            long writeTests = tests.stream().filter(t -> runner.kind(t) == TestRunner.Kind.WRITE).count();
             out.println("Running " + tests.size() + (tests.size() == 1 ? " test" : " tests") + " of " + server
-                    + " (" + definitionDir.resolve(DefinitionTest.FOLDER) + "); each is rolled back");
+                    + " (" + (tests.size() - writeTests) + " read, " + writeTests + " write) from "
+                    + definitionDir.resolve(DefinitionTest.FOLDER) + "; " + (writes ? "each is rolled back"
+                    : "--writes none: read tests only"));
             for (DefinitionTest test : tests) {
                 TestRunner.Result r = runner.run(test);
                 results.add(r);
@@ -151,8 +166,9 @@ public final class TestCommand {
             case FAILED -> "FAIL";
             case SKIPPED -> "SKIP";
         };
-        out.println("  " + label + "  " + r.test().name() + (r.status() == TestRunner.Status.SKIPPED ? ""
-                : " (" + r.millis() + " ms)") + (r.message() == null ? "" : ": " + r.message()));
+        out.println("  " + label + "  " + String.format(Locale.ROOT, "%-5s ", r.kind().label()) + r.test().name()
+                + (r.status() == TestRunner.Status.SKIPPED ? "" : " (" + r.millis() + " ms)")
+                + (r.message() == null ? "" : ": " + r.message()));
         if (r.seen() != null) {
             List<String> lines = r.seen().lines().toList();
             out.println("        it returned:");
@@ -170,10 +186,11 @@ public final class TestCommand {
 
     private int usage() {
         err.println("Usage: java -jar persidom-mcp-server.jar --definition <dir> [--drivers <dir>] --test [<test>...] "
-                + "[--test-report <dir>]");
+                + "[--test-report <dir>] [--writes none]");
         err.println("  Runs the definition's tests/*.yaml (or the ones named), each in a transaction that is rolled "
                 + "back;");
-        err.println("  --test-report <dir> writes JUnit XML there. Exits 1 when a test fails.");
+        err.println("  --test-report <dir> writes JUnit XML there; --writes none runs the read tests only and skips");
+        err.println("  every test that calls a write operation. Exits 1 when a test fails.");
         return 2;
     }
 }

@@ -29,7 +29,8 @@ final class JUnitReport {
                 .append("\" failures=\"").append(failed).append("\" errors=\"0\" skipped=\"").append(skipped)
                 .append("\" time=\"").append(TestCommand.seconds(millis)).append("\">\n");
         for (TestRunner.Result r : results) {
-            x.append("  <testcase classname=\"").append(escape(suite)).append("\" name=\"")
+            // Read and write tests are grouped as persidom.<server>.read and .write in CI reports.
+            x.append("  <testcase classname=\"").append(escape(suite + "." + r.kind().label())).append("\" name=\"")
                     .append(escape(r.test().name())).append("\" time=\"").append(TestCommand.seconds(r.millis()))
                     .append("\"");
             switch (r.status()) {

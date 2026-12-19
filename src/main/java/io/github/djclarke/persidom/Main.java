@@ -346,6 +346,7 @@ public final class Main {
         out.println("  --validate          load and check the definition against the database, then exit");
         out.println("  --test [<test>...]  run the definition's tests/*.yaml, each rolled back; exits 1 on a failure");
         out.println("  --test-report <dir> with --test: write JUnit XML there for CI");
+        out.println("  --test --writes none  run only the tests that call no write operation");
         out.println("  A bundled JAR (package --as jar) carries its definition: run it without --definition.");
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool),");
         out.println("package (JAR, desktop bundle or container image to hand to others):");

@@ -244,6 +244,8 @@ server refuses. Each runs in a transaction that is rolled back, so they change n
 java -jar "$JAR" --definition samples/chinook/music-store --drivers target/chinook/drivers --test
 ```
 
+Add `--writes none` to run only the two read tests, as with the read-only `mcp_reader` account.
+
 Any MCP client that starts a stdio server can use it, with the command, arguments and environment below. Claude
 Desktop and Claude Code are shown here; [Connecting agents and clients](../../docs/connecting-clients.md) covers
 Eclipse Theia, VS Code and your own agent.

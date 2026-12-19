@@ -38,31 +38,67 @@ public final class TestRunner {
     /** How a test ended. */
     public enum Status { PASSED, FAILED, SKIPPED }
 
+    /** A write test calls at least one of the definition's write operations; every other test is a read test. */
+    public enum Kind {
+        READ, WRITE;
+
+        public String label() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
     /**
      * One test's outcome.
      *
      * @param message the first failed assertion, prefixed with its step, or why the test was skipped
      * @param seen    the JSON the failing step returned, or null
      */
-    public record Result(DefinitionTest test, Status status, String message, String seen, long millis) {
+    public record Result(DefinitionTest test, Kind kind, Status status, String message, String seen, long millis) {
     }
 
     private final ModelRuntime model;
     private final ToolService tools;
+    private final java.util.Set<String> writeTools;
+    private final boolean readOnly;
 
     /** @param tools a service over {@code model} that commits writes; the runner rolls them back */
     public TestRunner(ModelRuntime model, ToolService tools) {
+        this(model, tools, false);
+    }
+
+    /**
+     * @param readOnly run read tests only ({@code --writes none}): a write test is skipped before it reaches the
+     *                 database
+     */
+    public TestRunner(ModelRuntime model, ToolService tools, boolean readOnly) {
         this.model = model;
         this.tools = tools;
+        this.readOnly = readOnly;
+        this.writeTools = new java.util.HashSet<>();
+        model.definition().writes().forEach(w -> writeTools.add(w.toolName()));
+    }
+
+    /** The write operations a test calls, in order; none for a read test. */
+    public List<String> writesCalled(DefinitionTest test) {
+        return test.steps().stream().map(DefinitionTest.Step::call).filter(writeTools::contains).distinct().toList();
+    }
+
+    public Kind kind(DefinitionTest test) {
+        return writesCalled(test).isEmpty() ? Kind.READ : Kind.WRITE;
     }
 
     public Result run(DefinitionTest test) {
         long start = System.nanoTime();
+        Kind kind = kind(test);
         if (test.problem() != null) {
-            return new Result(test, Status.FAILED, test.problem(), null, 0);
+            return new Result(test, kind, Status.FAILED, test.problem(), null, 0);
         }
         if (test.skip() != null) {
-            return new Result(test, Status.SKIPPED, test.skip(), null, 0);
+            return new Result(test, kind, Status.SKIPPED, test.skip(), null, 0);
+        }
+        if (readOnly && kind == Kind.WRITE) {
+            return new Result(test, kind, Status.SKIPPED, "a write test (calls " + String.join(", ",
+                    writesCalled(test)) + "), and --writes none runs read tests only", null, 0);
         }
         Map<String, Object> named = new HashMap<>();
         SharedTransaction tx = new SharedTransaction(model.createExclusiveEntityManager());
@@ -78,7 +114,7 @@ public final class TestRunner {
                     arguments = cast(substitute(step.arguments(), named));
                     expect = cast(substitute(step.expect(), named));
                 } catch (IllegalArgumentException e) {
-                    return new Result(test, Status.FAILED, where + e.getMessage(), null, millis(start));
+                    return new Result(test, kind, Status.FAILED, where + e.getMessage(), null, millis(start));
                 }
                 Object result;
                 String errorCode = null;
@@ -93,19 +129,19 @@ public final class TestRunner {
                 if (errorCode != null && errorCode.equals("PERMISSION_DENIED") && !expect.containsKey("error")
                         && tools.tools().stream().anyMatch(t -> t.name().equals(step.call())
                         && t.kind() != ToolService.Kind.READ)) {
-                    return new Result(test, Status.SKIPPED, where + "the database account may not make this change, "
+                    return new Result(test, kind, Status.SKIPPED, where + "the database account may not make this change, "
                             + "so the test cannot run here (" + Expectation.show(((Map<?, ?>) ((Map<?, ?>) json)
                             .get("error")).get("message")) + ")", null, millis(start));
                 }
                 String failure = Expectation.evaluate(expect, json, errorCode);
                 if (failure != null) {
-                    return new Result(test, Status.FAILED, where + failure, Json.writePretty(json), millis(start));
+                    return new Result(test, kind, Status.FAILED, where + failure, Json.writePretty(json), millis(start));
                 }
                 if (step.name() != null) {
                     named.put(step.name(), json);
                 }
             }
-            return new Result(test, Status.PASSED, null, null, millis(start));
+            return new Result(test, kind, Status.PASSED, null, null, millis(start));
         } finally {
             tools.share(null);
             tx.close();
