@@ -208,7 +208,8 @@ class GeneratorTest {
         Path out = dir.resolve("versions");
         assertEquals(0, init("--url", MEM, "--user", "sa", "--out", out.toString(), "--selection", sel.toString()));
         String orm = TestModels.read(out);
-        assertTrue(orm.contains("<version name=\"v\" attribute-type=\"Integer\"><column name=\"V\"/></version>"), orm);
+        assertTrue(orm.matches("(?s).*<version attribute-type=\"Integer\" name=\"v\"><column name=\"V\"( nullable=\"false\")?/>"
+                + "</version>.*"), orm);
         assertTrue(Files.readString(out.resolve("README.md")).contains("Optimistic lock versions: AChild.v"));
 
         Files.writeString(sel, "tables: [A_PARENT, A_CHILD]\nversions: { A_CHILD: NAME_MISSING }\n");

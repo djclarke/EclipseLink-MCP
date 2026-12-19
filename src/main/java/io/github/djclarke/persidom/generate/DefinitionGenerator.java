@@ -95,6 +95,8 @@ public final class DefinitionGenerator {
             for (Map.Entry<String, String> f : mapping.files().entrySet()) {
                 Files.writeString(model.resolve(f.getKey() + ".xml"), f.getValue());
             }
+            // Written in the layout edit writes, so a file's first edit changes only what it means to.
+            io.github.djclarke.persidom.edit.ModelEditor.normalize(model);
             Files.writeString(dir.resolve(DefinitionLoader.DESCRIPTOR_FILE), descriptor());
             Files.writeString(dir.resolve(TableSelection.FILE), "# Tables this definition was generated from. "
                     + "Re-run init with --selection " + TableSelection.FILE + " to regenerate.\n" + selection.toYaml());
@@ -240,6 +242,10 @@ public final class DefinitionGenerator {
                 StringBuilder xml = new StringBuilder("            <").append(element)
                         .append(" name=\"").append(name).append("\" attribute-type=\"").append(type).append("\">");
                 xml.append("<column name=\"").append(esc(identifier(c.name()))).append('"');
+                if (!key && !c.nullable()) {
+                    // NOT NULL: describe_entity and the schemas tell agents the value is always there.
+                    xml.append(" nullable=\"false\"");
+                }
                 if (type.equals("java.math.BigDecimal") && c.size() > 0) {
                     xml.append(" precision=\"").append(c.size()).append("\" scale=\"").append(c.scale()).append('"');
                 }

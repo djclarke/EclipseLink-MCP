@@ -150,8 +150,9 @@ final class BuildFile {
         }
         out.println("  runtime: Persidom MCP " + runtime + " (from GitHub Releases, SHA-256 checked)");
         out.println("  driver:  " + (driver == null ? "none (H2 is bundled)" : driver + " (from Maven Central)"));
-        out.println("  mvn verify   validates " + basedirRelative + " against its database");
-        out.println("  mvn package  packages it as one JAR in target/packages/");
+        out.println("  mvn verify   fetches the runtime and driver, validates " + basedirRelative
+                + " against its database, and packages it");
+        out.println("  mvn package  the same: the package is target/packages/<name>-<version>.jar");
         out.println("Commit it with: repo commit --definition " + dir + " --step build"
                 + include.stream().map(i -> " --include " + i).reduce("", String::concat)
                 + " --subject 'validate and package with Maven'");
