@@ -421,6 +421,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../testing-a-definition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing a definition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../your-repository/" class="md-nav__link">
         
   
@@ -1157,6 +1185,10 @@ and <a href="https://github.com/djclarke/Persidom-MCP/blob/main/design/server-de
 <td>The call's arguments, with values masked (below)</td>
 </tr>
 <tr>
+<td><code>test</code></td>
+<td><code>true</code> for a call made by a <a href="../testing-a-definition/">definition test</a>, which was rolled back</td>
+</tr>
+<tr>
 <td><code>change</code></td>
 <td>For a successful write: action, entity, key, versions before and after, and attribute names</td>
 </tr>
@@ -1278,7 +1310,7 @@ descriptor:</p>
 </ul>
 <h2 id="the-definition-fingerprint">The definition fingerprint<a class="headerlink" href="#the-definition-fingerprint" title="Permanent link">&para;</a></h2>
 <p>Every audit line and change record carries <code>definition</code>: <code>sha256:</code> and a hash of every file in the definition
-folder (leaving out <code>drivers/</code>, hidden files and JARs). It ties each call to the exact model, tools and write
+folder (leaving out <code>drivers/</code>, <a href="../testing-a-definition/"><code>tests/</code></a>, hidden files and JARs). It ties each call to the exact model, tools and write
 operations that served it, so an auditor can check out that version of the definition from git.</p>
 <h2 id="compliance">Compliance<a class="headerlink" href="#compliance" title="Permanent link">&para;</a></h2>
 <p>For how these records map to SOC 2 and other standards, see the compliance overview on the

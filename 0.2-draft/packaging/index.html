@@ -421,6 +421,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../testing-a-definition/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing a definition
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../your-repository/" class="md-nav__link">
         
   
@@ -1253,6 +1281,8 @@ Wrote target/packages/my-server-1.0.0-macos-aarch64.mcpb (52.3 MB, Java jdk-21.0
   <code>--drivers &lt;dir|jar&gt;</code>. H2 is built in; any other database needs its driver in the package.</li>
 <li><strong>Choose the writes.</strong> The package carries exactly the writes in <code>tools.writes</code> and no more. Nothing at install or
   run time can add an entity or an action (<a href="../writes-and-locking/">writes</a>).</li>
+<li><strong>Run the tests</strong> with <code>--test</code> (<a href="../testing-a-definition/">Testing a definition</a>). They check what agents will get;
+  the package itself does not carry them.</li>
 </ul>
 <p><code>package</code> checks the definition without its database, because the build machine often cannot reach it: the files,
 the mappings, entity kinds, locks, queries, reports and writes, against an empty in-memory database. Tables are
@@ -1365,7 +1395,7 @@ environment variables and mounted secrets.</p>
 </tr>
 <tr>
 <td><code>definition/</code></td>
-<td>The definition, unchanged (hidden files left out), with its <code>drivers/</code></td>
+<td>The definition, unchanged (hidden files and <a href="../testing-a-definition/"><code>tests/</code></a> left out), with its <code>drivers/</code></td>
 </tr>
 <tr>
 <td><code>drivers/</code></td>
