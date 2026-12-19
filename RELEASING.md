@@ -4,7 +4,7 @@ This is how a committer builds, rehearses and publishes a release of Persidom MC
 see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Persidom MCP is an incubator project, independent and not an official Eclipse Foundation or EclipseLink project.
-Until 1.0, every release is a pre-release.
+A version with a suffix (`0.1.0-alpha.6`) is a pre-release; one without (`0.1.0`) is a release, the repository's "Latest". The release notes open with "Pre-release of an incubator project" or "Release of an incubator project" to match, and keep the incubator warning either way.
 
 ## What a release is
 

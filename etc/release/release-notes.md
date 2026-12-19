@@ -1,4 +1,4 @@
-> **Pre-release of an incubator project.** Persidom MCP is independent, not an official Eclipse Foundation or
+> **@KIND@ of an incubator project.** Persidom MCP is independent, not an official Eclipse Foundation or
 > EclipseLink project. Commands and formats can still change between releases, and there is no support.
 
 Persidom MCP @VERSION@, built from @COMMIT@.

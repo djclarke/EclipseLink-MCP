@@ -95,7 +95,7 @@ folder on the `gh-pages` branch, with a version picker on every page.
 
 | Version | Published when | Shows |
 |---|---|---|
-| `0.1-draft` | Every push to `main` | The live docs, with a draft banner |
+| `0.2-draft` | Every push to `main` | The live docs, with a draft banner |
 | `0.1.0-alpha.1`, `1.0.0`, ... | A release is published, which creates its tag `v0.1.0-alpha.1`, ... | A frozen copy of the docs at that tag. The newest also gets the `latest` alias |
 
 The site opens on `latest` once a release exists, and on the draft until then. Nothing on `gh-pages` is edited by

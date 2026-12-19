@@ -61,10 +61,12 @@ jobs:
 
       - name: Write the release notes
         run: |
-          sed -e "s/@VERSION@/$VERSION/g" -e "s/@COMMIT@/$GITHUB_SHA/g" \
+          # A version with a suffix (-alpha.N, -beta.N, -rc.N) is a pre-release; one without is a release.
+          case "$VERSION" in *-*) KIND=Pre-release ;; *) KIND=Release ;; esac
+          sed -e "s/@VERSION@/$VERSION/g" -e "s/@COMMIT@/$GITHUB_SHA/g" -e "s/@KIND@/$KIND/g" \
               -e "s|@REPOSITORY@|$GITHUB_REPOSITORY|g" etc/release/release-notes.md > target/release-notes.md
           if grep -n '@[A-Z][A-Z]*' target/release-notes.md; then
-            echo "::error::Placeholders left in the release notes (above): use @VERSION@, @COMMIT@ or @REPOSITORY@." >&2
+            echo "::error::Placeholders left in the release notes (above): use @VERSION@, @COMMIT@, @REPOSITORY@ or @KIND@." >&2
             exit 1
           fi
 
