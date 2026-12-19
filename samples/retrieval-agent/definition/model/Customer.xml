@@ -28,7 +28,7 @@
         <optimistic-locking type="CHANGED_COLUMNS"/>
         <cache isolation="ISOLATED"/>
         <named-query name="Customer.customers">
-            <description>List customers, optionally in one region (province), with their name and region. Use it to answer "who are our customers" or to find a customer's id by name. For their orders, use query_entities on Order filtered by customer.id or customer.name.</description>
+            <description>List customers, optionally in one region (province), with their name and region. Use it to answer "who are our customers" or to find a customer's id by name. It returns customers only, never orders, and takes no other arguments. For orders (open orders for customers in Ontario, say), use query_entities on Order instead, with a filter on customer.region, customer.name or customer.id and on status.</description>
             <query>
                 SELECT c FROM Customer c
                 WHERE c.region = :region AND c.name LIKE :nameLike
