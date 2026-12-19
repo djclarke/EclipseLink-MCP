@@ -287,7 +287,7 @@ class EditCommandTest {
 
     @Test
     void ownedCollectionsAreDeletedWithTheirParent() throws Exception {
-        assertTrue(TestModels.read(orm).contains("mapped-by=\"order\" attribute-type=\"java.util.List\">"
+        assertTrue(TestModels.read(orm).contains("mapped-by=\"order\" name=\"orderLines\" target-entity=\"sales.OrderLine\">"
                 + "<private-owned/></one-to-many>"), "init makes an order's lines owned");
         assertEquals(Boolean.TRUE, ((List<?>) describe("Orders").get("relationships")).stream().map(Map.class::cast)
                 .filter(r -> r.get("name").equals("orderLines")).findFirst().orElseThrow().get("owned"));
@@ -429,7 +429,7 @@ class EditCommandTest {
                     files.map(p -> p.getFileName().toString()).collect(java.util.stream.Collectors.toSet()));
         }
         String customer = Files.readString(dir.resolve("model/Customer.xml"));
-        assertTrue(customer.contains("<package>") && customer.contains("<entity class=\"Customer\""), customer);
+        assertTrue(customer.contains("<package>") && customer.contains("<entity access=\"VIRTUAL\" class=\"Customer\""), customer);
         assertFalse(customer.contains("class=\"Orders\""), "one entity per file");
         assertTrue(Files.readString(dir.resolve("persidom.yaml")).contains("mappings: model"));
     }

@@ -1328,6 +1328,20 @@ public final class ModelEditor {
      * Writes the files the edits changed, renamed or emptied: a renamed entity's file moves to its new name, and
      * the file of a removed entity is deleted. Files no edit touched are left exactly as they are.
      */
+    /**
+     * Rewrites every mapping file in the layout {@link #write} uses. {@code init} calls it on the files it
+     * generates, so the first {@code edit} of a file changes only the lines it means to change.
+     */
+    public static void normalize(Path mappings) {
+        for (MappingFile f : read(mappings).files) {
+            try {
+                Files.writeString(f.path, f.original, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                throw new DefinitionException("Cannot write " + f.path + ": " + e.getMessage(), e);
+            }
+        }
+    }
+
     public void write() {
         for (MappingFile f : files) {
             try {

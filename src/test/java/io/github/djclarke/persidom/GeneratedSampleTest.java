@@ -106,6 +106,40 @@ class GeneratedSampleTest {
         }
     }
 
+    /** init writes the layout edit writes, so a first edit changes only the line it means to. */
+    @Test
+    void aFirstEditChangesOnlyItsOwnLine() throws IOException {
+        Path copy = TestDatabase.copyOf(GOLDEN);
+        List<String> before = Files.readAllLines(copy.resolve("model/Customer.xml"));
+        int code = new io.github.djclarke.persidom.edit.EditCommand(
+                Map.of(PASSWORD_ENV, TestDatabase.READER_PASSWORD)::get, System.out, System.err)
+                .run(new String[] {"--definition", copy.toString(), "describe", "Customer.region", "Sales region"});
+        assertEquals(0, code);
+        List<String> after = Files.readAllLines(copy.resolve("model/Customer.xml"));
+        List<String> removed = new ArrayList<>(before);
+        removed.removeAll(after);
+        assertEquals(1, removed.size(), "only the described attribute's line changes:\n" + String.join("\n", after));
+        assertEquals(true, removed.get(0).contains("name=\"region\""), removed.get(0));
+    }
+
+    /** NOT NULL columns are mapped nullable="false", so describe_entity does not call them nullable. */
+    @Test
+    void requiredColumnsAreNotNullable() {
+        TestDatabase.environment();
+        try (ModelRuntime model = ModelRuntime.start(
+                new DefinitionLoader(Map.of(PASSWORD_ENV, TestDatabase.READER_PASSWORD)::get).load(GOLDEN))) {
+            Map<?, ?> d = new ToolService(model).call("describe_entity", Map.of("entity", "Customer"));
+            List<?> attributes = (List<?>) d.get("attributes");
+            Map<String, Object> nullable = new java.util.TreeMap<>();
+            for (Object o : attributes) {
+                Map<?, ?> a = (Map<?, ?>) o;
+                nullable.put((String) a.get("name"), a.get("nullable"));
+            }
+            assertEquals(false, nullable.get("name"), nullable.toString());
+            assertEquals(true, nullable.get("email"), nullable.toString());
+        }
+    }
+
     private static TreeSet<String> files(Path root) throws IOException {
         try (Stream<Path> s = Files.walk(root)) {
             return s.filter(Files::isRegularFile).map(p -> root.relativize(p).toString().replace('\\', '/'))

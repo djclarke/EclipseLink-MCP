@@ -131,10 +131,13 @@ persidom repo commit --definition mcp/sales --step build --include pom.xml --inc
 
 `repo build-file` writes a `pom.xml` at the root of the repository, with no code to compile:
 
-| Command | What it does |
-|---|---|
-| `mvn verify` | Downloads the pinned Persidom MCP release from [GitHub Releases](https://github.com/djclarke/Persidom-MCP/releases) into `~/.persidom-mcp/runtime/` (the same cache as the skill), checks it against the release's `SHA256SUMS`, copies the JDBC driver from Maven Central into the definition's `drivers/`, and validates the definition against its database |
-| `mvn package` | The same, then [packages](packaging.md) the server as one runnable JAR in `target/packages/` |
+`mvn package` (or `mvn verify`, which runs the same steps) then:
+
+1. downloads the pinned Persidom MCP release from [GitHub Releases](https://github.com/djclarke/Persidom-MCP/releases)
+   into `~/.persidom-mcp/runtime/` (the same cache as the skill) and checks it against the release's `SHA256SUMS`;
+2. copies the JDBC driver from Maven Central into the definition's `drivers/`;
+3. validates the definition against its database;
+4. [packages](packaging.md) the server as one runnable JAR in `target/packages/`.
 
 - **The runtime is pinned** in the `persidom-mcp.version` property: the release the definition was built with. A
   release that fails its checksum is deleted and not used. Change the version in its own commit, with step `runtime`.
