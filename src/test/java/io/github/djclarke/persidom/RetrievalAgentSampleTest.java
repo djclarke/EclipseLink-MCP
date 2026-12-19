@@ -79,7 +79,7 @@ class RetrievalAgentSampleTest {
     @Test
     void tools() {
         List<String> reads = List.of("list_entities", "describe_entity", "find_entity", "query_entities",
-                "report_late_orders", "report_revenue_by_category", "query_customers");
+                "report_late_orders", "report_revenue_by_category", "query_customers", "query_open_orders");
         try (ModelRuntime model = ModelRuntime.start(new DefinitionLoader(ENV).load(SAMPLE.resolve("definition")))) {
             List<String> all = new java.util.ArrayList<>(reads);
             all.addAll(List.of("create_customer", "update_customer"));
@@ -171,6 +171,13 @@ class RetrievalAgentSampleTest {
     /** "Show me open orders for customers in the Ontario region." */
     @Test
     void openOrdersInOntario() {
+        List<?> open = (List<?>) call("query_open_orders", Map.of("region", "Ontario")).get("items");
+        assertEquals(List.of(1103, 1106, 1109),
+                open.stream().map(i -> ((Number) ((Map<?, ?>) i).get("id")).intValue()).toList());
+        assertEquals("Rideau Office Supply", ((Map<?, ?>) ((Map<?, ?>) open.get(0)).get("customer")).get("name"));
+        assertEquals(2, ((List<?>) call("query_open_orders", Map.of("customerLike", "%Rideau%")).get("items"))
+                .size());
+        // The same through the generic query tool, for questions no named query covers.
         List<?> items = (List<?>) call("query_entities", Map.of("entity", "Order",
                 "filter", Map.of("and", List.of(
                         Map.of("path", "customer.region", "op", "eq", "value", "Ontario"),

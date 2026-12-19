@@ -184,6 +184,7 @@ public final class RetrievalAgent {
             } while (!(messages.get(1) instanceof UserMessage));
         }
         messages.add(UserMessage.from(question));
+        boolean nudged = false;
         for (int step = 1; step <= maxSteps; step++) {
             long start = System.nanoTime();
             ChatResponse response = model.chat(ChatRequest.builder().messages(messages).toolSpecifications(tools).build());
@@ -192,6 +193,17 @@ public final class RetrievalAgent {
             String took = String.format("%.1fs", (System.nanoTime() - start) / 1e9);
             if (ai.thinking() != null && !ai.thinking().isBlank() && config.bool("agent.showThinking", false)) {
                 out.println(paint(DIM, "  [model thinking] " + oneLine(ai.thinking(), preview)));
+            }
+            if (!ai.hasToolExecutionRequests() && (ai.text() == null || ai.text().isBlank()) && !nudged) {
+                // An empty reply with no tool call: Ollama drops a tool call whose JSON arguments don't parse
+                // (qwen3:8b sometimes leaves out a closing brace on a nested filter). Say so and ask once more.
+                nudged = true;
+                messages.remove(messages.size() - 1);
+                out.println(paint(MAGENTA, "  [" + step + "] model -> empty reply (" + took + "), asking again"));
+                messages.add(UserMessage.from("Your last reply was empty. If you meant to call a tool, its arguments "
+                        + "were not valid JSON: call it again with valid JSON, or prefer a simpler tool. "
+                        + "Otherwise answer the question."));
+                continue;
             }
             if (!ai.hasToolExecutionRequests()) {
                 out.println(paint(GREEN, "  [" + step + "] model -> answer (" + took + ")"));

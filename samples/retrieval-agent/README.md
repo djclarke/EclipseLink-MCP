@@ -25,7 +25,7 @@ official Eclipse Foundation or EclipseLink project.
 | [agent.properties](agent.properties) | Agent settings: the model endpoint, the server, the loop. Configuration only, no code |
 | [agent/](agent) | The host application: an MCP client and an explicit, logged agent loop ([RetrievalAgent.java](agent/src/main/java/io/github/djclarke/persidom/sample/agent/RetrievalAgent.java)), built with [LangChain4j](https://docs.langchain4j.dev) |
 | [db/orders-h2.sql](db/orders-h2.sql) | The database: schema, made-up data and its accounts, for H2 |
-| [definition/](definition) | The Persidom MCP server definition: descriptor, mappings, two named reports, a named query (`query_customers`) and two write operations (`create_customer`, `update_customer`) |
+| [definition/](definition) | The Persidom MCP server definition: descriptor, mappings, two named reports, two named queries (`query_customers`, `query_open_orders`) and two write operations (`create_customer`, `update_customer`) |
 | [theia/](theia) | The same chat in the Eclipse Theia IDE: `setup.sh` and the templates it fills |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the agent's libraries) |
 
@@ -215,7 +215,7 @@ Persidom MCP server, so nothing leaves the machine here either.
 
    | File | What it holds |
    |---|---|
-   | `.theia/settings.json` | AI features on, `@Orders` as the default chat agent, Ollama with `qwen3:8b` and a 16K context, the MCP server `orders` (this sample's definition, started over stdio with absolute paths), its seven read tools allowed without asking, and its two write tools set to ask first |
+   | `.theia/settings.json` | AI features on, `@Orders` as the default chat agent, Ollama with `qwen3:8b` and a 16K context, the MCP server `orders` (this sample's definition, started over stdio with absolute paths), its eight read tools allowed without asking, and its two write tools set to ask first |
    | `.agents/agents/orders/agent.md` | The `@Orders` chat agent: the same rules as the Java agent's system prompt, the server's instructions from [persidom.yaml](definition/persidom.yaml), today's date (2026-10-15) and all of the server's tools (`{{prompt:mcp_orders_tools}}`) |
 
    They come from [theia/settings.template.json](theia/settings.template.json) and
@@ -236,7 +236,7 @@ Persidom MCP server, so nothing leaves the machine here either.
    ```
 
    The chat shows each tool call (`list_entities`, `describe_entity`, `report_late_orders`, `query_entities`)
-   with its arguments and result. The seven read tools run without asking. `create_customer` and
+   with its arguments and result. The eight read tools run without asking. `create_customer` and
    `update_customer` change the database, so Theia shows each call and waits for you to allow it.
 
 Why the agent carries the server's instructions: the Theia IDE does not pass an MCP server's instructions to the
