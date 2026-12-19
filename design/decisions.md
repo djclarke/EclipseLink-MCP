@@ -236,6 +236,15 @@ free in time, because EclipseLink's internal pool waits without limit. The exter
 Why: an HTTP deployment shares one pool across all callers, and an agent needs a clear, prompt error it can act on,
 not a call that hangs. The database's connection limit, not the number of clients, sizes the pool.
 
+*Changed 2026-12-19* (the first load test, roadmap M5): over HTTP, `min` now defaults to `max`, so the HTTP defaults
+are 10/10/10s and a server keeps every connection open. With `min` 2 the AdventureWorks sample stopped scaling at about
+135 calls per second, with calls taking 28 seconds and the server's health check timing out: EclipseLink's pool opens
+each connection above `min` while it holds the pool's lock, and closes it after the call, so under load every call
+waits in line to connect. With `min` 10 the same server answered 490 calls per second at a p95 of 11 ms. The
+connections a server may hold are already reserved by `max` when the database is sized, so keeping them open costs
+only idle sessions. stdio keeps `min` 1, because one agent rarely runs calls in parallel. A configured `min` still
+wins.
+
 ### S15. Performance monitoring
 
 *Decided 2026-12-10 (Doug chose OpenTelemetry); built 2026-12-10.* Metrics through the OpenTelemetry Java API and SDK,

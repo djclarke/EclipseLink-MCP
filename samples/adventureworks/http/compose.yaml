@@ -17,6 +17,8 @@
 # With metrics (README.md, "Watch it run"): Prometheus on :9090 and Grafana on :3000 as well:
 #   docker compose --profile monitoring up -d --build
 #   ./load.sh                               # traffic for the dashboard: reads, a CONFLICT, BUSY
+# The agent load test (README.md, "Load test"), with or without the monitoring profile:
+#   ./load-test.sh                          # many agents at rising rates; the summary goes to load-results/
 #   docker compose --profile monitoring down
 name: adventureworks-http
 
@@ -73,6 +75,8 @@ services:
       # Empty: the HTTP defaults (max 10, wait 10s). load.sh restarts the server with a demo pool (3, no wait).
       AW_POOL_MAX: ${AW_POOL_MAX:-}
       AW_POOL_WAIT_SECONDS: ${AW_POOL_WAIT_SECONDS:-}
+      # Empty: JVM defaults. load-test.sh restarts the server with its GC log on standard output.
+      JAVA_TOOL_OPTIONS: ${AW_JAVA_OPTIONS:-}
     ports:
       - "8080:8080"
     depends_on:
@@ -80,6 +84,17 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+
+  load:
+    # The load harness on the Compose network (load-test.sh --in-network): it reaches the server and Keycloak by
+    # their service names, not through the host's port forwarding. Only built and run with the load profile.
+    profiles: [load]
+    build: ../../../load
+    image: persidom-mcp/load:0.2.0-SNAPSHOT
+    volumes:
+      - ./load-results:/results
+    depends_on:
+      - mcp
 
   # The monitoring profile: docker compose --profile monitoring up -d. Both are free and open source, and only
   # pulled with the profile; neither is built into an image here. See README.md, "Sources and licences".

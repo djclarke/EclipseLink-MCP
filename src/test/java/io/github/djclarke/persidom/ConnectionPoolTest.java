@@ -55,9 +55,11 @@ class ConnectionPoolTest {
     void defaultsDependOnTheTransport() {
         Descriptor.Pool unset = new Descriptor.Pool(null, null, null);
         assertEquals(new Descriptor.Pool(1, 4, 30), unset.resolve("stdio"));
-        assertEquals(new Descriptor.Pool(2, 10, 10), unset.resolve("http"));
-        // Configured values win; a default min never exceeds a configured max.
+        assertEquals(new Descriptor.Pool(10, 10, 10), unset.resolve("http"));
+        // Configured values win; a default min never exceeds a configured max, and over HTTP it follows max.
         assertEquals(new Descriptor.Pool(1, 1, 10), new Descriptor.Pool(null, 1, null).resolve("http"));
+        assertEquals(new Descriptor.Pool(20, 20, 10), new Descriptor.Pool(null, 20, null).resolve("http"));
+        assertEquals(new Descriptor.Pool(2, 10, 10), new Descriptor.Pool(2, null, null).resolve("http"));
         assertEquals(new Descriptor.Pool(3, 20, 0), new Descriptor.Pool(3, 20, 0).resolve("stdio"));
     }
 
@@ -90,11 +92,11 @@ class ConnectionPoolTest {
     void theRuntimeUsesTheTransportsDefaults() {
         ServerDefinition d = withPool(new Descriptor.Pool(null, null, null));
         try (ModelRuntime m = ModelRuntime.start(d, null, "http")) {
-            assertEquals(new Descriptor.Pool(2, 10, 10), m.connections().settings());
+            assertEquals(new Descriptor.Pool(10, 10, 10), m.connections().settings());
             var pool = org.eclipse.persistence.jpa.JpaHelper.getServerSession(m.entityManagerFactory())
                     .getDefaultConnectionPool();
             assertEquals(10, pool.getMaxNumberOfConnections());
-            assertEquals(2, pool.getMinNumberOfConnections());
+            assertEquals(10, pool.getMinNumberOfConnections());
         }
     }
 
