@@ -16,7 +16,7 @@
         <link rel="prev" href="../getting-started/">
       
       
-        <link rel="next" href="../reading-data/">
+        <link rel="next" href="../your-repository/">
       
       
         
@@ -630,6 +630,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../your-repository/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your own repository
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1310,7 +1338,8 @@ simplifications one at a time, asks who changes each table, writes queries and r
 ask for. It shows you the agent's JSON after each change.</p>
 <p>You don't need a clone of this repository. Install the skill (below), open your coding agent in your own folder,
 ideally the git repository where the definition will live, and ask it to "configure a Persidom MCP server for my
-database". The skill fetches the runtime JAR for you: its script, <code>scripts/persidom-runtime.sh</code>, downloads the
+database". In a repository it works on its own branch and commits each step you accept, with the decision behind it
+(<a href="../your-repository/">Your own repository</a>). The skill fetches the runtime JAR for you: its script, <code>scripts/persidom-runtime.sh</code>, downloads the
 runtime release the skill was shipped with from <a href="https://github.com/djclarke/Persidom-MCP/releases">GitHub Releases</a>
 once, into <code>~/.persidom-mcp/runtime/</code>, and checks it against the release's <code>SHA256SUMS</code>. It fetches a JDBC driver from
 Maven Central the same way, checked against Central's checksum. You need Java 21 or later, <code>curl</code> or <code>wget</code>, and
@@ -1905,13 +1934,13 @@ working one. The settings you are most likely to change:</p>
         
         
           
-          <a href="../reading-data/" class="md-footer__link md-footer__link--next" aria-label="Next: Reading data">
+          <a href="../your-repository/" class="md-footer__link md-footer__link--next" aria-label="Next: Your own repository">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Reading data
+                Your own repository
               </div>
             </div>
             <div class="md-footer__button md-icon">
