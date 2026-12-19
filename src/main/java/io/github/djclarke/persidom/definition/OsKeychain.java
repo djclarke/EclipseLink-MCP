@@ -105,13 +105,15 @@ public final class OsKeychain {
         checkName(name);
         return switch (os) {
             case MAC -> {
-                Run r = runner.run(List.of(SECURITY, "find-generic-password", "-s", SERVICE, "-a", name, "-w"),
+                // -g, not -w: -w prints a value with non-ASCII characters or a backslash as bare hex, which
+                // cannot be told apart from a password that is made of hex digits. -g marks the hex form 0x...
+                Run r = runner.run(List.of(SECURITY, "find-generic-password", "-s", SERVICE, "-a", name, "-g"),
                         Map.of(), "");
                 if (r.exitCode() == MAC_NOT_FOUND) {
                     yield null;
                 }
                 check(r, "security");
-                yield stripOneLineBreak(r.stdout());
+                yield macPassword(r.stderr());
             }
             case LINUX -> {
                 Run r = runner.run(List.of("secret-tool", "lookup", "service", SERVICE, "account", name), Map.of(),
@@ -183,8 +185,30 @@ public final class OsKeychain {
         return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
     }
 
-    private static String stripOneLineBreak(String s) {
-        return s.endsWith("\n") ? s.substring(0, s.length() - 1) : s;
+    /**
+     * The value from {@code security find-generic-password -g}'s {@code password:} line on standard error, which is
+     * {@code password: "text"} for plain text, {@code password: 0x70C3A4...  "p\303\244..."} for any other value
+     * (decoded from the hex as UTF-8), or {@code password: } for an empty one.
+     */
+    static String macPassword(String stderr) {
+        String line = stderr.lines().filter(l -> l.startsWith("password:")).findFirst()
+                .orElseThrow(() -> new DefinitionException("security printed no password line"));
+        String rest = line.substring("password:".length()).strip();
+        if (rest.isEmpty()) {
+            return "";
+        }
+        if (rest.startsWith("0x")) {
+            int end = rest.indexOf(' ');
+            String hex = end < 0 ? rest.substring(2) : rest.substring(2, end);
+            if (hex.length() % 2 != 0 || !hex.matches("[0-9A-Fa-f]*")) {
+                throw new DefinitionException("security printed a password line that is not hex");
+            }
+            return new String(java.util.HexFormat.of().parseHex(hex), StandardCharsets.UTF_8);
+        }
+        if (rest.length() >= 2 && rest.startsWith("\"") && rest.endsWith("\"")) {
+            return rest.substring(1, rest.length() - 1);
+        }
+        throw new DefinitionException("security printed a password line in a form this version cannot read");
     }
 
     private static void check(Run r, String tool) {

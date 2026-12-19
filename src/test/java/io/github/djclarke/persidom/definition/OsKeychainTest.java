@@ -57,7 +57,8 @@ class OsKeychainTest {
             if (tool.equals("/usr/bin/security") && command.get(1).equals("find-generic-password")) {
                 String v = entries.get(command.get(5));
                 return v == null ? new Run(44, "", "security: SecKeychainSearchCopyNext: The specified item could "
-                        + "not be found in the keychain.") : new Run(0, v + "\n", "");
+                        + "not be found in the keychain.") : new Run(0, "keychain: \"login.keychain-db\"\n",
+                        macLine(v) + "\n");
             }
             if (tool.equals("/usr/bin/security") && command.get(1).equals("-i")) {
                 // add-generic-password -U -s persidom-mcp -a NAME -l "..." -w "VALUE"
@@ -89,14 +90,35 @@ class OsKeychainTest {
         }
     }
 
+    /** How security -g prints a value, as seen on macOS 15: hex for non-ASCII or a backslash, else quoted. */
+    static String macLine(String v) {
+        if (v.isEmpty()) {
+            return "password: ";
+        }
+        boolean plain = v.chars().allMatch(c -> c >= 0x20 && c < 0x7f && c != '\\');
+        return plain ? "password: \"" + v + "\""
+                : "password: 0x" + java.util.HexFormat.of().withUpperCase().formatHex(
+                        v.getBytes(StandardCharsets.UTF_8)) + "  \"(octal escapes)\"";
+    }
+
     @Test
-    void macReadsWithSecurityAndStripsTheLineBreak() {
+    void macDecodesEachFormOfThePasswordLine() {
+        assertEquals("pä\"ss wörd", OsKeychain.macPassword("password: 0x70C3A42273732077C3B67264  \"p\\303\\244\"ss w\\303\\266rd\""));
+        assertEquals("77c3b67264", OsKeychain.macPassword("password: \"77c3b67264\""));
+        assertEquals("a\\b", OsKeychain.macPassword("password: 0x615C62  \"a\\\\b\""));
+        assertEquals("", OsKeychain.macPassword("password: "));
+        assertEquals("x", OsKeychain.macPassword("other line\npassword: \"x\"\n"));
+        assertThrows(DefinitionException.class, () -> OsKeychain.macPassword("nothing"));
+    }
+
+    @Test
+    void macReadsWithSecurity() {
         FakeTools tools = new FakeTools();
         tools.entries.put("sales-db", "s3cret");
         OsKeychain k = new OsKeychain("Mac OS X", tools);
         assertEquals("s3cret", k.read("sales-db"));
         assertEquals(List.of("/usr/bin/security", "find-generic-password", "-s", "persidom-mcp", "-a", "sales-db",
-                "-w"), tools.commands.get(0));
+                "-g"), tools.commands.get(0));
         assertNull(k.read("other"));
     }
 
@@ -104,7 +126,7 @@ class OsKeychainTest {
     void macWritesThroughStandardInputNotTheCommandLine() {
         FakeTools tools = new FakeTools();
         OsKeychain k = new OsKeychain("Mac OS X", tools);
-        String value = "p\"a\\ss word";
+        String value = "p\"a\\ss wörd";
         k.write("sales-db", value);
         assertEquals(List.of("/usr/bin/security", "-i"), tools.commands.get(0));
         assertFalse(String.join(" ", tools.commands.get(0)).contains("word"));
