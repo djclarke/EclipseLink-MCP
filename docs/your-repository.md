@@ -136,13 +136,14 @@ persidom repo commit --definition mcp/sales --step build --include pom.xml --inc
 1. downloads the pinned Persidom MCP release from [GitHub Releases](https://github.com/djclarke/Persidom-MCP/releases)
    into `~/.persidom-mcp/runtime/` (the same cache as the skill) and checks it against the release's `SHA256SUMS`;
 2. copies the JDBC driver from Maven Central into the definition's `drivers/`;
-3. validates the definition against its database;
+3. validates the definition against its database, then runs its [tests](testing-a-definition.md) with `--test`
+   (each rolled back), with a JUnit report in `target/persidom-tests/`;
 4. [packages](packaging.md) the server as one runnable JAR in `target/packages/`.
 
 - **The runtime is pinned** in the `persidom-mcp.version` property: the release the definition was built with. A
   release that fails its checksum is deleted and not used. Change the version in its own commit, with step `runtime`.
 - **The database settings** come from the environment, as the descriptor says, so the same build runs on your
-  machine and in CI with the CI system's secrets. `-DskipTests` skips the database check.
+  machine and in CI with the CI system's secrets. `-DskipTests` skips the database check and the tests.
 - **Your own runtime build:** `mvn verify -Dpersidom-mcp.jar=<path to the JAR>`.
 - **A repository that already has a `pom.xml`** (a Java application) keeps it: `repo build-file` never overwrites a
   build file it did not write. Give `--out mcp/pom.xml` to write it beside the definition instead.
@@ -158,8 +159,7 @@ These are on the [roadmap](../design/roadmap.md#definition-repositories-spec-ser
 
 - Pushing the branch and opening the pull or merge request from the skill (D3). Push with `git push -u origin
   persidom/<name>` and open it on your host; ask for a merge commit or rebase merge.
-- A CI template that runs the same build on every pull request (D4), and the definition's own tests in `mvn verify`
-  (T1 to T4).
+- A CI template that runs the same build, tests included, on every pull request (D4, T4).
 - The runtime release named in the descriptor itself (D7), and an `upgrade` step (D8). Today the build file holds
   the pin.
 - Gradle, on request.

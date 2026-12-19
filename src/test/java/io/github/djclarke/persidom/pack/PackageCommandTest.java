@@ -170,6 +170,9 @@ class PackageCommandTest {
             assertTrue(zip.getEntry("persidom-package/definition/persidom.yaml") != null);
             assertTrue(zip.getEntry("persidom-package/definition/model/Order.create_write.yaml") != null);
             assertTrue(zip.getEntry("persidom-package/drivers/hsqldb-2.7.4.jar") != null);
+            assertTrue(Files.isDirectory(ORDER_DESK.resolve("tests")));
+            assertTrue(zip.stream().noneMatch(e -> e.getName().startsWith("persidom-package/definition/tests/")),
+                    "definition tests are not packaged (spec 3.7)");
             assertTrue(zip.getEntry("persidom-package/NOTICE.md") != null);
             JsonNode meta = JSON.readTree(zip.getInputStream(zip.getEntry("persidom-package/package.json")));
             assertEquals("jar", meta.path("form").asString());

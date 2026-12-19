@@ -139,6 +139,7 @@ is how MCP clients end a stdio server, so no Java process is left holding the da
 |---|---|
 | `--definition <dir>` | The server definition (required) |
 | `--validate` | Check and exit |
+| `--test [<test>...]` | Run the definition's tests and exit; `--test-report <dir>` writes JUnit XML ([Testing a definition](testing-a-definition.md)) |
 | `--transport stdio\|http` | Overrides the descriptor's transport ([Remote HTTP with OAuth](remote-http-oauth.md)) |
 | `--port <n>` | HTTP port |
 | `--drivers <dir\|jar>` | JDBC driver JAR, or a folder of them, when the definition has no `drivers/` folder ([Connections](connections-and-monitoring.md#jdbc-drivers)) |

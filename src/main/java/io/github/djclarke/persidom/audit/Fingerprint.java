@@ -26,8 +26,8 @@ import java.util.stream.Stream;
 /**
  * The definition's fingerprint: a SHA-256 over the relative path and bytes of every file in the definition
  * directory, in path order. It ties each audit record to the exact model, tools and write operations that were
- * served. JDBC drivers ({@code drivers/}), hidden files and build output are left out, so a fingerprint changes
- * only when what agents can see or do may have changed.
+ * served. JDBC drivers ({@code drivers/}), definition tests ({@code tests/}), hidden files and build output are left
+ * out, so a fingerprint changes only when what agents can see or do may have changed.
  */
 public final class Fingerprint {
 
@@ -68,6 +68,8 @@ public final class Fingerprint {
             }
         }
         String first = relative.getName(0).toString();
-        return !first.equals("drivers") && !first.equals("target") && !relative.toString().endsWith(".jar");
+        // tests/ (spec 3.7) checks what is served but never changes it.
+        return !first.equals("drivers") && !first.equals("target") && !first.equals("tests")
+                && !relative.toString().endsWith(".jar");
     }
 }

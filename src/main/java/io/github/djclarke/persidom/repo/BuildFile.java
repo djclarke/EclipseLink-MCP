@@ -38,7 +38,8 @@ import io.github.djclarke.persidom.repo.RepoCommand.RepoException;
  *       as the skill's script ({@code ~/.persidom-mcp/runtime/<version>/}) and checks it against the release's
  *       {@code SHA256SUMS}, and copies the JDBC driver from Maven Central into the definition's {@code drivers/};
  *       </li>
- *   <li>{@code test} (so {@code mvn verify}) runs {@code --validate} against the database;</li>
+ *   <li>{@code test} (so {@code mvn verify}) runs {@code --validate} against the database, then the definition's
+ *       tests with {@code --test} (spec 3.7), writing JUnit XML to {@code target/persidom-tests/};</li>
  *   <li>{@code package} runs {@code package --as jar}.</li>
  * </ul>
  * The runtime is not in any Maven repository, so it is fetched as a release asset rather than as a dependency.
@@ -151,7 +152,7 @@ final class BuildFile {
         out.println("  runtime: Persidom MCP " + runtime + " (from GitHub Releases, SHA-256 checked)");
         out.println("  driver:  " + (driver == null ? "none (H2 is bundled)" : driver + " (from Maven Central)"));
         out.println("  mvn verify   fetches the runtime and driver, validates " + basedirRelative
-                + " against its database, and packages it");
+                + " against its database, runs its tests/, and packages it");
         out.println("  mvn package  the same: the package is target/packages/<name>-<version>.jar");
         out.println("Commit it with: repo commit --definition " + dir + " --step build"
                 + include.stream().map(i -> " --include " + i).reduce("", String::concat)
@@ -226,7 +227,8 @@ final class BuildFile {
                   runtime it was built and tested with. There is no code to compile; every step runs the runtime JAR:
                     generate-resources  download Persidom MCP %s from GitHub Releases into ~/.persidom-mcp/runtime/
                                         (checked against the release's SHA256SUMS)%s
-                    test                validate the definition against its database (mvn verify; -DskipTests skips)
+                    test                validate the definition against its database, then run its tests/ (each
+                                        rolled back; JUnit XML in target/persidom-tests/); -DskipTests skips both
                     package             package it as one runnable JAR in target/packages/
                   The database settings come from the environment, as the descriptor says.
                   Change the runtime in its own commit (step "runtime"). To use a JAR you built yourself, pass
@@ -362,6 +364,25 @@ final class BuildFile {
                                                 <argument>--definition</argument>
                                                 <argument>${definition}</argument>
                                                 <argument>--validate</argument>
+                                            </arguments>
+                                        </configuration>
+                                    </execution>
+                                    <execution>
+                                        <id>definition-tests</id>
+                                        <phase>test</phase>
+                                        <goals>
+                                            <goal>exec</goal>
+                                        </goals>
+                                        <configuration>
+                                            <skip>${skipTests}</skip>
+                                            <arguments>
+                                                <argument>-jar</argument>
+                                                <argument>${persidom-mcp.jar}</argument>
+                                                <argument>--definition</argument>
+                                                <argument>${definition}</argument>
+                                                <argument>--test</argument>
+                                                <argument>--test-report</argument>
+                                                <argument>${project.build.directory}/persidom-tests</argument>
                                             </arguments>
                                         </configuration>
                                     </execution>

@@ -32,6 +32,7 @@ and [2.10](../design/server-definition.md#210-change-history-and-change-records)
 | `ms`, `waitMs` | Time taken, and time spent waiting for a database connection (only when there was a wait) |
 | `rows` | Items or report rows returned, or 1 for a single item or a write |
 | `arguments` | The call's arguments, with values masked (below) |
+| `test` | `true` for a call made by a [definition test](testing-a-definition.md), which was rolled back |
 | `change` | For a successful write: action, entity, key, versions before and after, and attribute names |
 | `definition` | The definition's fingerprint |
 
@@ -109,7 +110,7 @@ The server checks at startup that the table exists and can be read. If it doesn'
 ## The definition fingerprint
 
 Every audit line and change record carries `definition`: `sha256:` and a hash of every file in the definition
-folder (leaving out `drivers/`, hidden files and JARs). It ties each call to the exact model, tools and write
+folder (leaving out `drivers/`, [`tests/`](testing-a-definition.md), hidden files and JARs). It ties each call to the exact model, tools and write
 operations that served it, so an auditor can check out that version of the definition from git.
 
 ## Compliance
