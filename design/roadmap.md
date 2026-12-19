@@ -86,7 +86,7 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 | C7 | ⏳ | `vault` resolver: HashiCorp Vault | Cloud packaging | Kubernetes or AppRole authentication. |
 | C8 | ⏳ | Token-based database login: RDS IAM, Azure AD (Azure SQL, PostgreSQL), Cloud SQL IAM | Cloud packaging | A token provider hook that fetches a fresh token as connections are opened. Also enables rotation without a restart. |
 | C9 | ⏳ | Oracle Wallet | Docs | The driver reads a wallet from the JDBC URL (`TNS_ADMIN`). Document it, and add a sample. |
-| C10 | ✅ | ~~Warn at startup when a `file` secret can be read by other users ([#73](https://github.com/djclarke/Persidom-MCP/issues/73))~~ | Next | **Done**: a POSIX permissions check as each file secret is read; a warning on stderr at startup and with `--validate` when the group or others can read it; skipped where there are no POSIX permissions ([secret file permissions](../docs/connections-and-monitoring.md#secret-file-permissions)). |
+| C10 | ✅ | ~~Refuse a `file` secret that other users can read ([#73](https://github.com/djclarke/Persidom-MCP/issues/73))~~ | Next | **Done**: a POSIX permissions check as each file secret is read; the server stops when the group or others can read it, with no opt-out ([decision C10](decisions.md#c10-a-secret-file-others-can-read-stops-the-server)); skipped where there are no POSIX permissions ([secret file permissions](../docs/connections-and-monitoring.md#secret-file-permissions)). |
 
 ## Packaging (spec: [server-definition 3.5](server-definition.md#35-building-packages-package))
 

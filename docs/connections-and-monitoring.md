@@ -55,22 +55,32 @@ On a desktop, prefer `${file:...}` with a file only you can read over putting th
 ### Secret file permissions
 
 On Linux and macOS, the server checks each `${file:...}` secret as it reads it. If the file's group or other users
-can read it, the server still starts, but prints a warning on stderr at startup and with `--validate`, the way `ssh`
-warns about a private key. The warning names the file and its permissions, never its content:
+can read it, the server refuses to start, the way `ssh` refuses a private key that others can read. `--validate` and
+the other commands that read the definition stop on it too. The message names the file and its permissions, never its
+content:
 
 ```text
-WARNING: Secret file /run/secrets/sales-db-password can be read by other users (permissions rw-r--r--); restrict it with: chmod 600 /run/secrets/sales-db-password
+Invalid server definition: Secret file /run/secrets/sales-db-password can be read by other users (permissions rw-r--r--); restrict it to the account that runs the server, for example: chmod 600 /run/secrets/sales-db-password
 ```
 
-Make the file readable only by the account that runs the server:
+Make the file readable only by the account that runs the server (mode `600` or `400`):
 
 ```shell
 chmod 600 ~/.persidom/sales-db-password
 ```
 
-In a container, set the mode where the secret is mounted, for example `defaultMode: 0400` on a Kubernetes secret
-volume (its default, `0644`, gives the warning), or `mode: 0400` on a Docker swarm secret. Where the file system
-has no POSIX permissions, such as on Windows, the check is skipped without a word. OS keychains and cloud secret managers are planned as plugins (see the
+There is no setting to turn the check off. In a container, set the mode where the secret is mounted:
+
+- **Kubernetes:** set `defaultMode: 0400` on the secret volume; the default, `0644`, is refused. That file belongs
+  to root, so it works when the server runs as root. A server that runs as another user can't use a mounted secret
+  file directly: `fsGroup` makes it readable by the group, which is refused. Pass the secret as an environment
+  variable instead (`env.valueFrom.secretKeyRef` and `${env:...}`), or copy it in an init container to an
+  `emptyDir` volume, owned by the server's user with mode `0400`.
+- **Docker swarm:** set `mode: 0400`, with `uid` set to the user the server runs as. The default, `0444`, is refused.
+- **Docker Compose** (without swarm): the secret is the host file, with its owner and mode. Give the file to the
+  container's user on the host (`chown`) and `chmod 600` it.
+
+Where the file system has no POSIX permissions, such as on Windows, the check is skipped. OS keychains and cloud secret managers are planned as plugins (see the
 [roadmap](../design/roadmap.md)).
 
 Use an account with only the grants the server needs: read-only for a read-only server, and only the tables and

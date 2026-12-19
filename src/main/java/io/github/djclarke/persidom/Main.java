@@ -176,9 +176,7 @@ public final class Main {
         ToolService tools;
         McpHttpServer.Settings http = null;
         try {
-            DefinitionLoader loader = new DefinitionLoader();
-            definition = loader.load(definitionDir);
-            loader.warnings().forEach(w -> System.err.println("WARNING: " + w));
+            definition = new DefinitionLoader().load(definitionDir);
             configureLogging(definition.descriptor().logging().level());
             if (transportType == null) {
                 transportType = definition.descriptor().transport().type();

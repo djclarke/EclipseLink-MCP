@@ -115,7 +115,7 @@ class DefinitionLoaderTest {
     @Test
     void fileReferencesReadMountedSecrets() throws IOException {
         Path secrets = Files.createDirectories(dir.resolve("secrets"));
-        Files.writeString(secrets.resolve("db-password"), "pa:ss}word\n");
+        secretFile(secrets.resolve("db-password"), "pa:ss}word\n");
         DefinitionLoader loader = new DefinitionLoader(n -> null);
         assertEquals("pa:ss}word", loader.resolve("${file:secrets/db-password}", dir), "relative, newline removed");
         assertEquals("pa:ss}word", loader.resolve("${file:" + secrets.resolve("db-password") + "}", dir));
@@ -126,34 +126,44 @@ class DefinitionLoaderTest {
     }
 
     @Test
-    void secretFileReadableByOthersGivesAWarning() throws IOException {
-        Assumptions.assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"),
-                "POSIX permissions only");
-        Path secret = Files.writeString(dir.resolve("db-password"), "hunter2\n");
-        Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString("rw-------"));
+    void secretFileReadableByOthersIsRefused() throws IOException {
+        Assumptions.assumeTrue(posix(), "POSIX permissions only");
+        Path secret = secretFile(dir.resolve("db-password"), "hunter2\n");
         DefinitionLoader loader = new DefinitionLoader(n -> null);
-        assertEquals("hunter2", loader.resolve("${file:db-password}", dir));
-        assertEquals(List.of(), loader.warnings(), "600: no warning");
+        assertEquals("hunter2", loader.resolve("${file:db-password}", dir), "600 is accepted");
 
-        Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString("rw-r--r--"));
-        assertEquals("hunter2", loader.resolve("${file:db-password}", dir), "still resolves");
-        loader.resolve("${file:db-password}", dir);
-        assertEquals(1, loader.warnings().size(), "644: one warning, however often it is read");
-        String warning = loader.warnings().get(0);
-        assertTrue(warning.contains(secret.toString()) && warning.contains("rw-r--r--")
-                && warning.contains("chmod 600"), warning);
-        assertFalse(warning.contains("hunter2"), warning);
+        for (String perms : List.of("rw-r--r--", "rw-r-----", "rw----r--")) {
+            Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString(perms));
+            DefinitionException e = assertThrows(DefinitionException.class,
+                    () -> loader.resolve("${file:db-password}", dir), perms);
+            assertTrue(e.getMessage().contains(secret.toString()) && e.getMessage().contains(perms)
+                    && e.getMessage().contains("chmod 600"), e.getMessage());
+            assertFalse(e.getMessage().contains("hunter2"), e.getMessage());
+        }
+        assertThrows(DefinitionException.class, () -> loader.resolve("${file:db-password:-dflt}", dir),
+                "a default doesn't hide a shared file");
 
-        Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString("rw-r-----"));
-        DefinitionLoader group = new DefinitionLoader(n -> null);
-        group.resolve("${file:db-password}", dir);
-        assertEquals(1, group.warnings().size(), "640: the group can read it too");
+        Files.setPosixFilePermissions(secret, PosixFilePermissions.fromString("r--------"));
+        assertEquals("hunter2", loader.resolve("${file:db-password}", dir), "400 is accepted");
+    }
+
+    private static boolean posix() {
+        return FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
+    }
+
+    /** Writes a secret file readable by its owner only, as the server requires on POSIX file systems. */
+    private static Path secretFile(Path file, String content) throws IOException {
+        Files.writeString(file, content);
+        if (posix()) {
+            Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+        }
+        return file;
     }
 
     @Test
     void passwordFromAFileOrPluginIsAcceptedAndNeverPrinted() throws IOException {
         Files.writeString(dir.resolve("m.xml"), "<entity-mappings/>");
-        Files.writeString(dir.resolve("pw"), "hunter2\n");
+        secretFile(dir.resolve("pw"), "hunter2\n");
         write("connection:\n  url: jdbc:h2:mem:x\n  password: ${file:pw}\n");
         ServerDefinition def = new DefinitionLoader(n -> null).load(dir);
         assertEquals("hunter2", def.descriptor().connection().password());
