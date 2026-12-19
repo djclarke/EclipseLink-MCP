@@ -21,15 +21,25 @@
 #
 #   ./load-test.sh                                   # the default steps: about six minutes
 #   ./load-test.sh --rates 2,4 --step-seconds 30     # any option of the harness (see docs/load-testing.md)
+#   ./load-test.sh --in-network --rates 512,640      # the harness in a container on the Compose network
 #
-# Needs docker, curl, Java 21 and Maven. It changes data: order entry agents add lines to the seeded open orders.
+# --in-network runs the harness as the Compose service `load`, which reaches the server and Keycloak by service name.
+# Use it for high rates: on a Mac, Docker Desktop and Colima forward host ports through a proxy that can run out
+# before the server does. Otherwise it needs docker, curl, Java 21 and Maven; with --in-network, docker and curl. It changes data: order entry agents add lines to the seeded open orders.
 # Reset afterwards with: docker compose up -d --force-recreate db mcp
 set -euo pipefail
 cd "$(dirname "$0")"
 ROOT=../../..
 MCP_URL=${MCP_URL:-http://localhost:8080/mcp}
 
-for tool in docker curl java mvn; do
+IN_NETWORK=false
+if [[ "${1:-}" == "--in-network" ]]; then
+  IN_NETWORK=true
+  shift
+fi
+tools="docker curl"
+$IN_NETWORK || tools="$tools java mvn"
+for tool in $tools; do
   command -v "$tool" > /dev/null || { echo "This script needs $tool"; exit 1; }
 done
 
@@ -43,7 +53,11 @@ ready() {
 }
 
 echo "Building the load harness"
-mvn -q -B -f "$ROOT/load/pom.xml" package -DskipTests
+if $IN_NETWORK; then
+  docker compose --profile load build load > /dev/null
+else
+  mvn -q -B -f "$ROOT/load/pom.xml" package -DskipTests
+fi
 
 echo "Restarting the server with its GC log"
 AW_JAVA_OPTIONS="-Xlog:gc,gc+init:stdout:utctime" docker compose up -d mcp > /dev/null 2>&1
@@ -58,10 +72,19 @@ trap 'kill "$follower" 2> /dev/null || true' EXIT
 
 cpus=$(docker info --format '{{.NCPU}}')
 memory=$(( $(docker info --format '{{.MemTotal}}') / 1073741824 ))
-label="Docker Compose on $(uname -s) $(uname -m), $cpus CPUs and $memory GB for containers, shared by the server, \
+if $IN_NETWORK; then
+  label="Docker Compose on $(uname -s) $(uname -m), $cpus CPUs and $memory GB for containers, shared by the server, \
+PostgreSQL, Keycloak and the harness, which ran on the Compose network"
+  # Inside the network the token endpoint is keycloak:8080; the tokens still name the issuer localhost:8180.
+  # --no-deps: the running server keeps its GC log settings
+  docker compose --profile load run --rm --no-deps load --url http://mcp:8080/mcp \
+    --token-url http://keycloak:8080/realms/adventureworks/protocol/openid-connect/token \
+    --gc-log "/results/gc-$stamp.log" --out "/results/run-$stamp.md" --label "$label" "$@"
+else
+  label="Docker Compose on $(uname -s) $(uname -m), $cpus CPUs and $memory GB for containers, shared by the server, \
 PostgreSQL and Keycloak; the harness on the host"
-
-java -jar "$ROOT/load/target/persidom-mcp-load.jar" --url "$MCP_URL" --gc-log "$gc_log" \
-  --out "load-results/run-$stamp.md" --label "$label" "$@"
+  java -jar "$ROOT/load/target/persidom-mcp-load.jar" --url "$MCP_URL" --gc-log "$gc_log" \
+    --out "load-results/run-$stamp.md" --label "$label" "$@"
+fi
 
 echo "The server still writes its GC log. Restore the usual server with: docker compose up -d mcp"

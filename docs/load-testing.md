@@ -24,6 +24,11 @@ The script builds the harness, restarts the server with its garbage collector lo
 log, and runs the harness with every agent signed in at the sample's Keycloak. The summary is written to
 `load-results/run-<time>.md`, next to the GC log it was read from. It needs Docker, curl, Java 21 and Maven.
 
+At high rates the host's port forwarding can run out before the server does: on a Mac, Docker Desktop and Colima
+pass every connection from the host into their virtual machine through a proxy. `./load-test.sh --in-network ...`
+runs the harness instead as the sample's `load` Compose service, on the same network as the server, built from
+`load/Dockerfile`; it then needs only Docker and curl.
+
 The order entry agents add lines to the seeded open orders, so the run changes data. Reset the sample afterwards with
 `docker compose up -d --force-recreate db mcp`, which also restores the server without its GC log. With the
 `monitoring` profile up, Grafana shows the run as it happens.

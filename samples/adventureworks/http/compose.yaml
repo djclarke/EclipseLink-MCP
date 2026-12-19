@@ -85,6 +85,17 @@ services:
       keycloak:
         condition: service_healthy
 
+  load:
+    # The load harness on the Compose network (load-test.sh --in-network): it reaches the server and Keycloak by
+    # their service names, not through the host's port forwarding. Only built and run with the load profile.
+    profiles: [load]
+    build: ../../../load
+    image: persidom-mcp/load:0.2.0-SNAPSHOT
+    volumes:
+      - ./load-results:/results
+    depends_on:
+      - mcp
+
   # The monitoring profile: docker compose --profile monitoring up -d. Both are free and open source, and only
   # pulled with the profile; neither is built into an image here. See README.md, "Sources and licences".
   prometheus:
