@@ -318,6 +318,19 @@ Still open: whether the HTTP sample uses OpenBao by default (proposed: yes, sinc
 under a Compose profile; and the scheme name (proposed: `openbao`, after the product the samples test against, rather
 than `vault`).
 
+### S29. Windows Credential Manager without JNA
+
+*Decided 2026-12-19 (Doug: no JNA for now), roadmap C1 ([#162](https://github.com/djclarke/Persidom-MCP/issues/162)).* The `keychain` resolver (roadmap C1, spec 5.3.1) needs a way to call Windows'
+`CredReadW` and `CredWriteW`; macOS and Linux use tools that ship with the OS and add nothing. Options:
+
+| Option | Licence | Adds to the runtime JAR | Notes |
+|---|---|---|---|
+| **PowerShell calling `CredReadW` through .NET P/Invoke** (proposed) | Part of Windows | Nothing | Same pattern as macOS and Linux: an OS tool, value on standard output. About a second at startup to compile the small inline type. |
+| JNA | Apache-2.0 or LGPL-2.1 (dual; we would use Apache-2.0) | About 2 MB | Already in Eclipse Orbit and used by the Eclipse IDE, so it has passed Eclipse IP review. A real shipped dependency, listed in the root `NOTICE.md`. |
+| Java's Foreign Function and Memory API | Part of the JDK | Nothing | Final only from Java 22; the runtime targets Java 21, where it is a preview. Revisit when the baseline moves. |
+
+Decision: PowerShell now, so the runtime gains no dependency; FFM when the Java baseline allows. JNA only if PowerShell proves unworkable, and then after a new licence discussion.
+
 ## Scope
 
 ### Q15. Report queries in milestone 1

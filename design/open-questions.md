@@ -136,19 +136,6 @@ publish (proposed: no, it only writes the file and the CI template (D4) may run 
 without the user's step); and whether the Chinook sample should be listed as a demo entry (proposed: no until a real
 user asks, since the public registry is for servers people install).
 
-### S29. Windows Credential Manager without a new library
-
-*Proposed (2026-12-19):* the `keychain` resolver (roadmap C1, spec 5.3.1) needs a way to call Windows'
-`CredReadW` and `CredWriteW`; macOS and Linux use tools that ship with the OS and add nothing. Options:
-
-| Option | Licence | Adds to the runtime JAR | Notes |
-|---|---|---|---|
-| **PowerShell calling `CredReadW` through .NET P/Invoke** (proposed) | Part of Windows | Nothing | Same pattern as macOS and Linux: an OS tool, value on standard output. About a second at startup to compile the small inline type. |
-| JNA | Apache-2.0 or LGPL-2.1 (dual; we would use Apache-2.0) | About 2 MB | Already in Eclipse Orbit and used by the Eclipse IDE, so it has passed Eclipse IP review. A real shipped dependency, listed in the root `NOTICE.md`. |
-| Java's Foreign Function and Memory API | Part of the JDK | Nothing | Final only from Java 22; the runtime targets Java 21, where it is a preview. Revisit when the baseline moves. |
-
-Proposed: PowerShell now, so the runtime gains no dependency; FFM when the Java baseline allows.
-
 ### S27. Security events for a SIEM
 
 *Proposed (2026-12-18):* refused requests become security event lines on the audit stream (roadmap X1 to X8), and a
