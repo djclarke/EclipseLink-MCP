@@ -544,7 +544,7 @@ Claude Desktop / Claude Code (`mcpServers`), stdio. Other clients take the same 
 
 HTTP (later milestone): `{ "type": "http", "url": "https://host/mcp" }`.
 
-The client's `env` block keeps the password in clear text in the client's config file. A desktop user can set the descriptor's password to `${keychain:sales-db}` (5.3.1, *proposed*) and store it once with `persidom secret set keychain:sales-db`, or to `${file:/Users/me/.secrets/sales-db.pw}`, and leave the password out of `env`. A secret file should be readable by the user alone; the server refuses to start when its group or other users can read it (C10). Use an absolute path, because `~` is not expanded.
+The client's `env` block keeps the password in clear text in the client's config file. A desktop user can set the descriptor's password to `${keychain:sales-db}` (5.3.1) and store it once with `persidom secret set keychain:sales-db`, or to `${file:/Users/me/.secrets/sales-db.pw}`, and leave the password out of `env`. A secret file should be readable by the user alone; the server refuses to start when its group or other users can read it (C10). Use an absolute path, because `~` is not expanded.
 
 Clients may start several copies of one server (Claude Desktop starts extra copies for Cowork and Claude Code sessions), so a definition must tolerate concurrent processes. Client/server databases do. An embedded H2 file database needs `;AUTO_SERVER=TRUE` in its URL; `init` adds it, and the runtime explains a locked file in one line instead of failing with a stack trace.
 
@@ -1193,7 +1193,7 @@ connection:
 |---|---|---|
 | `env` | Environment variable | Built in (POC) |
 | `file` | File content, trailing line breaks removed; relative to the definition directory | Built in (POC) |
-| `keychain` | macOS Keychain, Windows Credential Manager, Linux Secret Service (5.3.1) | *Proposed 2026-12-19:* built in, 0.2.0 |
+| `keychain` | macOS Keychain, Windows Credential Manager, Linux Secret Service (5.3.1) | Built in (0.2.0) |
 | `openbao` | OpenBao, or HashiCorp Vault through the same API (5.3.2) | *Proposed 2026-12-19:* built in, 0.2.0 |
 | `aws-sm`, `azure-kv`, `gcp-sm`, `oci-vault` | AWS Secrets Manager, Azure Key Vault, GCP Secret Manager, OCI Vault | Planned: cloud packaging, as plugins |
 
@@ -1218,7 +1218,7 @@ A resolver implements `SecretResolver` (`scheme()`, `resolve(reference, definiti
 
 #### 5.3.1 OS keychain (`keychain`)
 
-*Proposed 2026-12-19 (roadmap C1 and C11, 0.2.0).* For a server on a person's own computer, started by a desktop client.
+*Built 2026-12-19 (roadmap C1 and C11, 0.2.0).* For a server on a person's own computer, started by a desktop client.
 
 ```yaml
 connection:
@@ -1292,7 +1292,7 @@ it when its lease ends, so no long-lived database password exists at all. That n
 
 #### 5.3.3 The `secret` command
 
-*Proposed 2026-12-19 (roadmap C11).*
+*Built 2026-12-19 (roadmap C11).*
 
 ```
 persidom secret set keychain:NAME        # prompt for the value without echo, and store it

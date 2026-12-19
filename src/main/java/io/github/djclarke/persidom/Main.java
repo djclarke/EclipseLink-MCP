@@ -65,11 +65,11 @@ public final class Main {
         // started without LANG) the JVM would print every non-ASCII character as '?'. The stdio transport
         // writes UTF-8 bytes itself, so only the command line output needs this.
         System.setErr(utf8(FileDescriptor.err));
-        if ((args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo").contains(args[0]))
+        if ((args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo", "secret").contains(args[0]))
                 || List.of(args).contains("--validate") || List.of(args).contains("--test")) {
             System.setOut(utf8(FileDescriptor.out));
         }
-        if (args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo").contains(args[0])) {
+        if (args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo", "secret").contains(args[0])) {
             String[] rest = java.util.Arrays.copyOfRange(args, 1, args.length);
             configureLogging("warn");
             int code = switch (args[0]) {
@@ -82,6 +82,7 @@ public final class Main {
                         .run(rest);
                 case "repo" -> new io.github.djclarke.persidom.repo.RepoCommand(System::getenv, System.out, System.err)
                         .run(rest);
+                case "secret" -> new io.github.djclarke.persidom.secret.SecretCommand(System.out, System.err).run(rest);
                 default -> new CallCommand(System::getenv, System.out, System.err).run(rest);
             };
             if (code != 0) {
@@ -351,6 +352,7 @@ public final class Main {
         out.println("package (JAR, desktop bundle or container image to hand to others):");
         out.println("  ... init --help | edit --help | relationships --help | call --definition <dir> <tool> '<json>' | package --help");
         out.println("Your repository: check (prerequisites), repo create|start|commit|build-file (repo --help)");
+        out.println("Secrets: secret set keychain:<name> (store a password), secret check <dir> (secret --help)");
         out.println("Upgrade: migrate --definition <dir> converts YAML queries, reports and writes (0.1.0-alpha.3 and earlier)");
     }
 

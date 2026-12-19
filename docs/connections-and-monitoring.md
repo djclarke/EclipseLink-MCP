@@ -44,13 +44,57 @@ connection:
 |---|---|
 | `${env:NAME}` | An environment variable |
 | `${file:PATH}` | A file's content, such as a Docker or Kubernetes secret. Use an absolute path (`~` isn't expanded) |
+| `${keychain:NAME}` | An entry in your computer's keychain: macOS Keychain, Windows Credential Manager or Linux Secret Service ([below](#your-computers-keychain)) |
 | `${definition.dir}` | The definition folder |
 
 A literal password fails validation. References are substituted into parsed values, so an environment value can't
 change the YAML's structure.
 
-On a desktop, prefer `${file:...}` with a file only you can read over putting the password in the MCP client's
-`env` block, which stores it in plain text.
+On a desktop, keep the password in your computer's keychain with `${keychain:...}`, or in a file only you can read
+with `${file:...}`, rather than in the MCP client's `env` block, which stores it in plain text.
+
+### Your computer's keychain
+
+Store the password once, then refer to it by name:
+
+```shell
+java -jar persidom-mcp-server.jar secret set keychain:sales-db
+```
+
+```yaml
+connection:
+  password: ${keychain:sales-db}
+```
+
+`secret set` asks for the value twice without showing it, or reads it from standard input when that isn't a
+terminal (`printf '%s' "$PW" | ... secret set keychain:sales-db`). It replaces an existing entry. The name is up to
+128 letters, digits, `.`, `_` or `-`. Every entry is stored under the service `persidom-mcp`, so you can find,
+change or delete it with your system's own tools:
+
+| System | Where it is | The tool the server uses |
+|---|---|---|
+| macOS | Login keychain, *Keychain Access*: name `persidom-mcp`, account `sales-db` | `/usr/bin/security`, part of macOS |
+| Windows | *Credential Manager*, Windows Credentials: `persidom-mcp/sales-db` | PowerShell, part of Windows |
+| Linux | Your desktop keyring through Secret Service (GNOME Keyring, KWallet, KeePassXC): attributes `service persidom-mcp`, `account sales-db` | `secret-tool`, from the `libsecret-tools` package (Debian, Ubuntu) or `libsecret` (Fedora, Arch) |
+
+The server adds no keychain library: it asks the system's own tool, and the value travels only on that tool's
+standard input and output, never on a command line. On macOS the entry is written by `security`, which can read it
+back without a prompt, so a server your MCP client starts in the background never waits on a dialog. A missing entry
+stops the server with the command that stores it, unless the reference has a default
+(`${keychain:sales-db:-...}`).
+
+A server or container with no desktop session usually has no unlocked keyring. Use `${file:...}` or
+`${env:...}` there.
+
+### Checking a definition's secrets
+
+```shell
+java -jar persidom-mcp-server.jar secret check my-definition
+```
+
+lists every `${...}` reference in `persidom.yaml` with `found`, `not set, default used` or `missing` and the reason,
+never a value, and exits with 1 when a reference without a default is missing. Run it after `secret set`, or in a
+startup script.
 
 ### Secret file permissions
 
@@ -80,8 +124,8 @@ There is no setting to turn the check off. In a container, set the mode where th
 - **Docker Compose** (without swarm): the secret is the host file, with its owner and mode. Give the file to the
   container's user on the host (`chown`) and `chmod 600` it.
 
-Where the file system has no POSIX permissions, such as on Windows, the check is skipped. OS keychains and cloud secret managers are planned as plugins (see the
-[roadmap](../design/roadmap.md)).
+Where the file system has no POSIX permissions, such as on Windows, the check is skipped. Cloud secret managers
+and an OpenBao wallet are planned (see the [roadmap](../design/roadmap.md#credentials-spec-server-definition-53)).
 
 Use an account with only the grants the server needs: read-only for a read-only server, and only the tables and
 actions its write operations change otherwise. Any caller can read whatever this account can read.
@@ -212,4 +256,4 @@ Prometheus and Grafana with a dashboard that has a pool sizing row, and a script
 
 - An external connection pool or JNDI `DataSource` (`connection.dataSource`).
 - Traces per tool call.
-- Keychain and cloud secret manager plugins.
+- Cloud secret managers and the OpenBao wallet (roadmap C3 to C7).
