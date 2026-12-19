@@ -21,7 +21,7 @@ official Eclipse Foundation or EclipseLink project.
 | [agent.properties](agent.properties) | The watches, the model endpoint, the server. Configuration only, no code |
 | [agent/](agent) | The host application: the watcher ([Watcher.java](agent/src/main/java/io/github/djclarke/persidom/sample/events/Watcher.java)) and a logged agent loop ([AgentLoop.java](agent/src/main/java/io/github/djclarke/persidom/sample/events/AgentLoop.java)) |
 | [db/](db) | The PostgreSQL database: [orders-postgresql.sql](db/orders-postgresql.sql) (schema, made-up data, accounts) and [setup-postgresql.sh](db/setup-postgresql.sh) |
-| [definition/](definition) | The Persidom MCP server definition: read-only, with the two watched queries (`overdue_orders`, `cancelled_orders`), `order_details`, `customers` and the `late_orders` report |
+| [definition/](definition) | The Persidom MCP server definition: read-only, with the two watched queries (`overdue_orders`, `cancelled_orders`), `order_details`, `customers` and the `order_value` and `late_orders` reports |
 | [NOTICE.md](NOTICE.md) | Third-party material the sample downloads (the model, the driver, the agent's libraries) |
 
 ## Quick start (macOS)
@@ -85,8 +85,9 @@ The open orders are 1023, 1026, 1029, 1064, 1078, 1100, 1103, 1105, 1106, 1108 a
   model, so a quiet day costs one query per watch per interval and no tokens. Its memory (the keys that matched
   last time) is a file per watch in `target/state/`, so it carries on after a restart.
 - **The agent runs only when something happened.** It gets the task for that watch, with the row that triggered
-  it, reads the current order with `query_order_details`, looks at the customer's history with
-  `report_late_orders` and `query_cancelled_orders`, and writes a brief. It only reads: the server has no write
+  it, reads the current order with `query_order_details` and its value with `report_order_value`, looks at the
+  customer's history with `report_late_orders`, `query_overdue_orders` and `query_cancelled_orders`, and writes a
+  brief. It only reads: the server has no write
   tools, and the brief goes to a person, who decides what to do.
 
 ### The rules for an event
@@ -137,6 +138,104 @@ are what the tools return; the brief should quote them and nothing else. Each br
 watcher saw, as JSON.
 
 The clock is simulated only so the demo is repeatable. Leave `agent.today` empty and the watcher uses the real date.
+
+## A recorded run
+
+This is `./demo.sh` on a MacBook Pro on 2026-12-19, with `qwen3:8b` in Ollama 0.40.21, PostgreSQL 16.16 and
+Java 21. The story took 36 seconds, with nothing to build: about 18 seconds for the first event and 16 for the
+second, nearly all of it the model. The watcher's output, with the startup lines left out:
+
+```
+==> 1. The watcher starts. What already matches is its starting point, not events
+Poll, today is 2026-10-15
+  overdue: 5 rows already match query_overdue_orders; that is the starting point, not events
+  cancelled: 6 rows already match query_cancelled_orders; that is the starting point, not events
+
+==> 2. Two days pass
+The demo's date is now 2026-10-17
+Poll, today is 2026-10-17
+  overdue: event 1106 (2026-10-17)
+    [1] model -> tool call (9.3s): query_order_details {"orderId":1106}
+    [1] model -> tool call (9.3s): report_order_value {"orderId":1106}
+    [1] model -> tool call (9.3s): report_late_orders {"fromDate":"2026-06-01","toDate":"2026-10-18","asOf":"2026-10-17"}
+    [1] model -> tool call (9.3s): query_overdue_orders {"asOf":"2026-10-17","customerId":2}
+    [1] model -> tool call (9.3s): query_cancelled_orders {"customerId":2}
+    [2] model -> brief (8.0s)
+  overdue: 1106 handled: .../samples/event-agent/target/outbox/2026-10-17-overdue-1106.md
+  cancelled: 6 rows match, nothing new
+
+==> 3. The order system cancels order 1105
+The order system set order 1105 to CANCELLED
+Poll, today is 2026-10-17
+  overdue: 6 rows match, nothing new
+  cancelled: event 1105 (2026-10-17)
+    [1] model -> tool call (5.9s): query_order_details {"orderId":1105}
+    [1] model -> tool call (5.9s): report_late_orders {"fromDate":"2026-06-01","toDate":"2026-10-18","asOf":"2026-10-17"}
+    [1] model -> tool call (5.9s): query_overdue_orders {"asOf":"2026-10-17"}
+    [1] model -> tool call (5.9s): query_cancelled_orders {"customerId":4}
+    [2] model -> brief (8.8s)
+  cancelled: 1105 handled: .../samples/event-agent/target/outbox/2026-10-17-cancelled-1105.md
+```
+
+The model asks for everything it needs in its first turn, as parallel tool calls, and writes the brief in its
+second. The brief for order 1106, as the model wrote it:
+
+```markdown
+### Brief for Account Manager
+
+**Lakeshore Robotics' Order 1106 is now overdue, valued at $2,848.00. This is significant as it indicates a potential delay in customer satisfaction and may affect future orders.**
+
+**Facts:**
+- **Order Value:** $2,848.00
+- **Late Orders:** 3 late orders for Lakeshore Robotics
+- **Overdue Orders:** Order 1106 is overdue
+- **Cancelled Orders:** One cancelled order (Order 1010)
+
+**Suggested Next Step:**
+1. Contact Lakeshore Robotics to confirm the status of Order 1106 and understand any issues causing the delay.
+2. Offer assistance to expedite the order and ensure future orders are processed on time.
+```
+
+And for order 1105:
+
+```markdown
+### Brief for Account Manager
+
+**What happened and why it matters:**
+Order 1105, cancelled by Mont-Royal Imprimerie, was worth $2,209.00. This customer has a history of late orders and currently has overdue orders, indicating potential risks to their account.
+
+**Facts:**
+- **Order Value:** $2,209.00
+- **Late Orders:** 5 late orders (Quebec)
+- **Overdue Orders:** 1 overdue order (Mont-Royal Imprimerie)
+- **Cancelled Orders:** 3 cancelled orders (Mont-Royal Imprimerie)
+
+**Suggested next step:**
+Review the overdue order (ID 1029) and reach out to Mont-Royal Imprimerie to understand the reasons for the cancellations and address any concerns about their order history.
+```
+
+Each file also starts with a title line and ends with the event as JSON. Every figure in both briefs matches the
+database on 2026-10-17. The 3 late orders for Lakeshore include 1106 itself. The wording has small slips: the 1105
+brief says "overdue orders" where there is one, and neither brief says the amounts are in CAD.
+
+### What earlier runs got wrong
+
+This was the fourth run. The earlier ones changed the sample, and show what to expect from a small local model:
+
+- **The first run never reached the model.** The server rejected `Order.orderDetails` at startup, because
+  EclipseLink turns a query by primary key into a different query type, which Persidom MCP refused as "not a
+  SELECT". That is fixed in the server, with a test.
+- **The second run counted two overdue orders for Mont-Royal Imprimerie, which has one.** The model had to pick
+  one customer's rows out of everyone's overdue orders, and counted an order due that day. `query_overdue_orders`
+  now takes an optional `customerId`, and its description says that an order due today is not overdue yet.
+- **The third run gave order 1106's value as 1,748.00, not 2,848.00.** It read the right lines and added them up
+  wrongly. `report_order_value` now adds them up in the database, and the descriptions tell the model to quote it.
+
+In the recorded run the model used both new tools for order 1106 but not for order 1105, where it added up the lines
+and picked the customer's overdue order out by itself, and got both right. So the lesson stands: give the model
+queries and reports that return the figure it needs, rather than rows it must count or add up, and check its briefs
+before you trust them. A larger model, or a task in `agent.properties` that names the tools to use, makes slips
+like these rarer.
 
 ## Polling, a scheduler, or MCP events
 

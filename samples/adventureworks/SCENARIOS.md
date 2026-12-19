@@ -1,6 +1,6 @@
 # Agentic scenarios: AdventureWorks
 
-Five tasks an enterprise agent would do with this sample's server, each from the user's request to the result.
+Six tasks an enterprise agent would do with this sample's server, each from the user's request to the result.
 For each one: who asks and what they ask, the tools the agent calls in order, what it finds, and what the
 scenario shows about [Persidom MCP](../../README.md).
 
@@ -15,6 +15,7 @@ dates, and the order ids if the build differs, will not match yours exactly.
 | 3 | [Someone else changed the order first](#3-order-desk-someone-else-changed-the-order-first) | Order desk, may write | `CONFLICT` with a forced refresh, and the three ways to decide |
 | 4 | [Pricing review](#4-pricing-review-is-the-open-order-priced-as-the-store-pays) | Analyst, read-only | Effective-dated history; comparing an order with what the customer has always paid |
 | 5 | [An analyst asks for a change](#5-an-analyst-asks-for-a-change) | Analyst, read-only | One deployment, write tools only for callers allowed to write |
+| 6 | [Correct an address that has no version](#6-order-desk-correct-an-address-that-has-no-version) | Order desk, may write | Changed-attributes locking on a table with no version column: different columns both succeed, the same column is `CONFLICT` |
 
 ## 1. Sales analyst: why did France dip?
 
@@ -184,7 +185,52 @@ tool`, before the database is touched.
 - **Read-only by default.** Write tools are opt-in, named, and listed per entity in `tools.writes`; there is no
   generic update tool for an agent to misuse.
 - **Defence in depth.** The database account can only insert and update orders and lines and update email
-  addresses, so even a misconfigured server cannot change anything else.
+  addresses and addresses, so even a misconfigured server cannot change anything else.
+
+## 6. Order desk: correct an address that has no version
+
+`person.address` has no version column, and the sample leaves it as published, as a DBA often must. Instead of
+letting the last write win, `update_address` is locked by the values of the columns it changes
+(changed-attributes locking, `edit lock-changed Address`): the agent sends back, in `expected`, the value it read
+of each attribute it sets.
+
+**Prompt**, from the order desk: *"Riders Company says deliveries for order 75128 should go to Dock 4. Please add
+that to the address."*
+
+A colleague is working on the same address at the same time.
+
+| Step | Tool | Arguments | What comes back |
+|---|---|---|---|
+| 1 | `find_entity` | `SalesOrderHeader` 75128, select `shipToAddress` | Address 621: Tanger Factory, no second line, Branch, 55056 |
+| 2 | `describe_entity` | `Address` | `"lock": {"policy": "changed-attributes", "input": "expected"}`: no version to send back, the values read instead |
+| | | *A colleague corrects the postal code: `update_address` 621, `postalCode` 55056-1102, `expected.postalCode` 55056* | |
+| 3 | `update_address` | `id` 621, `addressLine2` Dock 4, `expected` {`addressLine2`: null} | Done: Dock 4, and the colleague's 55056-1102 is kept. Different columns, so both changes stand |
+
+The same request, but the colleague's change was to the second line itself: *Loading dock B, rear entrance*.
+
+| Step | Tool | Arguments | What comes back |
+|---|---|---|---|
+| 3 | `update_address` | `id` 621, `addressLine2` Dock 4, `expected` {`addressLine2`: null} | `CONFLICT`: *"Address 621 has changed since you read it: addressLine2 no longer has the value you sent in 'expected'. Nothing was changed. Do not retry straight away."* `details.attributes` is `["addressLine2"]` (names, not values) and `details.refresh` is a `find_entity` call |
+| 4 | `find_entity` | exactly `details.refresh.arguments` (`refresh: true`) | The second line is now *Loading dock B, rear entrance* |
+| 5 | | | The agent tells the user and asks |
+
+**Outcome.** *"Someone changed the delivery line on this address a moment ago to 'Loading dock B, rear entrance'.
+Should I replace it with 'Dock 4', or leave it?"* Only if the user says Dock 4 is right does the agent call
+`update_address` again, with `expected` {`addressLine2`: "Loading dock B, rear entrance"}, the value it has just
+read.
+
+**What it shows.**
+
+- **Locking without a schema change.** No version column and no parent to lock through; the lock is EclipseLink's
+  own `<optimistic-locking type="CHANGED_COLUMNS"/>` in `model/Address.xml`, and the server still keeps no state
+  between calls.
+- **Only real conflicts conflict.** Two people correcting different parts of an address both succeed; changing a
+  value someone else changed since you read it does not.
+- **The same guidance as a version lock.** Re-read with a forced refresh, then decide with the user whether the
+  change is a duplicate, still applies, or conflicts. Never a blind retry.
+- **An address is shared.** Every order and contact that uses address 621 sees the correction, which the tool's
+  description tells the agent. A version column is still the better choice when a write must see the whole row as
+  it was read (design/server-definition.md 4.9).
 
 ## Run them yourself
 
@@ -227,9 +273,17 @@ call --commit add_order_line '{"salesOrder":75133,"salesOrderVersion":1,"product
 call add_order_line '{"salesOrder":75133,"salesOrderVersion":1,"product":707,"orderQty":2}'
 call find_entity '{"entity":"SalesOrderHeader","id":75133,"select":["revisionNumber","status","lines"],"refresh":true}'
 
+# 6. An address with no version: a colleague changes another column, then the same one
+call find_entity '{"entity":"SalesOrderHeader","id":75128,"select":["shipToAddress"]}'
+call --commit update_address '{"id":621,"postalCode":"55056-1102","expected":{"postalCode":"55056"}}'
+call update_address '{"id":621,"addressLine2":"Dock 4","expected":{"addressLine2":null}}'   # different column: OK
+call --commit update_address '{"id":621,"addressLine2":"Loading dock B, rear entrance","expected":{"addressLine2":null}}'
+call update_address '{"id":621,"addressLine2":"Dock 4","expected":{"addressLine2":null}}'   # same column: CONFLICT
+call find_entity '{"entity":"Address","id":621,"refresh":true}'
+
 ```
 
-Scenario 3 commits; reset the data afterwards (README step 7). Run `query_open_orders` first if your order ids
+Scenarios 3 and 6 commit; reset the data afterwards (README step 7). Run `query_open_orders` first if your order ids
 differ: the seeded orders are numbered from the end of the historical ones, two per territory.
 
 To try them with an agent, connect the server to an MCP client such as Claude (README step 6) and give it the prompts. For scenario 5,

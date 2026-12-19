@@ -17,27 +17,31 @@
 <entity-mappings xmlns="http://www.eclipse.org/eclipselink/xsds/persistence/orm" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="5.0" xsi:schemaLocation="http://www.eclipse.org/eclipselink/xsds/persistence/orm http://www.eclipse.org/eclipselink/xsds/eclipselink_orm_5_0.xsd">
     <package>adventureworks</package>
 
-    <entity access="VIRTUAL" class="Address" read-only="true">
+    <entity access="VIRTUAL" class="Address">
         <table name="address" schema="person"/>
+        <optimistic-locking type="CHANGED_COLUMNS"/>
         <cache isolation="ISOLATED"/>
+        <property name="mcp.kind" value="writable"/>
         <property name="mcp.description" value="Street address information for customers, employees, and vendors."/>
-        <property name="mcp.kind" value="external"/>
         <attributes>
             <id attribute-type="Integer" name="addressId"><column name="addressid"/><generated-value strategy="IDENTITY"/>
                 <property name="mcp.description" value="Primary key for Address records."/>
             </id>
-            <basic attribute-type="String" name="addressLine1"><column name="addressline1"/>
+            <basic attribute-type="String" name="addressLine1"><column name="addressline1" nullable="false"/>
                 <property name="mcp.description" value="First street address line."/>
+                <property name="mcp.audit" value="confidential"/>
             </basic>
             <basic attribute-type="String" name="addressLine2"><column name="addressline2"/>
                 <property name="mcp.description" value="Second street address line."/>
+                <property name="mcp.audit" value="confidential"/>
             </basic>
-            <basic attribute-type="String" name="city"><column name="city"/>
+            <basic attribute-type="String" name="city"><column name="city" nullable="false"/>
                 <property name="mcp.description" value="Name of the city."/>
             </basic>
-            <basic attribute-type="String" name="postalCode"><column name="postalcode"/>
+            <basic attribute-type="String" name="postalCode"><column name="postalcode" nullable="false"/>
                 <property name="mcp.description" value="Postal code for the street address."/>
             </basic>
+            <basic attribute-type="java.time.LocalDateTime" name="modifiedDate"><column name="modifieddate" nullable="false"/></basic>
             <many-to-one fetch="LAZY" name="stateProvince" target-entity="adventureworks.StateProvince">
                 <join-column name="stateprovinceid" referenced-column-name="stateprovinceid"/>
             </many-to-one>

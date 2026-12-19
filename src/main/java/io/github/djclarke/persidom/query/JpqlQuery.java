@@ -39,6 +39,7 @@ import org.eclipse.persistence.internal.sessions.AbstractSession;
 import org.eclipse.persistence.jpa.JpaHelper;
 import org.eclipse.persistence.queries.DatabaseQuery;
 import org.eclipse.persistence.queries.ReadAllQuery;
+import org.eclipse.persistence.queries.ReadObjectQuery;
 import org.eclipse.persistence.queries.ReportQuery;
 
 import io.github.djclarke.persidom.definition.DefinitionException;
@@ -112,6 +113,14 @@ public final class JpqlQuery {
         if (parsed == null) {
             throw new DefinitionException(where + "EclipseLink did not load it; check that it is inside "
                     + "<entity-mappings> of a mapping file");
+        }
+        if (parsed instanceof ReadObjectQuery byKey) {
+            // EclipseLink turns a SELECT whose WHERE is the primary key (WHERE o.id = :id) into a ReadObjectQuery, so
+            // it can hit the cache. It is still a read: describe it as the ReadAllQuery it was. The tool runs its own
+            // copy built from the text (variant), which stays a ReadAllQuery, so it still returns a page.
+            ReadAllQuery all = new ReadAllQuery();
+            all.copyFromQuery(byKey);
+            parsed = all;
         }
         if (!(parsed instanceof ReadAllQuery) && !(parsed instanceof ReportQuery)) {
             throw new DefinitionException(where + "must be a SELECT; named queries and reports only read ("
