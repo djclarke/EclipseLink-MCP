@@ -248,6 +248,19 @@ The Mac kept a p95 under 10 ms at 1,018 calls per second, the highest rate tried
 The heap after GC stayed under 130 MB and the longest pause was 6 ms. Numbers from different machines measure the
 machines, not a code change: compare runs on the same machine only.
 
+Higher rates on the same Mac, with 800 agents and 4 sender threads:
+
+| Sessions/s | Calls/s | In flight, mean (max) | p50 ms | p95 ms | p99 ms | CONFLICT | BUSY | Other errors | GC pauses | Pause ms, total (max) | Heap after GC, mean (max) MB | Allocated per call KB |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 384 | 1510.6 | 9.2 (152) | 3 | 19 | 63 | 4091 | 0 | 0 | 162 | 409 (19.1) | 134 (197) | 378 |
+| 512 | 2011.8 | 18.9 (116) | 5 | 34 | 56 | 5448 | 0 | 0 | 218 | 803 (15.9) | 138 (164) | 614 |
+| 768 | 901.4 | 240.7 (924) | 118 | 496 | 643 | 2481 | 0 | 129 | 96 | 559 (11.5) | 236 (254) | 813 |
+
+It held 2,000 calls per second at a p95 of 34 ms and broke down at 768 sessions per second. Neither the harness nor
+Colima's VM was short of CPU then, and the 129 failures never reached the server, so the limit is probably Colima's
+port forwarding from the Mac into the VM rather than the server. Running the harness inside the Compose network would
+tell the two apart.
+
 ## Connect an MCP client
 
 Get a token (it lasts an hour; use `analyst` for the read-only view):
