@@ -36,8 +36,13 @@ final class SecretResolvers {
     private final Map<String, SecretResolver> byScheme = new TreeMap<>();
 
     SecretResolvers(Function<String, String> environment, ClassLoader plugins) {
+        this(environment, plugins, OsKeychain.system());
+    }
+
+    SecretResolvers(Function<String, String> environment, ClassLoader plugins, OsKeychain keychain) {
         add(new Env(environment));
         add(new FileSecret());
+        add(new KeychainSecret(keychain));
         try {
             for (SecretResolver r : ServiceLoader.load(SecretResolver.class, plugins)) {
                 add(r);
@@ -130,6 +135,19 @@ final class SecretResolvers {
                         + PosixFilePermissions.toString(perms) + "); restrict it to the account that runs the "
                         + "server, for example: chmod 600 " + file);
             }
+        }
+    }
+
+    /** {@code ${keychain:NAME}}: an entry in the operating system's credential store (spec 5.3.1). */
+    private record KeychainSecret(OsKeychain keychain) implements SecretResolver {
+        @Override
+        public String scheme() {
+            return "keychain";
+        }
+
+        @Override
+        public String resolve(String name, Path definitionDir) {
+            return keychain.read(name);
         }
     }
 }

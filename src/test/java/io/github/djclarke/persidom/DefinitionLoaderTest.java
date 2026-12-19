@@ -178,7 +178,7 @@ class DefinitionLoaderTest {
     void unknownSchemeListsTheAvailableOnes() {
         DefinitionException e = assertThrows(DefinitionException.class,
                 () -> new DefinitionLoader(n -> null).resolve("${vault:db}", dir));
-        assertTrue(e.getMessage().contains("env, file, test-vault"), e.getMessage());
+        assertTrue(e.getMessage().contains("env, file, keychain, test-vault"), e.getMessage());
     }
 
     private void write(String body) throws IOException {
