@@ -10,35 +10,5 @@
     "aliases": [
       "latest"
     ]
-  },
-  {
-    "version": "0.1-draft",
-    "title": "0.1-draft (draft)",
-    "aliases": []
-  },
-  {
-    "version": "0.1.0-alpha.6",
-    "title": "0.1.0-alpha.6",
-    "aliases": []
-  },
-  {
-    "version": "0.1.0-alpha.5",
-    "title": "0.1.0-alpha.5",
-    "aliases": []
-  },
-  {
-    "version": "0.1.0-alpha.4",
-    "title": "0.1.0-alpha.4",
-    "aliases": []
-  },
-  {
-    "version": "0.1.0-alpha.3",
-    "title": "0.1.0-alpha.3",
-    "aliases": []
-  },
-  {
-    "version": "0.1.0-alpha.2",
-    "title": "0.1.0-alpha.2",
-    "aliases": []
   }
 ]
