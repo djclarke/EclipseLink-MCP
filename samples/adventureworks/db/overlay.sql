@@ -129,6 +129,8 @@ GRANT SELECT ON ALL TABLES IN SCHEMA person, humanresources, production, purchas
     TO mcp_reader, mcp_adventureworks;
 GRANT INSERT, UPDATE ON sales.salesorderheader, sales.salesorderdetail TO mcp_adventureworks;
 GRANT UPDATE ON person.emailaddress TO mcp_adventureworks;
+-- Addresses keep the published table, with no version column: update_address uses changed-attributes locking.
+GRANT UPDATE ON person.address TO mcp_adventureworks;
 GRANT USAGE ON SEQUENCE sales.salesorderheader_salesorderid_seq, sales.salesorderdetail_salesorderdetailid_seq
     TO mcp_adventureworks;
 

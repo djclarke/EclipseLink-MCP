@@ -110,6 +110,16 @@ The skill follows the same order. Changed-attributes locking only catches writer
 and can't be used on attributes that don't compare exactly (floating point, large objects, binary). When that
 matters, add a version column.
 
+The AdventureWorks sample's `update_address` is a worked example on PostgreSQL: `person.address` has no version
+column and the sample leaves it as published. Two agents that read the same address can correct different
+columns and both succeed; one that changes a column someone else changed since its read gets `CONFLICT` (scenario 6
+in its [SCENARIOS.md](https://github.com/djclarke/Persidom-MCP/blob/main/samples/adventureworks/SCENARIOS.md)).
+The call looks like this, with `expected` holding the value read of each attribute it sets:
+
+```json
+{"id": 621, "addressLine2": "Dock 4", "expected": {"addressLine2": null}}
+```
+
 ## How a write runs
 
 Versions travel in the JSON, so the server keeps no session between calls:
@@ -172,7 +182,9 @@ The agent should:
 3. **Never retry a logical conflict.** When the row no longer meets the operation's condition, such as adding a line
    to an order someone just shipped, the message says so and `details.conditionHolds` is `false`.
 
-Under changed-attributes locking, `details.attributes` names the attributes that changed instead of versions.
+Under changed-attributes locking, `details.attributes` names the attributes that changed instead of versions
+(names only: the agent reads the values with the refresh call), and "still applies" means retrying with `expected`
+set to the values it has just read.
 
 ## Errors
 

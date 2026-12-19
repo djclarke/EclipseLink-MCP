@@ -24,11 +24,11 @@ Items agreed for later milestones, so they are not lost. Each one links to the s
 - [0.2.0](https://github.com/djclarke/Persidom-MCP/milestone/2):
   [T1 and T2](#definition-tests-spec-server-definition-37) ([#98](https://github.com/djclarke/Persidom-MCP/issues/98)),
   [C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)),
-  [L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)),
+  ~~[L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75))~~ (done),
   [M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
   ~~[E1](#eclipselink-versions) ([#139](https://github.com/djclarke/Persidom-MCP/issues/139))~~ (done),
   and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68))
-  and [S8](#samples-see-samplesreadmemd) ([#119](https://github.com/djclarke/Persidom-MCP/issues/119)).
+  and ~~[S8](#samples-see-samplesreadmemd) ([#119](https://github.com/djclarke/Persidom-MCP/issues/119))~~ (done).
 
 ## Two ways to use Persidom MCP
 
@@ -184,7 +184,7 @@ Phases in order; sizes are rough working days.
 | # | | Item | Milestone | Notes |
 |---|:-:|---|---|---|
 | L1 | ✅ | ~~Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes~~ | Done (2026-12-10) | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
-| L2 | 🔜 | AdventureWorks or Chinook: one write on a version-less table using it ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)) | Next | Pick a table with no version column. The retrieval agent sample's `update_customer` already uses it (2026-12-10). |
+| L2 | ✅ | ~~AdventureWorks or Chinook: one write on a version-less table using it ([#75](https://github.com/djclarke/Persidom-MCP/issues/75))~~ | Done (2026-12-19) | AdventureWorks `update_address` on `person.address`, left as published (no version column): `edit lock-changed Address` in `shape.sh`, scenario 6 in its SCENARIOS.md (different columns both succeed; the same column is `CONFLICT`, refresh, decide with the user), and `AdventureWorksSampleTest` on PostgreSQL. The retrieval agent sample's `update_customer` uses it on H2 (2026-12-10). |
 
 ## Change history and evidence (spec: [server-definition 2.10](server-definition.md#210-change-history-and-change-records))
 
@@ -213,7 +213,7 @@ Phases in order; sizes are rough working days.
 | S5 | ⏳ | Run the AdventureWorks tests in CI against the image | With S4 | Today they run when `AW_DB_URL` is set. |
 | S6 | ✅ | ~~AdventureWorks over HTTP with OAuth: a Keycloak realm with a reader and an order entry user, only the second holding `adventureworks:write`~~ | With H2 | **Done** (2026-12-10): [samples/adventureworks/http](../samples/adventureworks/http/README.md). |
 | S7 | 🚧 | Agentic retrieval demo with a local model ([#29](https://github.com/djclarke/Persidom-MCP/issues/29)): an order schema, a Java host (LangChain4j) running a logged agent loop as the MCP client, Ollama with Qwen3 8B, fully offline; model endpoint by configuration only | Next | **Built** (2026-12-10): [samples/retrieval-agent](../samples/retrieval-agent/README.md). Walkthrough video in its README; the same chat in the Eclipse Theia IDE (`theia/setup.sh`); agents may add and rename customers (`create_customer`, `update_customer` with changed-attributes locking), off in the scripted demo with `--writes none`. Real `qwen3:8b` runs recorded in the README (2026-12-19), which led to the `query_open_orders` named query and the agent's retry of an empty reply; walkthrough refreshed for writes. Still to do ([#68](https://github.com/djclarke/Persidom-MCP/issues/68)): chat with `@Orders` in real Theia (1.77 installed, `setup.sh` checked); optionally the same over streamable HTTP, for both the LangChain4j agent and Theia (whose remote MCP settings take a URL and a token or OAuth), as listed in the [connectivity guide](../docs/connecting-clients.md). |
-| S8 | 🚧 | Event-driven agent sample: a watcher polls named queries through MCP without a model and starts an agent when a row starts matching (an order becomes overdue, a customer cancels one); PostgreSQL, LangChain4j, Ollama with Qwen3 8B | Next | **Built** (2026-12-17): [samples/event-agent](../samples/event-agent/README.md), on the retrieval agent's data moved to PostgreSQL. Read-only; briefs go to files. Still to do ([#119](https://github.com/djclarke/Persidom-MCP/issues/119)): record a run with the real model in the README. Proposed next, not decided: declared watches served as events of the MCP [Events extension](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md) (poll first, client-held cursor), with the PostgreSQL `NOTIFY` triggers of cache coordination only waking a watch early. |
+| S8 | ✅ | ~~Event-driven agent sample: a watcher polls named queries through MCP without a model and starts an agent when a row starts matching (an order becomes overdue, a customer cancels one); PostgreSQL, LangChain4j, Ollama with Qwen3 8B~~ | Next | **Done** (2026-12-19, [#119](https://github.com/djclarke/Persidom-MCP/issues/119)): [samples/event-agent](../samples/event-agent/README.md), on the retrieval agent's data moved to PostgreSQL. Read-only; briefs go to files. The README has a recorded run with `qwen3:8b`; recording it found a server bug (named queries by primary key were refused) and led to `report_order_value` and a customer filter on `overdue_orders`. Proposed next, not decided: declared watches served as events of the MCP [Events extension](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/3415-events-extension.md) (poll first, client-held cursor), with the PostgreSQL `NOTIFY` triggers of cache coordination only waking a watch early. |
 
 ## Connection pool and monitoring (spec: [server-definition 5.5.1, 5.6](server-definition.md#56-scaling-and-availability))
 

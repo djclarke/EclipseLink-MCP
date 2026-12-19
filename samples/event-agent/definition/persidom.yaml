@@ -24,7 +24,7 @@ server:
     - An order is OVERDUE when it is still OPEN and its promisedDate is before today (query_overdue_orders).
     - An order is LATE when it shipped after its promisedDate (shippedLate), or it is overdue. Cancelled orders
       are never late. For late orders per customer, use report_late_orders and pass today's date as asOf.
-    - An order's value is the sum of its lines' lineTotal.
+    - An order's value is the sum of its lines' lineTotal: report_order_value adds it up. Quote that figure.
 
     Only the data described by list_entities exists. There are no suppliers, shipments, carriers, contacts or
     notes. If a question needs data that is not here, say that it is not available; never estimate or invent it.
