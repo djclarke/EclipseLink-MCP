@@ -24,7 +24,7 @@ Items agreed for later milestones, so they are not lost. Each one links to the s
 - [0.2.0](https://github.com/djclarke/Persidom-MCP/milestone/2):
   [T1 and T2](#definition-tests-spec-server-definition-37) ([#98](https://github.com/djclarke/Persidom-MCP/issues/98)),
   [C10](#credentials-spec-server-definition-53) ([#73](https://github.com/djclarke/Persidom-MCP/issues/73)),
-  [L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)),
+  ~~[L2](#locking-spec-server-definition-49) ([#75](https://github.com/djclarke/Persidom-MCP/issues/75))~~ (done),
   [M5](#connection-pool-and-monitoring-spec-server-definition-551-56) ([#76](https://github.com/djclarke/Persidom-MCP/issues/76)),
   ~~[E1](#eclipselink-versions) ([#139](https://github.com/djclarke/Persidom-MCP/issues/139))~~ (done),
   and the rest of [S7](#samples-see-samplesreadmemd) ([#68](https://github.com/djclarke/Persidom-MCP/issues/68))
@@ -184,7 +184,7 @@ Phases in order; sizes are rough working days.
 | # | | Item | Milestone | Notes |
 |---|:-:|---|---|---|
 | L1 | ✅ | ~~Changed-attributes locking: `edit lock-changed`, `expected` input on update and delete, field-locking policies, `CONFLICT` naming the changed attributes~~ | Done (2026-12-10) | Tests: two writers on the same column conflict; on different columns both succeed; floating-point and LOB attributes refused. |
-| L2 | 🔜 | AdventureWorks or Chinook: one write on a version-less table using it ([#75](https://github.com/djclarke/Persidom-MCP/issues/75)) | Next | Pick a table with no version column. The retrieval agent sample's `update_customer` already uses it (2026-12-10). |
+| L2 | ✅ | ~~AdventureWorks or Chinook: one write on a version-less table using it ([#75](https://github.com/djclarke/Persidom-MCP/issues/75))~~ | Done (2026-12-19) | AdventureWorks `update_address` on `person.address`, left as published (no version column): `edit lock-changed Address` in `shape.sh`, scenario 6 in its SCENARIOS.md (different columns both succeed; the same column is `CONFLICT`, refresh, decide with the user), and `AdventureWorksSampleTest` on PostgreSQL. The retrieval agent sample's `update_customer` uses it on H2 (2026-12-10). |
 
 ## Change history and evidence (spec: [server-definition 2.10](server-definition.md#210-change-history-and-change-records))
 
