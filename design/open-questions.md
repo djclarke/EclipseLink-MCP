@@ -136,35 +136,6 @@ publish (proposed: no, it only writes the file and the CI template (D4) may run 
 without the user's step); and whether the Chinook sample should be listed as a demo entry (proposed: no until a real
 user asks, since the public registry is for servers people install).
 
-### S28. Wallet for Docker Compose
-
-*Proposed (2026-12-19):* the wallet that the Compose samples run, and that `${openbao:...}` reads from, is
-[OpenBao](https://openbao.org) (roadmap C7, C12; spec 5.3.2). **Eclipse ecosystem first.** The Eclipse Foundation has no secrets server
-project. Eclipse projects that need one plug into an outside server through a vault interface: the Eclipse
-Dataspace Components and Eclipse Tractus-X connectors ship HashiCorp Vault and Azure Key Vault variants. So the
-Eclipse-aligned choice is a server with Vault's HTTP API, which is what those projects already speak, under an OSI
-licence.
-
-**What it adds, and its licence.** OpenBao is not a library dependency: the runtime JAR gains no code from it,
-only HTTP calls made with the JDK's own client. It is a container image that the AdventureWorks HTTP sample pulls,
-so it is listed in `samples/NOTICE.md` and the sample's *Sources and licences* table, not in the root `NOTICE.md`.
-MPL-2.0 is a file-level copyleft that applies only to OpenBao's own files if someone modifies and redistributes
-them; running it as a separate container puts no terms on Persidom's code.
-
-| Option | Licence | Containers | Notes |
-|---|---|---|---|
-
-| Option | Licence | Containers | Notes |
-|---|---|---|---|
-| **OpenBao** (proposed) | MPL-2.0 (OSI) | 1 | Linux Foundation (OpenSSF) fork of Vault; 2.6 released August 2026. Vault's HTTP API, so one resolver serves both. Database secrets engine for later short-lived logins (C13). |
-| HashiCorp Vault | BSL 1.1 since 2023 (not OSI) | 1 | The best known. Rejected as the sample's wallet for its licence, as Gatling's report module was; still readable through the same resolver. |
-| Infisical | MIT core, enterprise directory under its own licence | 3 (with PostgreSQL and Redis) | Friendly UI; own API, so a second resolver. |
-| CyberArk Conjur OSS | LGPL-3.0 | 2 (with PostgreSQL) | Heavier; own API. |
-
-Open points: whether the HTTP sample uses OpenBao by default (proposed: yes, since showing it is the point) or only
-under a Compose profile; and the scheme name (proposed: `openbao`, after the product the samples test against, rather
-than `vault`).
-
 ### S29. Windows Credential Manager without a new library
 
 *Proposed (2026-12-19):* the `keychain` resolver (roadmap C1, spec 5.3.1) needs a way to call Windows'

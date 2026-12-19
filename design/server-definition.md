@@ -1221,7 +1221,7 @@ A headless Linux machine usually has no unlocked Secret Service. There, use `fil
 
 #### 5.3.2 OpenBao (`openbao`)
 
-*Proposed 2026-12-19 (roadmap C7 and C12, 0.2.0), wallet choice pending Doug ([S28](open-questions.md#s28-wallet-for-docker-compose)).*
+*Proposed 2026-12-19 (roadmap C7 and C12, 0.2.0); OpenBao chosen as the wallet ([decision S28](decisions.md#s28-wallet-openbao-reached-through-vaults-api)).*
 [OpenBao](https://openbao.org) is an open-source secrets server (MPL-2.0, under the Linux Foundation's OpenSSF), a
 fork of HashiCorp Vault that keeps Vault's HTTP API. One container runs it, so it fits a Docker Compose deployment
 that has no cloud secret manager. Because the API is the same, the resolver also reads from HashiCorp Vault; the
