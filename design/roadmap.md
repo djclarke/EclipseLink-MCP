@@ -79,7 +79,7 @@ Done in the POC: `${env:...}` and `${file:...}` references, the `SecretResolver`
 
 | # | | Item | Milestone | Notes |
 |---|:-:|---|---|---|
-| C1 | 🔜 | `keychain` resolver: macOS Keychain, Windows Credential Manager, Linux Secret Service, `${keychain:NAME}` ([5.3.1](server-definition.md#531-os-keychain-keychain)) ([#162](https://github.com/djclarke/Persidom-MCP/issues/162)) | Next | Removes the clear-text password from the client config. macOS and Linux call the OS's own tool (`security`, `secret-tool`); Windows calls `CredReadW` through JNA. |
+| C1 | 🔜 | `keychain` resolver: macOS Keychain, Windows Credential Manager, Linux Secret Service, `${keychain:NAME}` ([5.3.1](server-definition.md#531-os-keychain-keychain)) ([#162](https://github.com/djclarke/Persidom-MCP/issues/162)) | Next | Removes the clear-text password from the client config. macOS and Linux call the OS's own tool (`security`, `secret-tool`); Windows calls `CredReadW` from PowerShell; no new library (S29). |
 | C2 | ⏳ | `plugins/` folder and `--plugins <dir>` for resolver JARs, through a child classloader | Cloud packaging | Same pattern as `drivers/` (3.3). |
 | C3 | ⏳ | `aws-sm` resolver: AWS Secrets Manager | Cloud packaging | Optional JAR. Authenticates with the workload's IAM role. |
 | C4 | ⏳ | `azure-kv` resolver: Azure Key Vault | Cloud packaging | Managed identity. |

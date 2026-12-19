@@ -1209,7 +1209,7 @@ applies as for any reference, and without one startup fails with a hint to run `
 |---|---|---|
 | macOS | Login keychain, generic password | `/usr/bin/security find-generic-password -s persidom-mcp -a NAME -w`, which ships with macOS |
 | Linux | Secret Service over D-Bus (GNOME Keyring, KWallet 5.97 and later, KeePassXC) | `secret-tool lookup service persidom-mcp account NAME` (package `libsecret-tools`); a missing tool fails with that hint |
-| Windows | Credential Manager, generic credential `persidom-mcp/NAME` | `CredReadW` through JNA (Apache-2.0), the only new dependency |
+| Windows | Credential Manager, generic credential `persidom-mcp/NAME` | `CredReadW`, called from PowerShell through .NET P/Invoke, so no new library ([S29](open-questions.md#s29-windows-credential-manager-without-a-new-library)) |
 
 Reasons: the OS tools are maintained with the OS, so the runtime carries no keychain library (the Java ones are thin
 or unmaintained: `java-keyring`'s last release was 2023, Microsoft's `credential-secure-storage-for-java` was archived

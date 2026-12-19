@@ -139,8 +139,20 @@ user asks, since the public registry is for servers people install).
 ### S28. Wallet for Docker Compose
 
 *Proposed (2026-12-19):* the wallet that the Compose samples run, and that `${openbao:...}` reads from, is
-[OpenBao](https://openbao.org) (roadmap C7, C12; spec 5.3.2). There is no Eclipse secrets server (Eclipse projects
-such as the Dataspace Connector use HashiCorp Vault), so the choice follows the open-source rule:
+[OpenBao](https://openbao.org) (roadmap C7, C12; spec 5.3.2). **Eclipse ecosystem first.** The Eclipse Foundation has no secrets server
+project. Eclipse projects that need one plug into an outside server through a vault interface: the Eclipse
+Dataspace Components and Eclipse Tractus-X connectors ship HashiCorp Vault and Azure Key Vault variants. So the
+Eclipse-aligned choice is a server with Vault's HTTP API, which is what those projects already speak, under an OSI
+licence.
+
+**What it adds, and its licence.** OpenBao is not a library dependency: the runtime JAR gains no code from it,
+only HTTP calls made with the JDK's own client. It is a container image that the AdventureWorks HTTP sample pulls,
+so it is listed in `samples/NOTICE.md` and the sample's *Sources and licences* table, not in the root `NOTICE.md`.
+MPL-2.0 is a file-level copyleft that applies only to OpenBao's own files if someone modifies and redistributes
+them; running it as a separate container puts no terms on Persidom's code.
+
+| Option | Licence | Containers | Notes |
+|---|---|---|---|
 
 | Option | Licence | Containers | Notes |
 |---|---|---|---|
@@ -152,6 +164,19 @@ such as the Dataspace Connector use HashiCorp Vault), so the choice follows the 
 Open points: whether the HTTP sample uses OpenBao by default (proposed: yes, since showing it is the point) or only
 under a Compose profile; and the scheme name (proposed: `openbao`, after the product the samples test against, rather
 than `vault`).
+
+### S29. Windows Credential Manager without a new library
+
+*Proposed (2026-12-19):* the `keychain` resolver (roadmap C1, spec 5.3.1) needs a way to call Windows'
+`CredReadW` and `CredWriteW`; macOS and Linux use tools that ship with the OS and add nothing. Options:
+
+| Option | Licence | Adds to the runtime JAR | Notes |
+|---|---|---|---|
+| **PowerShell calling `CredReadW` through .NET P/Invoke** (proposed) | Part of Windows | Nothing | Same pattern as macOS and Linux: an OS tool, value on standard output. About a second at startup to compile the small inline type. |
+| JNA | Apache-2.0 or LGPL-2.1 (dual; we would use Apache-2.0) | About 2 MB | Already in Eclipse Orbit and used by the Eclipse IDE, so it has passed Eclipse IP review. A real shipped dependency, listed in the root `NOTICE.md`. |
+| Java's Foreign Function and Memory API | Part of the JDK | Nothing | Final only from Java 22; the runtime targets Java 21, where it is a preview. Revisit when the baseline moves. |
+
+Proposed: PowerShell now, so the runtime gains no dependency; FFM when the Java baseline allows.
 
 ### S27. Security events for a SIEM
 
