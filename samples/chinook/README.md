@@ -236,6 +236,14 @@ java -jar "$JAR" call --definition samples/chinook/music-store --drivers target/
 read tools in [What agents can do](#what-agents-can-do), and the writes, conflicts and constraint violation in
 [Write](#write); they run as dry runs unless you add `--commit`. After a `--commit`, run step 3 again to reset.
 
+The definition has [tests](../../docs/testing-a-definition.md) in [music-store/tests](music-store/tests): the
+best-selling report, a playlist built track by track, two editors and a `CONFLICT`, an invoice, and writes the
+server refuses. Each runs in a transaction that is rolled back, so they change nothing:
+
+```sh
+java -jar "$JAR" --definition samples/chinook/music-store --drivers target/chinook/drivers --test
+```
+
 Any MCP client that starts a stdio server can use it, with the command, arguments and environment below. Claude
 Desktop and Claude Code are shown here; [Connecting agents and clients](../../docs/connecting-clients.md) covers
 Eclipse Theia, VS Code and your own agent.

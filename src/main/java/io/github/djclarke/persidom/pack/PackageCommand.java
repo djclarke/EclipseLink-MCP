@@ -41,6 +41,7 @@ import io.github.djclarke.persidom.definition.DefinitionLoader;
 import io.github.djclarke.persidom.definition.Descriptor;
 import io.github.djclarke.persidom.definition.ServerDefinition;
 import io.github.djclarke.persidom.model.JdbcDrivers;
+import io.github.djclarke.persidom.testing.DefinitionTest;
 import io.github.djclarke.persidom.model.ModelRuntime;
 import io.github.djclarke.persidom.tools.ToolService;
 import tools.jackson.databind.SerializationFeature;
@@ -469,9 +470,14 @@ public final class PackageCommand {
             zip.closeEntry();
         }
 
-        /** definition/ and, when the drivers live outside it, drivers/: zip paths under {@code prefix}. */
+        /**
+         * definition/ without its tests/, and, when the drivers live outside it, drivers/: zip paths under
+         * {@code prefix}.
+         */
         private Map<String, Path> contentFiles(String prefix) throws IOException {
             Map<String, Path> files = new LinkedHashMap<>(Archives.files(definitionDir, prefix + "definition/"));
+            // Definition tests (spec 3.7) never change what is served, so a package does not carry them.
+            files.keySet().removeIf(k -> k.startsWith(prefix + "definition/" + DefinitionTest.FOLDER + "/"));
             if (driversDir != null && !driversInside) {
                 for (Path jar : JdbcDrivers.jars(driversDir)) {
                     files.put(prefix + "drivers/" + jar.getFileName(), jar);

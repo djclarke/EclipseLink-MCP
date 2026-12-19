@@ -125,6 +125,8 @@ public final class ToolService {
     private final Map<String, Tool> tools = new LinkedHashMap<>();
     private final boolean dryRun;
     private final boolean writesEnabled;
+    /** While a definition test runs, the one rolled-back transaction its calls share (spec 3.7). */
+    private SharedTransaction shared;
 
     public ToolService(ModelRuntime model) {
         this(model, false);
@@ -526,6 +528,14 @@ public final class ToolService {
         }
     }
 
+    /**
+     * Makes every call use {@code transaction} until it is unshared with null: a definition test's steps
+     * (spec 3.7), audited with {@code "test": true}. Calls must then come from one thread.
+     */
+    public void share(SharedTransaction transaction) {
+        this.shared = transaction;
+    }
+
     public Collection<NamedQuery> queries() {
         return queries.values();
     }
@@ -620,6 +630,9 @@ public final class ToolService {
      * every statement on a tenant entity made through it, relationship loads, reports and writes included.
      */
     private EntityManager entityManager() {
+        if (shared != null) {
+            return shared.entityManager();
+        }
         Call current = CURRENT.get();
         return model.createEntityManager(current == null ? configuredTenant : current.context.tenant());
     }
@@ -685,6 +698,9 @@ public final class ToolService {
         Tool tool = tools.get(name);
         r.put("kind", tool == null ? null : tool.kind().name().toLowerCase(java.util.Locale.ROOT));
         r.put("outcome", outcome);
+        if (shared != null) {
+            r.put("test", true); // a definition test's call, rolled back (spec 3.7)
+        }
         r.put("ms", ms);
         if (waitedMillis > 0) {
             r.put("waitMs", waitedMillis); // time spent waiting for a database connection, part of ms
