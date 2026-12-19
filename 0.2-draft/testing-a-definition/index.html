@@ -527,6 +527,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-tests-and-write-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read tests and write tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-the-tests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1111,6 +1122,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#read-tests-and-write-tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read tests and write tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-the-tests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1296,9 +1318,18 @@ is replaced by the value's text. References work in <code>arguments</code> and i
 leave no rows, no <a href="../history-and-as-of/">row history</a> and no <a href="../audit/#change-records">change records</a>, and can run
 again and again. Later steps see the earlier steps' writes, so a test can create the order it then reads. A step that
 fails (an expected <code>CONFLICT</code>, say) is undone on its own, and the test goes on.</p>
-<p>Write tests need an account that may write, even though nothing is kept. When the account may not make a change
-(the database answers <code>PERMISSION_DENIED</code>), the test is reported as skipped, with the reason, rather than failed. To
-skip a test on purpose, give it <code>skip: &lt;reason&gt;</code>.</p>
+<h2 id="read-tests-and-write-tests">Read tests and write tests<a class="headerlink" href="#read-tests-and-write-tests" title="Permanent link">&para;</a></h2>
+<p>A test that calls one of the definition's write operations is a <strong>write test</strong>; every other test is a <strong>read test</strong>.
+The runner works this out from the tools each test calls, so there are no folders or tags to keep up to date. The
+output and the JUnit report show which is which.</p>
+<p>Read tests are the common case, and run on the read-only account a server normally uses:</p>
+<div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--test<span class="w"> </span>--writes<span class="w"> </span>none
+</code></pre></div>
+<p><code>--writes none</code> runs the read tests and reports every write test as skipped, naming the writes it calls, before it
+reaches the database. The server offers no write tools in that run, as when it is served with <code>--writes none</code>.</p>
+<p>Write tests need an account that may write, even though nothing is kept. Without <code>--writes none</code>, a write test whose
+account may not make a change (the database answers <code>PERMISSION_DENIED</code>) is also reported as skipped, with the
+reason, rather than failed. To skip a test on purpose, give it <code>skip: &lt;reason&gt;</code>.</p>
 <p>Keys the database generates from a sequence or identity column are used up by rolled-back creates, as by any
 rolled-back insert, so a generated id can skip numbers. Assert on keys from earlier steps (<code>${order.item.id}</code>), not
 on fixed numbers.</p>
@@ -1306,18 +1337,20 @@ on fixed numbers.</p>
 <div class="highlight"><pre><span></span><code>java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--test
 java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--test<span class="w"> </span>two-editors-one-playlist
 java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--test<span class="w"> </span>--test-report<span class="w"> </span>target/persidom-tests
+java<span class="w"> </span>-jar<span class="w"> </span>persidom-mcp-server.jar<span class="w"> </span>--definition<span class="w"> </span>my-server<span class="w"> </span>--test<span class="w"> </span>--writes<span class="w"> </span>none
 </code></pre></div>
 <p><code>--test</code> runs every test in <code>tests/</code>, or the ones named (by file name, without <code>.yaml</code>), against the database in the
 descriptor. It prints pass, fail or skip for each test, with the first failed assertion and the JSON the step
 returned, and exits 1 when a test fails:</p>
-<div class="highlight"><pre><span></span><code>Running 2 tests of chinook-music-store (my-server/tests); each is rolled back
-  PASS  best-selling-rock-artists (95 ms)
-  FAIL  two-editors-one-playlist (16 ms): step 3, add_playlist_track: expected error CONFLICT, but the call succeeded
+<div class="highlight"><pre><span></span><code>Running 2 tests of chinook-music-store (1 read, 1 write) from my-server/tests; each is rolled back
+  PASS  read  best-selling-rock-artists (95 ms)
+  FAIL  write two-editors-one-playlist (16 ms): step 3, add_playlist_track: expected error CONFLICT, but the call succeeded
         it returned:
         { ... }
 2 tests: 1 passed, 1 failed, 0 skipped (0.782s)
 </code></pre></div>
-<p><code>--test-report &lt;dir&gt;</code> also writes JUnit XML (<code>TEST-persidom-&lt;server&gt;.xml</code>), which CI systems show as test results.
+<p><code>--test-report &lt;dir&gt;</code> also writes JUnit XML (<code>TEST-persidom-&lt;server&gt;.xml</code>), which CI systems show as test results,
+with read and write tests grouped as <code>persidom.&lt;server&gt;.read</code> and <code>persidom.&lt;server&gt;.write</code>.
 A definition with no <code>tests/</code> folder has nothing to run, and <code>--test</code> exits 0.</p>
 <p>Point the tests at a test database, through the descriptor's <code>${env:...}</code> settings: rolled back or not, a test runs
 real statements, and nothing can tell a production database apart. Test calls are written to the
