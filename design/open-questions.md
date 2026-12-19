@@ -97,7 +97,9 @@ default or only on request. Whether to squash is settled: the step commits are k
 
 *Proposed (2026-12-16):* tests as YAML steps in the definition's `tests/` folder, run by `--test`, each in a
 transaction that is rolled back ([server-definition 3.7](server-definition.md#37-definition-tests-tests); roadmap T1 to
-T6). Open points:
+T6). *Built 2026-12-19 with the proposals below (T1, T2, [#98](https://github.com/djclarke/Persidom-MCP/issues/98)):
+structural assertions only, the descriptor's database, and write tests on a read-only account reported as skipped. To
+settle, or to add golden files on request.* Open points:
 
 - **Assertion style.** Proposed: structural assertions that the skill picks for each tool (counts as minimums, key
   fields, the shape of items, expected errors). The alternatives are golden files that keep a whole result with its

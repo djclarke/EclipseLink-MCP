@@ -344,6 +344,21 @@ public final class ModelRuntime implements AutoCloseable {
         return emf.createEntityManager(Map.of(Multitenancy.TENANT_PROPERTY, tenant));
     }
 
+    /**
+     * An EntityManager, for the descriptor's tenant, that does all its reads and writes on one connection
+     * (EclipseLink's exclusive connection mode {@code Always}), so reads see the writes of its own open
+     * transaction. Definition tests run in one (spec 3.7).
+     */
+    public EntityManager createExclusiveEntityManager() {
+        Map<String, Object> properties = new java.util.HashMap<>();
+        properties.put(org.eclipse.persistence.config.EntityManagerProperties.EXCLUSIVE_CONNECTION_MODE, "Always");
+        String tenant = definition.descriptor().tenancy().tenant();
+        if (tenant != null) {
+            properties.put(Multitenancy.TENANT_PROPERTY, tenant);
+        }
+        return emf.createEntityManager(properties);
+    }
+
     /** True when any entity's rows belong to a tenant (2.9). */
     public boolean multitenant() {
         return Multitenancy.any(entities.values());

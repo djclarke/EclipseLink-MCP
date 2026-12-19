@@ -14,3 +14,7 @@ The [sales-db](../sales-db) model for [Persidom MCP](../../README.md), with writ
 | `change_line_quantity` | update | OrderLine | `orderVersion` | no: existing lines are immutable |
 | `remove_order_line` | delete | OrderLine | `orderVersion` | no |
 | `reprice_product` | update | Product | `version` | no: add `Product: [update]` to `tools.writes` |
+
+[`tests/`](tests) has two [definition tests](../../docs/testing-a-definition.md), run with `--test`: an order created
+with its lines and a line added with the version it returned, and a shipped order that refuses a change from a stale
+version (`CONFLICT`) and a new line (`PRECONDITION_FAILED`). Each is rolled back.

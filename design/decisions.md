@@ -196,6 +196,19 @@ asks the user to confirm it before `edit many-to-many`. Details: [server-definit
 Why: a two-way mapping doubles what agents see and what the kind and tenancy rules must allow, for a direction
 rarely used; the data suggests a direction but only the user knows which side agents start from.
 
+### C10. A secret file others can read stops the server
+
+*Decided 2026-12-19 (Doug).* On a POSIX file system, a `${file:...}` secret that its group or other users can read
+is refused: the server, `--validate` and the other commands that read the definition stop, naming the file and its
+permissions (never its content). There is no opt-out setting; container deployments set the mount's mode instead
+(Kubernetes `defaultMode: 0400`, Docker swarm `mode: 0400`). The check is skipped where there are no POSIX
+permissions (Windows). Details: [secret file permissions](../docs/connections-and-monitoring.md#secret-file-permissions).
+
+Why: a warning is easy to miss in startup logs, and for a credential the safe default is to refuse, as `ssh` does
+for a private key. An opt-out was considered and rejected: the stock container defaults (`0644`, `0444`) can all be
+fixed by setting the mode or, for a non-root pod on Kubernetes (where `fsGroup` adds group read), by passing the
+secret as an environment variable or copying it in an init container.
+
 ### Q11. Caching
 
 *Decided 2026-11-25.* Only `reference` entities (read-only, shared across tenants, never multitenant) use the shared

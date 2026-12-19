@@ -43,6 +43,7 @@ import io.modelcontextprotocol.server.transport.StdioServerTransportProvider;
  *
  * <pre>
  * java -jar persidom-mcp-server.jar --definition &lt;dir&gt; [--drivers &lt;dir&gt;] [--transport http] [--validate]
+ * java -jar persidom-mcp-server.jar --definition &lt;dir&gt; --test [&lt;test&gt;...] [--test-report &lt;dir&gt;]
  * java -jar persidom-mcp-server.jar init --url &lt;jdbc-url&gt; --out &lt;dir&gt; [selection options]
  * java -jar persidom-mcp-server.jar edit --definition &lt;dir&gt; &lt;operation&gt; ...
  * java -jar persidom-mcp-server.jar call --definition &lt;dir&gt; &lt;tool&gt; ['&lt;json&gt;']
@@ -65,7 +66,7 @@ public final class Main {
         // writes UTF-8 bytes itself, so only the command line output needs this.
         System.setErr(utf8(FileDescriptor.err));
         if ((args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo").contains(args[0]))
-                || List.of(args).contains("--validate")) {
+                || List.of(args).contains("--validate") || List.of(args).contains("--test")) {
             System.setOut(utf8(FileDescriptor.out));
         }
         if (args.length > 0 && List.of("init", "edit", "relationships", "call", "package", "migrate", "check", "repo").contains(args[0])) {
@@ -83,6 +84,16 @@ public final class Main {
                         .run(rest);
                 default -> new CallCommand(System::getenv, System.out, System.err).run(rest);
             };
+            if (code != 0) {
+                System.exit(code);
+            }
+            return;
+        }
+        if (List.of(args).contains("--test")) {
+            // Definition tests (spec 3.7): tests/*.yaml, each in a rolled-back transaction.
+            configureLogging("warn");
+            int code = new io.github.djclarke.persidom.testing.TestCommand(System::getenv, System.out, System.err)
+                    .run(args);
             if (code != 0) {
                 System.exit(code);
             }
@@ -325,7 +336,7 @@ public final class Main {
 
     private static void usage(PrintStream out) {
         out.println("Usage: java -jar persidom-mcp-server.jar --definition <dir> [--drivers <dir>] [--writes none|definition]");
-        out.println("           [--transport stdio|http] [--port <n>] [--validate]");
+        out.println("           [--transport stdio|http] [--port <n>] [--validate | --test [<test>...] [--test-report <dir>]]");
         out.println("  --definition <dir>  server definition directory (contains persidom.yaml)");
         out.println("  --drivers <dir>     JDBC driver JARs to load (default: connection.drivers, or <definition>/drivers)");
         out.println("  --writes <mode>     definition (default): the write tools the definition enables; none: read-only");
@@ -333,6 +344,8 @@ public final class Main {
         out.println("  --transport <type>  stdio (default) or http: streamable HTTP with OAuth (transport.http)");
         out.println("  --port <n>          HTTP port (default transport.http.port, 8080)");
         out.println("  --validate          load and check the definition against the database, then exit");
+        out.println("  --test [<test>...]  run the definition's tests/*.yaml, each rolled back; exits 1 on a failure");
+        out.println("  --test-report <dir> with --test: write JUnit XML there for CI");
         out.println("  A bundled JAR (package --as jar) carries its definition: run it without --definition.");
         out.println("Design time: init (generate from tables), edit (change the model), call (run one tool),");
         out.println("package (JAR, desktop bundle or container image to hand to others):");
