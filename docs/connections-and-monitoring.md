@@ -63,12 +63,17 @@ Each tool call uses one connection at a time, from the server's pool:
 ```yaml
 connection:
   pool:
-    min: 1            # opened at startup and kept. Default 1 (stdio), 2 (http)
+    min: 1            # opened at startup and kept. Default 1 (stdio), the same as max (http)
     max: 4            # most connections, and most calls at the database at once. Default 4 (stdio), 10 (http)
     waitSeconds: 30   # how long a call waits for a free connection. 0 fails at once. Default 30 (stdio), 10 (http)
 ```
 
 - stdio serves one agent, so the defaults favour patience. HTTP serves everyone, so they favour a quick answer.
+- Over HTTP the server keeps all `max` connections open. EclipseLink opens a connection above `min` for a call and
+  closes it afterwards, and it opens it while holding the pool's lock, so under load a low `min` makes every call
+  wait in line to connect. In the first [load test](load-testing.md), `min` 2 stopped the AdventureWorks sample at
+  about 135 calls per second, and `min` 10 served 490 at the same call times. Set `min` lower only for a server
+  that is rarely busy and a database short of sessions.
 - `list_entities` and `describe_entity` need no connection.
 - The query timeout (`limits.queryTimeoutSeconds`) starts once the call has its connection.
 - **Size the pool to the database, not to the number of users.** Total connections are instances × `max`. For
@@ -169,7 +174,7 @@ period that includes your busiest time, such as a day or a week:
 | Peak in use (`max_over_time` of `peak_used`) reaches `max`, but no waits | Full at the peak, and just keeping up | Leave it, or raise `max` a little for headroom |
 | Peak in use stays well under `max`, for example under half | The pool may open more connections than it ever needs | Lower `max`. It frees database sessions, and lets more instances share the database |
 | `opens` keeps rising while the server is busy | More calls run at once than `min`. EclipseLink keeps at most `min` connections open between calls, so it opens each extra connection for a call and closes it afterwards | Raise `min` toward the usual number in use, so busy periods reuse connections instead of connecting each time |
-| `idle` equals `min` in quiet periods | That is what `min` costs | Each open connection costs the database a session and some memory. 1 or 2 is usual for a quiet server |
+| `idle` equals `min` in quiet periods | That is what `min` costs | Each open connection costs the database a session and some memory. Over HTTP, `min` defaults to `max`: lower it only for a server that is rarely busy |
 
 Because of this, `idle` never goes above `min`. The server has no idle timeout and no maximum connection lifetime: the `min`
 connections stay open until the server stops, or until the database drops them (EclipseLink then replaces them).
@@ -177,6 +182,7 @@ Those settings need an external pool (roadmap [M4](../design/roadmap.md#connecti
 
 The AdventureWorks HTTP sample's [metrics demo](../samples/adventureworks/http/README.md#watch-it-run-metrics) runs
 Prometheus and Grafana with a dashboard that has a pool sizing row, and a script that drives a pool into `BUSY`.
+To see where the defaults run out under many agents at once, run the [load harness](load-testing.md) against it.
 
 ## Not built yet
 

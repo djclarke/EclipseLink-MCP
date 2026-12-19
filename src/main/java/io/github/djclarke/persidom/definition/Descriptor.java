@@ -83,7 +83,7 @@ public record Descriptor(
      * client, HTTP serves every caller of the deployment through one database account. Use {@link #resolve} for
      * the values in force.
      *
-     * @param min         connections opened at startup and kept open; default 1 (stdio), 2 (HTTP)
+     * @param min         connections opened at startup and kept open; default 1 (stdio), {@code max} (HTTP)
      * @param max         most connections open at once, which is also how many tool calls reach the database at
      *                    once; default 4 (stdio), 10 (HTTP)
      * @param waitSeconds how long a tool call waits for a free connection before it fails with {@code BUSY};
@@ -94,7 +94,6 @@ public record Descriptor(
         public static final int STDIO_MIN = 1;
         public static final int STDIO_MAX = 4;
         public static final int STDIO_WAIT_SECONDS = 30;
-        public static final int HTTP_MIN = 2;
         public static final int HTTP_MAX = 10;
         public static final int HTTP_WAIT_SECONDS = 10;
 
@@ -106,8 +105,10 @@ public record Descriptor(
         public Pool resolve(String transport) {
             boolean http = "http".equals(transport);
             int mx = max != null ? max : http ? HTTP_MAX : STDIO_MAX;
-            // A default min never exceeds a configured max.
-            int mn = min != null ? min : Math.min(mx, http ? HTTP_MIN : STDIO_MIN);
+            // HTTP keeps every connection open: EclipseLink's pool opens a connection above min while it holds the
+            // pool's lock and closes it after the call, so under load a low min serializes the calls on connecting
+            // (first load test, roadmap M5). A default min never exceeds a configured max.
+            int mn = min != null ? min : http ? mx : Math.min(mx, STDIO_MIN);
             int wait = waitSeconds != null ? waitSeconds : http ? HTTP_WAIT_SECONDS : STDIO_WAIT_SECONDS;
             return new Pool(mn, mx, wait);
         }

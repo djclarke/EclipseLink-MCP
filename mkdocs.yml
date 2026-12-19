@@ -91,3 +91,4 @@ nav:
       - connecting-clients.md
       - remote-http-oauth.md
       - connections-and-monitoring.md
+      - load-testing.md

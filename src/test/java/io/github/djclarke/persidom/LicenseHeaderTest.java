@@ -36,8 +36,9 @@ class LicenseHeaderTest {
 
     @Test
     void sourceAndConfigFilesHaveHeader() throws IOException {
-        List<Path> files = new java.util.ArrayList<>(List.of(Path.of("pom.xml")));
-        try (Stream<Path> s = Stream.concat(Files.walk(Path.of("src")), Files.walk(Path.of("samples")))) {
+        List<Path> files = new java.util.ArrayList<>(List.of(Path.of("pom.xml"), Path.of("load/pom.xml")));
+        try (Stream<Path> s = Stream.of("src", "samples", "load/src").map(Path::of)
+                .flatMap(LicenseHeaderTest::walk)) {
             s.filter(Files::isRegularFile).filter(LicenseHeaderTest::needsHeader).forEach(files::add);
         }
         List<String> missing = files.stream()
@@ -46,6 +47,14 @@ class LicenseHeaderTest {
                 .sorted()
                 .toList();
         assertEquals(List.of(), missing, "Files without the header from etc/copyright-header.txt");
+    }
+
+    private static Stream<Path> walk(Path dir) {
+        try {
+            return Files.walk(dir);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     static boolean needsHeader(Path f) {
