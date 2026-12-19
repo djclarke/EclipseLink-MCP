@@ -70,7 +70,10 @@ condition:                          # the row must match, or the call fails with
 A `NOT NULL` column (mapped `nullable="false"`, which `init` writes) needs a value in every row, so a create's input
 schema lists it under `required` without saying so in the YAML, and an update that passes `null` for it is refused
 before anything is written. Write `required: false` only when the database fills the value itself, such as with a
-trigger.
+trigger. To require a value the database allows to be empty, there are two ways. `required: true` in one
+write's `set` requires it for that tool only, and existing rows may still be empty. [`edit required
+<Entity>.<attr>`](building-a-definition.md#refine-it-edit) makes it required across the model, for reads and every
+write, and needs every row to have a value first.
 
 Versions can never be set by a caller, and keys can't be changed. On create, a key the database or EclipseLink
 generates is left out, and any other key (a code, a composite key) is a required input. Which applies to each

@@ -91,6 +91,43 @@ class EditCommandTest {
         return code;
     }
 
+    /**
+     * required narrows what the database allows, only when no row is missing the value, and can't loosen a NOT
+     * NULL column.
+     */
+    @Test
+    void requiredMakesANullableColumnRequired() throws Exception {
+        java.util.function.Function<String, String> db = TestDatabase.freshCopy("edit-required");
+        dir = tmp.resolve("sales-required");
+        assertEquals(0, InitCommand.run(new String[] {"--url", db.apply("SALES_DB_URL"), "--user",
+                TestDatabase.READER_USER, "--password-env", "GEN_PW", "--include", "*", "--out", dir.toString()}, ENV,
+                new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8)));
+        Path customer = dir.resolve("model/Customer.xml");
+        String before = Files.readString(customer);
+
+        // Initech has no email, so describe_entity would be wrong: refused, and nothing changes.
+        assertEquals(1, edit("required", "Customer.email"));
+        assertTrue(err.contains("1 Customer row has no EMAIL"), err);
+        assertTrue(err.contains("required: true in the write tools"), err);
+        assertEquals(before, Files.readString(customer));
+
+        TestDatabase.execute(db, "UPDATE CUSTOMER SET EMAIL = 'it@initech.example' WHERE ID = 3");
+        assertEquals(0, edit("required", "Customer.email"), err);
+        assertTrue(out.contains("Made Customer.email required"), out);
+        assertTrue(Files.readString(customer).contains("<column name=\"EMAIL\" nullable=\"false\"/>"));
+        assertEquals(List.of("id", "email", "name", "region", "version"),
+                ((Map<?, ?>) describe("Customer").get("jsonSchema")).get("required"));
+
+        assertEquals(0, edit("required", "Customer.email", "none"), err);
+        assertEquals(before, Files.readString(customer), "optional again, exactly as init wrote it");
+        assertEquals(1, edit("required", "Customer.name", "none"));
+        assertTrue(err.contains("NOT NULL in the database, so it stays required"), err);
+        assertEquals(1, edit("required", "Customer.id"));
+        assertTrue(err.contains("part of the key"), err);
+        assertEquals(1, edit("required", "Orders.customer"));
+        assertTrue(err.contains("is a relationship"), err);
+    }
+
     @Test
     void setUpOptimisticLocking() throws Exception {
         assertEquals(Map.of("version", "version", "input", "version"), describe("Orders").get("lock"),

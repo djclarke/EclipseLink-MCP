@@ -16,6 +16,8 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,6 +27,9 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.eclipse.persistence.descriptors.ClassDescriptor;
+import org.eclipse.persistence.internal.databaseaccess.DatabasePlatform;
+import org.eclipse.persistence.internal.helper.DatabaseField;
+import org.eclipse.persistence.jpa.JpaHelper;
 
 import io.github.djclarke.persidom.definition.DefinitionException;
 import io.github.djclarke.persidom.definition.DefinitionLoader;
@@ -64,6 +69,7 @@ public final class EditCommand {
         out.println("  unlink <Entity> <relationship>     to-one relationship -> foreign key attribute; drops its inverse");
         out.println("  remove-entity <Entity>             references to it become foreign key attributes");
         out.println("  describe <Entity>[.<attribute>] <text>   set mcp.description (\"\" removes it)");
+        out.println("  required <Entity>.<attribute> [none]   every row has a value: creates must give it, updates can't clear it");
         out.println("  audit <Entity>.<attribute> values|confidential|none   whether audit logs may show its values");
         out.println("  history <Entity> [<schema.table>|none]   keep row history (default table <TABLE>_HIST)");
         out.println("  set-version <Entity> <attribute>   make an integer attribute the optimistic lock version");
@@ -207,6 +213,14 @@ public final class EditCommand {
                     arity(name, a, 2);
                     editor.describe(a.get(0), a.get(1));
                 }
+                case "required" -> {
+                    if (a.size() == 2 && a.get(1).equals("none")) {
+                        editor.required(a.get(0), false);
+                    } else {
+                        arity(name, a, 1);
+                        editor.required(a.get(0), true);
+                    }
+                }
                 case "audit" -> {
                     arity(name, a, 2);
                     editor.audit(a.get(0), a.get(1));
@@ -275,6 +289,9 @@ public final class EditCommand {
             }
             try (ModelRuntime model = ModelRuntime.start(after, drivers)) {
                 ToolService tools = new ToolService(model, false, true, true);
+                if (name.equals("required")) {
+                    checkRequired(model, a.get(0), a.size() == 1);
+                }
                 changes.forEach(c -> out.println(c));
                 tools.warnings().forEach(w -> out.println("Warning: " + w));
                 out.println("Definition OK: " + model.entities().size() + " entities, " + tools.tools().size()
@@ -289,6 +306,42 @@ public final class EditCommand {
             restore(snapshot, orm);
             throw e;
         }
+    }
+
+    /**
+     * Checks a {@code required} edit against the database. Making an attribute required can only narrow what the
+     * database allows, and only when no row is missing the value, or reads would contradict describe_entity (a
+     * write YAML's {@code required: true} covers new values alone). Making one optional is refused while the
+     * column is NOT NULL, since the database would still refuse the row.
+     */
+    private static void checkRequired(ModelRuntime model, String target, boolean required) {
+        int dot = target.indexOf('.');
+        ClassDescriptor d = model.entity(target.substring(0, dot));
+        DatabaseField field = d.getMappingForAttributeName(target.substring(dot + 1)).getField();
+        DatabasePlatform platform = (DatabasePlatform) JpaHelper.getServerSession(model.entityManagerFactory())
+                .getDatasourcePlatform();
+        KeyGeneration.withConnection(model, c -> {
+            if (required) {
+                String sql = "SELECT COUNT(*) FROM " + field.getTable().getQualifiedNameDelimited(platform)
+                        + " WHERE " + field.getNameDelimited(platform) + " IS NULL";
+                try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(sql)) {
+                    long missing = rs.next() ? rs.getLong(1) : 0;
+                    if (missing > 0) {
+                        throw new DefinitionException(missing + " " + d.getAlias() + " row" + (missing == 1 ? " has" : "s have")
+                                + " no " + field.getName() + ", so " + target + " can't be required: describe_entity "
+                                + "would say every row has one. Fill in the missing values first, or mark it "
+                                + "required: true in the write tools that set it, which checks new values only");
+                    }
+                }
+            } else {
+                KeyGeneration.Column col = KeyGeneration.column(c, field.getTable(), field.getName());
+                if (col != null && !col.nullable()) {
+                    throw new DefinitionException(target + "'s column " + field.getName() + " is NOT NULL in the "
+                            + "database, so it stays required");
+                }
+            }
+            return null;
+        });
     }
 
     /** {@code key <Entity> [strategy [name] [allocation <n>]]}; a null strategy only shows the key. */
