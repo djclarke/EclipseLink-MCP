@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.1.0",
+    "title": "0.1.0",
+    "aliases": [
+      "latest"
+    ]
+  },
+  {
     "version": "0.1-draft",
     "title": "0.1-draft (draft)",
     "aliases": []
@@ -7,9 +14,7 @@
   {
     "version": "0.1.0-alpha.6",
     "title": "0.1.0-alpha.6",
-    "aliases": [
-      "latest"
-    ]
+    "aliases": []
   },
   {
     "version": "0.1.0-alpha.5",
