@@ -40,9 +40,30 @@
             <hint name="mcp.param.toDate" value="End of the promised date range, exclusive (YYYY-MM-DD)"/>
             <hint name="mcp.param.asOf" value="Today's date (YYYY-MM-DD): open orders promised before it are late"/>
         </named-query>
+        <named-query name="Order.openOrders">
+            <description>Open orders (not yet shipped), optionally only for customers in one region (province) or one customer, with each order's dates and its customer. Use it for "open orders for customers in Ontario" and the like.</description>
+            <query>
+                SELECT o FROM Order o
+                WHERE o.status = 'OPEN' AND o.customer.region = :region AND o.customer.name LIKE :customerLike
+                ORDER BY o.id
+            </query>
+            <hint name="mcp.title" value="Open orders"/>
+            <hint name="mcp.optional" value="region, customerLike"/>
+            <hint name="mcp.param.region" value="Optional province of the customer: Ontario, Quebec, British Columbia or Alberta"/>
+            <hint name="mcp.param.customerLike" value="Optional customer name pattern, % as wildcard, for example %Rideau%"/>
+        </named-query>
         <property name="mcp.description"
                   value="A customer order. It is late when it shipped after promisedDate (shippedLate), or is still OPEN and promisedDate has passed. Use report_late_orders, which applies both rules"/>
         <property name="mcp.kind" value="external"/>
+        <named-entity-graph name="Order.openOrders">
+            <named-attribute-node name="orderDate"/>
+            <named-attribute-node name="promisedDate"/>
+            <named-attribute-node name="customer" subgraph="customer"/>
+            <subgraph name="customer">
+                <named-attribute-node name="name"/>
+                <named-attribute-node name="region"/>
+            </subgraph>
+        </named-entity-graph>
         <attributes>
             <id name="id" attribute-type="Long"><column name="ID"/></id>
             <basic name="orderDate" attribute-type="java.time.LocalDate">

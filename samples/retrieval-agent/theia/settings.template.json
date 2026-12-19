@@ -11,6 +11,7 @@
     "mcp_orders_report_late_orders": "always_allow",
     "mcp_orders_report_revenue_by_category": "always_allow",
     "mcp_orders_query_customers": "always_allow",
+    "mcp_orders_query_open_orders": "always_allow",
     "mcp_orders_create_customer": "confirm",
     "mcp_orders_update_customer": "confirm"
   },

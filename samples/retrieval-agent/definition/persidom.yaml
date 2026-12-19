@@ -26,6 +26,8 @@ server:
     - Revenue is the sum of OrderLine.lineTotal for orders that are not CANCELLED, by Order.orderDate. Use
       report_revenue_by_category for revenue by product category.
     - Quarters are calendar quarters: Q3 is July 1 to September 30.
+    - For open orders use query_open_orders (optionally by the customer's region or name). For other order
+      questions use query_entities on Order; query_customers returns customers, never orders.
 
     Customers can be added (create_customer) and renamed (update_customer), nothing else. CUSTOMER has no
     version column, so update_customer is locked by the values it changes: always read the customer first,
